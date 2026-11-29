@@ -482,11 +482,11 @@ export function HeroView({
   // On the dark hero the fill is a white-to-warm-sand gradient rather than
   // flat white, so the button still reads as this brand rather than a default.
   const primaryClass = dark
-    ? "w-52 rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#faf1df_60%,#f3e2c2_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(224,166,92,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
-    : `${BUTTON_DARK} w-52 sm:w-auto`;
+    ? "w-full rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#faf1df_60%,#f3e2c2_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(224,166,92,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
+    : `${BUTTON_DARK} w-full sm:w-auto`;
   const secondaryClass = dark
-    ? "w-52 rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
-    : `${BUTTON_OUTLINE} w-52 sm:w-auto`;
+    ? "w-full rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
+    : `${BUTTON_OUTLINE} w-full sm:w-auto`;
 
   return (
     <section
@@ -533,9 +533,9 @@ export function HeroView({
             </p>
           )}
           {(primaryLabel || str(props, "secondaryLabel")) && (
-            <div className="hero-animate hero-animate-4 flex flex-col items-center gap-4 sm:flex-row sm:items-stretch">
+            <div className="hero-animate hero-animate-4 flex flex-col items-stretch gap-4 sm:flex-row">
               {guideDocument && primaryLabel ? (
-                <div className="relative w-fit">
+                <div className="relative w-full sm:w-fit">
                   <GuidePopup
                     guideFile={{
                       id: guideDocument.id,
