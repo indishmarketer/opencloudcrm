@@ -27,7 +27,7 @@ export default function DirectoryToolCard({ tool }: { tool: DirectoryToolCardDat
   return (
     <Link
       href={`/tools/${tool.category_slug}/${tool.slug}`}
-      className="group flex min-h-52 flex-col rounded-2xl border border-line bg-paper p-5 transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_rgba(109,40,217,0.22)] hover:-translate-y-1"
+      className="group flex min-h-52 flex-col rounded-2xl border border-line bg-paper p-5 transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in_srgb,var(--accent)_22%,transparent)] hover:-translate-y-1"
     >
       <div className="flex items-start gap-3">
         {tool.logo_url ? (

@@ -70,7 +70,7 @@ function SocialLinksForm({ token, onSubmitted }: { token: string | null; onSubmi
 export default function AuthorApplicationFlow({ application, token }: { application: Application | null; token: string | null }) {
   const [current, setCurrent] = useState(application);
   if (!current) return <AuthorApplicationForm />;
-  const box = "rounded-3xl border border-line bg-paper p-7 shadow-[0_24px_70px_-45px_rgba(109,40,217,0.4)] sm:p-9";
+  const box = "rounded-3xl border border-line bg-paper p-7 shadow-[0_24px_70px_-45px_color-mix(in_srgb,var(--accent)_40%,transparent)] sm:p-9";
 
   if (current.status === "pending") return <div className={box}><p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Under review</p><h3 className="mt-3 font-display text-2xl font-semibold">Your application is in the queue.</h3><p className="mt-3 leading-7 text-ink-soft">A person will read your pitch and sample. We will email you when there is an update.</p></div>;
   if (current.status === "approved" || current.status === "changes_requested") return <div className={box}><p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Approved to write</p><h3 className="mt-3 font-display text-2xl font-semibold">Send us your full draft.</h3>{current.status === "changes_requested" && current.admin_note && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"><strong>Changes requested:</strong> {current.admin_note}</p>}<p className="mt-3 leading-7 text-ink-soft">Share a public draft link or upload the document here. You still do not need an account.</p><DraftSubmissionForm token={token} onSubmitted={() => setCurrent({ ...current, status: "draft_submitted" })} /></div>;

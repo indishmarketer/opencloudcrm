@@ -51,7 +51,7 @@ export default function AuthorApplicationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-3xl border border-line bg-paper p-6 shadow-[0_24px_70px_-45px_rgba(109,40,217,0.45)] sm:p-9">
+    <form onSubmit={handleSubmit} className="rounded-3xl border border-line bg-paper p-6 shadow-[0_24px_70px_-45px_color-mix(in_srgb,var(--accent)_45%,transparent)] sm:p-9">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="text-sm font-medium">
           Your name

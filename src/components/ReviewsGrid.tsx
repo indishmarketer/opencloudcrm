@@ -71,7 +71,7 @@ export default function ReviewsGrid({
           <Link
             key={r.slug}
             href={`/reviews/${r.slug}`}
-            className="flex flex-col rounded-2xl border border-line bg-paper p-8 transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_rgba(109,40,217,0.22)] hover:-translate-y-1"
+            className="flex flex-col rounded-2xl border border-line bg-paper p-8 transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in_srgb,var(--accent)_22%,transparent)] hover:-translate-y-1"
           >
             <span className="mb-3 w-fit rounded-full bg-paper-soft px-2 py-1 text-xs font-medium text-ink-soft">Website review</span>
             <Stars count={r.rating} />
@@ -102,7 +102,7 @@ export default function ReviewsGrid({
           <Link
             key={`submission-${s.id}`}
             href={`/reviews/review-${s.id}`}
-            className="flex flex-col rounded-2xl border border-line bg-paper p-8 transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_rgba(109,40,217,0.22)] hover:-translate-y-1"
+            className="flex flex-col rounded-2xl border border-line bg-paper p-8 transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in_srgb,var(--accent)_22%,transparent)] hover:-translate-y-1"
           >
             <span className="mb-3 w-fit rounded-full bg-paper-soft px-2 py-1 text-xs font-medium text-ink-soft">Website review</span>
             <Stars count={s.rating} />

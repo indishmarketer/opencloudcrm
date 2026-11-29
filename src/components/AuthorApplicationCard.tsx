@@ -7,7 +7,7 @@ import type { AuthorApplication } from "@/lib/authorApplications";
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   pending: { text: "Pending review", cls: "border border-red-300 bg-red-50 text-red-700" },
   approved: { text: "Approved, awaiting draft", cls: "bg-amber-50 text-amber-700" },
-  draft_submitted: { text: "Draft submitted", cls: "bg-purple-50 text-purple-700" },
+  draft_submitted: { text: "Draft submitted", cls: "bg-sky-50 text-sky-700" },
   changes_requested: { text: "Changes requested", cls: "bg-amber-50 text-amber-700" },
   accepted: { text: "Accepted", cls: "bg-green-50 text-green-700" },
   rejected: { text: "Rejected", cls: "bg-paper-soft text-ink-soft" },

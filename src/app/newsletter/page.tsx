@@ -124,7 +124,7 @@ export default async function NewsletterPage() {
             </ul>
           </div>
           <div className="rounded-3xl bg-ink p-7 text-paper sm:p-9">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-purple-300">The promise</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">The promise</p>
             <h2 className="mt-4 font-display text-3xl font-bold">You should finish the email with one clearer idea.</h2>
             <div className="mt-5 space-y-4 leading-8 text-paper/70">
               <p>I will not send an email simply because Sunday arrived. Each issue needs a useful subject and a reason for being in your inbox.</p>
@@ -180,7 +180,7 @@ export default async function NewsletterPage() {
             <p className="mt-5 leading-8 text-ink-soft">Enter your name and email, then confirm the link we send you. That is all. There is no paid tier and no account to manage.</p>
             <div className="mt-7 flex items-center gap-3 text-sm text-ink-soft"><Mail className="h-5 w-5 text-accent" /><span>Free forever. Unsubscribe whenever you want.</span></div>
           </div>
-          <div className="rounded-3xl border border-line bg-paper p-6 shadow-[0_24px_70px_-45px_rgba(109,40,217,0.45)] sm:p-9">
+          <div className="rounded-3xl border border-line bg-paper p-6 shadow-[0_24px_70px_-45px_color-mix(in_srgb,var(--accent)_45%,transparent)] sm:p-9">
             <NewsletterSignupForm />
           </div>
         </div>

@@ -122,7 +122,7 @@ export default async function ApplyToWritePage({ searchParams }: { searchParams:
             </ul>
           </div>
           <div className="rounded-3xl bg-ink p-7 text-paper sm:p-9">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-purple-300">Our AI policy</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Our AI policy</p>
             <h2 className="mt-4 font-display text-3xl font-bold">Use AI as an assistant, not as the author.</h2>
             <div className="mt-5 space-y-4 leading-8 text-paper/70">
               <p>AI can help you fix grammar, organize a transcript, simplify a sentence, research a source, or shape a rough draft. We use it too.</p>

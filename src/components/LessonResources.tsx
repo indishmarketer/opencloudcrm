@@ -263,7 +263,7 @@ export default function LessonResources({
       {canManage && (
         <div className="flex items-center justify-between rounded-xl border border-line bg-paper-soft px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-purple-600" />
+            <span className="h-2 w-2 rounded-full bg-accent" />
             <span className="text-xs font-medium text-ink-soft">Course Resources Manager</span>
           </div>
           <button
@@ -291,7 +291,7 @@ export default function LessonResources({
                   href={b.url || "#"}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 p-4 text-white shadow-md shadow-purple-900/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-purple-900/25 active:translate-y-0"
+                  className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-accent via-accent to-ink p-4 text-white shadow-md shadow-accent/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-accent/25 active:translate-y-0"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm transition-transform duration-200 group-hover:scale-105">
@@ -301,12 +301,12 @@ export default function LessonResources({
                       <div className="truncate font-semibold text-base text-white tracking-tight">
                         {b.label}
                       </div>
-                      <div className="text-xs text-purple-200/80 truncate">
+                      <div className="text-xs text-white/70 truncate">
                         {getHostname(b.url) || "Click to open link"}
                       </div>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center justify-center rounded-full bg-white/20 p-2 text-white transition-all duration-200 group-hover:bg-white group-hover:text-purple-900 group-hover:translate-x-0.5">
+                  <div className="flex shrink-0 items-center justify-center rounded-full bg-white/20 p-2 text-white transition-all duration-200 group-hover:bg-white group-hover:text-ink group-hover:translate-x-0.5">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                     </svg>
@@ -320,7 +320,7 @@ export default function LessonResources({
                         e.preventDefault();
                         startEdit(b);
                       }}
-                      className="px-2 py-0.5 text-[11px] font-medium text-white hover:text-purple-200"
+                      className="px-2 py-0.5 text-[11px] font-medium text-white hover:text-amber-200"
                     >
                       Edit
                     </button>
@@ -475,7 +475,7 @@ export default function LessonResources({
                   </div>
                 </div>
                 {n.content && (
-                  <div className="p-4 text-xs font-mono whitespace-pre-wrap text-ink bg-paper leading-relaxed selection:bg-purple-100 overflow-x-auto">
+                  <div className="p-4 text-xs font-mono whitespace-pre-wrap text-ink bg-paper leading-relaxed selection:bg-accent-soft overflow-x-auto">
                     {n.content}
                   </div>
                 )}
@@ -573,7 +573,7 @@ export default function LessonResources({
                           onClick={() => setFormIcon(ic.key)}
                           className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                             formIcon === ic.key
-                              ? "border-purple-600 bg-purple-50 text-purple-700 font-semibold"
+                              ? "border-accent bg-accent-soft text-accent font-semibold"
                               : "border-line bg-paper text-ink-soft hover:border-ink"
                           }`}
                         >
@@ -602,7 +602,7 @@ export default function LessonResources({
                       className="text-xs w-full file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-ink file:px-3 file:py-1.5 file:font-medium file:text-paper hover:file:opacity-85"
                     />
                     {uploadingPdf && (
-                      <p className="mt-2 text-xs text-purple-600 font-medium">Uploading to R2 storage...</p>
+                      <p className="mt-2 text-xs text-accent font-medium">Uploading to R2 storage...</p>
                     )}
                   </div>
                   <div>

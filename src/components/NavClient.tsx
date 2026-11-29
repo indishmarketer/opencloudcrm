@@ -231,7 +231,7 @@ export default function NavClient({
             // eslint-disable-next-line @next/next/no-img-element -- logo is an arbitrary uploaded URL, no fixed dimensions
             <img src={logoUrl} alt={siteName} className="h-9 w-auto" />
           ) : (
-            <span className="bg-gradient-to-r from-purple-600 via-accent to-ink bg-clip-text text-xl font-bold text-transparent tracking-tight">
+            <span className="bg-gradient-to-r from-accent to-ink bg-clip-text text-xl font-bold text-transparent tracking-tight">
               {siteName}
             </span>
           )}
@@ -338,7 +338,7 @@ export default function NavClient({
               </Link>
               <Link
                 href={ctaHref}
-                className="hidden rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-on shadow-[0_8px_20px_-10px_var(--accent)] transition-opacity hover:opacity-90 md:inline-block"
+                className="hidden rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-on shadow-[0_8px_20px_-10px_var(--accent)] transition-opacity hover:opacity-90 md:inline-block"
               >
                 {ctaLabel}
               </Link>

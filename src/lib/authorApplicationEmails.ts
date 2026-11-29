@@ -37,7 +37,7 @@ function fallback(kind: EmailKind, firstName: string, url: string, note: string)
   };
   if (kind === "changes_requested") return {
     subject: "A few changes are needed on your draft",
-    html: `<p>Hi ${firstName},</p><p>Thank you for sending your draft. We have read it and would like you to revise a few things before we review it again.</p><div style="margin:20px 0;padding:16px;border-left:3px solid #6d28d9;background:#f7f5ff"><strong>Requested changes</strong><br>${note}</div><p>When the revision is ready, upload the new document or replace the draft link on your private application page.</p>${link}`,
+    html: `<p>Hi ${firstName},</p><p>Thank you for sending your draft. We have read it and would like you to revise a few things before we review it again.</p><div style="margin:20px 0;padding:16px;border-left:3px solid #9c5f1f;background:#f8f1e4"><strong>Requested changes</strong><br>${note}</div><p>When the revision is ready, upload the new document or replace the draft link on your private application page.</p>${link}`,
   };
   return {
     subject: "Your draft has been accepted",
@@ -46,7 +46,7 @@ function fallback(kind: EmailKind, firstName: string, url: string, note: string)
 }
 
 function standardReplyAndSignoff(url: string): string {
-  return `<div style="margin-top:28px;padding-top:20px;border-top:1px solid #e7e2f7">
+  return `<div style="margin-top:28px;padding-top:20px;border-top:1px solid #e3ddd0">
     <p><strong>Need to send something different?</strong></p>
     <p>If you changed your article, want to replace a sample, or would like to share another piece, simply reply to this email. Attach the document or include a public Google Drive, Google Docs, Notion, Medium, Substack, or website link.</p>
     <p>You can also return to your <a href="${escapeHtml(url)}">private application page</a> at any time.</p>

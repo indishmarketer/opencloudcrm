@@ -25,10 +25,10 @@ export async function sendGuideDocumentEmail(input: {
     ? `
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:30px 0;border:1px solid #e7e5e4;border-radius:12px;">
         <tr><td style="padding:20px 24px;">
-          <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6d28d9;">If you want to watch me do it</p>
-          <p style="margin:8px 0 0;font-size:16px;font-weight:700;color:#0a0a0a;">${escapeHtml(course.title)}${course.priceLabel ? ` &middot; ${escapeHtml(course.priceLabel)}` : ""}</p>
+          <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9c5f1f;">If you want to watch me do it</p>
+          <p style="margin:8px 0 0;font-size:16px;font-weight:700;color:#1b1a17;">${escapeHtml(course.title)}${course.priceLabel ? ` &middot; ${escapeHtml(course.priceLabel)}` : ""}</p>
           ${course.subtitle ? `<p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#44403c;">${escapeHtml(course.subtitle)}</p>` : ""}
-          <p style="margin:16px 0 0;"><a href="${escapeHtml(`${SITE_URL}${course.url}?g=${encodeURIComponent(input.token)}`)}" style="color:#6d28d9;font-weight:700;text-decoration:none;">See what is inside &rarr;</a></p>
+          <p style="margin:16px 0 0;"><a href="${escapeHtml(`${SITE_URL}${course.url}?g=${encodeURIComponent(input.token)}`)}" style="color:#9c5f1f;font-weight:700;text-decoration:none;">See what is inside &rarr;</a></p>
         </td></tr>
       </table>`
     : "";
@@ -40,7 +40,7 @@ export async function sendGuideDocumentEmail(input: {
       <p>Hi ${firstName},</p>
       <p>Here is the guide you asked for, <strong>${title}</strong>. It is 8 pages and you can read it in about ten minutes.</p>
       <p style="margin:26px 0;">
-        <a href="${downloadUrl}" style="background:#6d28d9;color:#ffffff;padding:14px 26px;border-radius:999px;font-weight:700;text-decoration:none;display:inline-block;">Open your guide</a>
+        <a href="${downloadUrl}" style="background:#9c5f1f;color:#faf8f4;padding:14px 26px;border-radius:10px;font-weight:700;text-decoration:none;display:inline-block;">Open your guide</a>
       </p>
       <p>Inside you will find:</p>
       <ul>

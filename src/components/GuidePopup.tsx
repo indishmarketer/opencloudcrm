@@ -326,7 +326,7 @@ export default function GuidePopup({
                 <button
                   type="submit"
                   disabled={status === "submitting" || !turnstileToken}
-                  className="w-full rounded-full bg-gradient-to-r from-violet-600 to-purple-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-500 hover:to-purple-600 hover:shadow-xl hover:shadow-violet-600/30 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                  className="w-full rounded-lg bg-accent px-6 py-3.5 text-sm font-semibold text-accent-on shadow-[0_10px_24px_-8px_color-mix(in_srgb,var(--accent)_45%,transparent)] transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
                 >
                   {status === "submitting" ? "Sending your guide…" : "Send me the free guide"}
                 </button>
@@ -370,7 +370,7 @@ export default function GuidePopup({
                   {followUp.subtitle && (
                     <p className="mt-1 text-sm leading-relaxed text-ink-soft">{followUp.subtitle}</p>
                   )}
-                  <span className="mt-2 inline-block text-sm font-semibold text-violet-700">Take a look &rarr;</span>
+                  <span className="mt-2 inline-block text-sm font-semibold text-accent">Take a look &rarr;</span>
                 </a>
               )}
 

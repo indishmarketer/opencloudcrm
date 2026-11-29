@@ -40,9 +40,9 @@ export function formatGradient(g: GradientValue): string {
 
 export const DEFAULT_GRADIENT: GradientValue = {
   angle: 160,
-  from: "#7933e0",
-  via: "#a855f7",
-  to: "#efe6ff",
+  from: "#1b1a17",
+  via: "#4b4538",
+  to: "#efe9df",
 };
 
 /** Keeps a colour field's stored value to one of the two valid shapes. */

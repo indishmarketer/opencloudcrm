@@ -65,7 +65,7 @@ export default async function CoursesIndexPage() {
           <Link
             key={c.slug}
             href={`/courses/${c.slug}`}
-            className="group overflow-hidden rounded-2xl border border-line bg-paper transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_rgba(109,40,217,0.25)] hover:-translate-y-1"
+            className="group overflow-hidden rounded-2xl border border-line bg-paper transition-all duration-300 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in_srgb,var(--accent)_25%,transparent)] hover:-translate-y-1"
           >
             {c.cover_image_url && (
               <div className="relative aspect-[1200/650] w-full overflow-hidden">

@@ -417,7 +417,7 @@ export default function ConsoleCourseCurriculum({
                                 ? "bg-red-50 text-red-700 border border-red-100"
                                 : r.type === "text"
                                 ? "bg-amber-50 text-amber-800 border border-amber-200"
-                                : "bg-purple-50 text-purple-700 border border-purple-200"
+                                : "bg-sky-50 text-sky-700 border border-sky-200"
                             }`}
                           >
                             {r.type === "pdf" ? "PDF" : r.type === "text" ? "Note" : "Button"}
@@ -699,7 +699,7 @@ export default function ConsoleCourseCurriculum({
                         onClick={() => setEditingResource({ ...editingResource, icon: ic.key })}
                         className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                           (editingResource.icon || "server") === ic.key
-                            ? "border-purple-600 bg-purple-50 text-purple-700 font-semibold"
+                            ? "border-accent bg-accent-soft text-accent font-semibold"
                             : "border-line bg-paper text-ink-soft hover:border-ink"
                         }`}
                       >
@@ -727,7 +727,7 @@ export default function ConsoleCourseCurriculum({
                     className="text-xs w-full file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-ink file:px-3 file:py-1.5 file:font-semibold file:text-paper hover:file:opacity-85"
                   />
                   {resourceUploading && (
-                    <p className="mt-2 text-xs text-purple-600 font-medium">Uploading to storage...</p>
+                    <p className="mt-2 text-xs text-accent font-medium">Uploading to storage...</p>
                   )}
                 </div>
                 <div>

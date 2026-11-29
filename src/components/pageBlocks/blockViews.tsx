@@ -374,16 +374,17 @@ function SectionHeading({ heading, text, link }: { heading: string; text?: strin
 // The primary button on a light surface is the brand colour, not black.
 // It was bg-ink, which is why nothing on a white page ever looked like it
 // belonged to a brand. On a dark surface the hero flips to a light fill
-// instead, since purple on near-black is the weaker of the two contrasts.
+// instead, since the accent on near-black is the weaker of the two contrasts.
 /** Renders *asterisked* runs of a heading in the brand colour, so a
- * headline can read mostly black with the phrase that matters in purple
- * (the pattern the brand reference uses) without the page editor having
- * to accept raw HTML. Plain text in, JSX out, so nothing is injectable:
- * the asterisks are the only markup and anything else stays literal. */
+ * headline can read mostly black with the phrase that matters in the
+ * accent colour (the pattern the brand reference uses) without the page
+ * editor having to accept raw HTML. Plain text in, JSX out, so nothing is
+ * injectable: the asterisks are the only markup and anything else stays
+ * literal. */
 /** True for a hex colour light enough that text sitting in it is being
- * read against a dark surface. Used to pick which purple an accented
- * word gets: the brand #6d28d9 disappears on black, so a heading the
- * page has set to white or near-white takes the light purple instead.
+ * read against a dark surface. Used to pick which accent tone an accented
+ * word gets: the brand accent disappears on black, so a heading the page
+ * has set to white or near-white takes a light accent tone instead.
  * Anything that is not a plain hex (empty, a CSS keyword, a variable)
  * answers false, which keeps the default brand accent. */
 function isLightColor(value: string): boolean {
@@ -429,7 +430,7 @@ function HighlightSolutionText({ text, dark }: { text: string; dark: boolean }) 
     <>
       {text.slice(0, start)}
       <span
-        className={`font-medium underline decoration-[3px] underline-offset-[7px] ${dark ? "decoration-purple-300/90" : "decoration-accent/70"}`}
+        className={`font-medium underline decoration-[3px] underline-offset-[7px] ${dark ? "decoration-amber-300/90" : "decoration-accent/70"}`}
       >
         {text.slice(start, end)}
       </span>
@@ -438,8 +439,8 @@ function HighlightSolutionText({ text, dark }: { text: string; dark: boolean }) 
   );
 }
 
-const BUTTON_DARK_SHAPE = "rounded-full bg-accent px-6 py-3 font-medium text-accent-on shadow-[0_10px_24px_-12px_var(--accent)] transition-opacity hover:opacity-90";
-const BUTTON_OUTLINE_SHAPE = "rounded-full border border-accent/35 px-6 py-3 font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft";
+const BUTTON_DARK_SHAPE = "rounded-lg bg-accent px-6 py-3 font-medium text-accent-on shadow-[0_10px_24px_-12px_var(--accent)] transition-opacity hover:opacity-90";
+const BUTTON_OUTLINE_SHAPE = "rounded-lg border border-accent/35 px-6 py-3 font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft";
 const BUTTON_DARK = `${BUTTON_DARK_SHAPE} text-center text-sm`;
 const BUTTON_OUTLINE = `${BUTTON_OUTLINE_SHAPE} text-center text-sm`;
 
@@ -478,13 +479,13 @@ export function HeroView({
   const primaryLabel = str(props, "primaryLabel");
   const primaryAction = str(props, "primaryAction");
   const guideDocument = primaryAction === "leadMagnet" ? activeGuideDocument : null;
-  // On the dark hero the fill is a white-to-lilac gradient rather than flat
-  // white, so the button still reads as this brand rather than a default.
+  // On the dark hero the fill is a white-to-warm-sand gradient rather than
+  // flat white, so the button still reads as this brand rather than a default.
   const primaryClass = dark
-    ? "w-52 rounded-full bg-[linear-gradient(135deg,#ffffff_0%,#ede9fe_60%,#ddd6fe_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(167,139,250,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
+    ? "w-52 rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#faf1df_60%,#f3e2c2_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(224,166,92,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
     : `${BUTTON_DARK} w-52 sm:w-auto`;
   const secondaryClass = dark
-    ? "w-52 rounded-full border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
+    ? "w-52 rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
     : `${BUTTON_OUTLINE} w-52 sm:w-auto`;
 
   return (
@@ -523,7 +524,7 @@ export function HeroView({
           <h1 className="hero-animate hero-animate-2 text-balance font-display text-4xl font-semibold leading-tight md:text-5xl">
             <AccentText
               text={str(props, "heading")}
-              accentClass={dark ? "font-bold text-purple-300 drop-shadow-[0_0_24px_rgba(192,132,252,0.45)]" : "text-accent font-semibold"}
+              accentClass={dark ? "font-bold text-amber-300 drop-shadow-[0_0_24px_rgba(252,211,77,0.45)]" : "text-accent font-semibold"}
             />
           </h1>
           {str(props, "text") && (
@@ -651,7 +652,7 @@ export function HeadingBlock({ props, nested = false, editableText }: { props: P
       {editableText ? (
         <InlineTextInput edit={editableText} placeholder="Heading text" />
       ) : (
-        <AccentText text={text} accentClass={isLightColor(str(props, "textColor")) ? "text-purple-300" : "text-accent"} />
+        <AccentText text={text} accentClass={isLightColor(str(props, "textColor")) ? "text-amber-300" : "text-accent"} />
       )}
     </Heading>
   );
@@ -1252,13 +1253,13 @@ export function CtaBlock({
         <ButtonLink
           href={str(props, "buttonHref")}
           label={primaryLabel}
-          className={light ? "rounded-full bg-paper px-6 py-3 text-center text-sm font-medium text-ink transition-opacity hover:opacity-80" : BUTTON_DARK}
+          className={light ? "rounded-lg bg-paper px-6 py-3 text-center text-sm font-medium text-ink transition-opacity hover:opacity-80" : BUTTON_DARK}
         />
       )}
       <ButtonLink
         href={str(props, "secondaryHref")}
         label={str(props, "secondaryLabel")}
-        className={light ? "rounded-full border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper hover:border-white" : BUTTON_OUTLINE}
+        className={light ? "rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper hover:border-white" : BUTTON_OUTLINE}
       />
     </div>
   );
@@ -1268,7 +1269,7 @@ export function CtaBlock({
         <div className="flex flex-col items-start gap-6 rounded-2xl bg-ink-gradient p-10 text-paper md:flex-row md:items-center md:justify-between">
           <div className="max-w-2xl">
             <h2 className="font-display text-2xl font-semibold">
-              <AccentText text={str(props, "heading")} accentClass="font-bold text-purple-300 drop-shadow-[0_0_20px_rgba(192,132,252,0.4)]" />
+              <AccentText text={str(props, "heading")} accentClass="font-bold text-amber-300 drop-shadow-[0_0_20px_rgba(252,211,77,0.4)]" />
             </h2>
             {str(props, "text") && <p className="mt-2 whitespace-pre-line text-white/70">{str(props, "text")}</p>}
           </div>
@@ -2068,7 +2069,7 @@ export function StepsBlock({ props, nested = false }: { props: Props; nested?: b
             return (
               <li
                 key={i}
-                className="workflow-step group relative flex flex-col items-center rounded-3xl border border-line/70 bg-paper px-6 py-8 text-center shadow-[0_10px_30px_-20px_rgba(15,10,26,0.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/50 hover:shadow-[0_24px_44px_-22px_rgba(109,40,217,0.45)]"
+                className="workflow-step group relative flex flex-col items-center rounded-3xl border border-line/70 bg-paper px-6 py-8 text-center shadow-[0_10px_30px_-20px_rgba(15,10,26,0.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/50 hover:shadow-[0_24px_44px_-22px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
                 style={{ "--step-index": i } as React.CSSProperties}
               >
                 <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent transition-transform duration-300 group-hover:scale-110">
