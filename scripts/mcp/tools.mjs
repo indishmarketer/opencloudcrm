@@ -409,6 +409,14 @@ export function createTools(apiBase, token) {
       },
     },
     {
+      name: "delete_media_image",
+      description: "Permanently delete one image from the Media Library by its public URL (as returned by list_media_images, upload_media_image or generate_media_image). Use this to clear an upload that was never referenced on any page or blog post -- update_blog_post and update_page only clean up images they previously referenced, so a one-off upload that was abandoned before being attached to anything has to be removed this way.",
+      inputSchema: {
+        url: z.string().describe("The image's public URL, exactly as list_media_images/upload_media_image/generate_media_image returned it."),
+      },
+      handler: async ({ url }) => call(`/api/v1/media?${new URLSearchParams({ url })}`, { method: "DELETE" }),
+    },
+    {
       name: "generate_media_image",
       description: "Generate an image from a text description and put it straight into the Media Library, returning its public URL to use in a page block, ogImage or feature image. USE THIS for any photographic or illustrative image. Generation happens on the server with this deployment's own provider key, so the only thing that travels is your prompt -- which is what makes it work at all from a hosted chat client, where an image your own built-in image tool produced has no public URL to hand over and its bytes are far too large to write into a tool call. For an image you would rather construct exactly (a chart, a diagram, a title card), write SVG and pass it to upload_media_image's svg parameter instead -- no provider needed and no cost. Call this with no prompt, or read GET /api/v1/media/generate, to see which providers this deployment has keys for.",
       inputSchema: {

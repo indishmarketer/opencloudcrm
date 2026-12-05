@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
-import { listR2Objects, uploadMediaLibraryImage } from "@/lib/r2Upload";
+import { deleteFromR2, isOwnedR2Url, listR2Objects, uploadMediaLibraryImage } from "@/lib/r2Upload";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, rasterizeSvg, rejectUnsafeSvg } from "@/lib/imagePolicy";
 import { fetchSafeRemoteImage } from "@/lib/safeRemoteImage";
 import { unauthorized } from "@/lib/pagesApi";
@@ -172,4 +172,29 @@ export async function POST(req: NextRequest) {
   const result = await uploadMediaLibraryImage(file, body.folder || "uploads", { alt: body.alt, title: body.title });
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json({ ...result, bytes: bytes.length, sourceContentType: contentType }, { status: 201 });
+}
+
+/** Removes one image from the Media Library by its public URL (the same
+ * url list_media_images/upload_media_image/generate_media_image return).
+ * Same underlying deleteFromR2 as the console's own /console/media page,
+ * so a file deleted here is just as gone there -- most useful for
+ * clearing an upload that never ended up referenced on any page or post
+ * (update_blog_post/update_page only clean up images they previously
+ * referenced, not a one-off upload that was never attached to anything). */
+export async function DELETE(req: NextRequest) {
+  const auth = await authorizeRequest(req, "media:write");
+  if (!auth.ok) return unauthorized();
+
+  const url = req.nextUrl.searchParams.get("url");
+  if (!url) return NextResponse.json({ error: "Expected a url query parameter -- the image's public URL, as returned by list/upload/generate." }, { status: 400 });
+  if (!isOwnedR2Url(url)) {
+    return NextResponse.json({ error: "That URL isn't in this site's Media Library, so there's nothing here to delete." }, { status: 400 });
+  }
+
+  try {
+    await deleteFromR2(url, { strict: true });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not delete that file." }, { status: 502 });
+  }
+  return NextResponse.json({ ok: true });
 }

@@ -9,7 +9,7 @@ import { POST as pagePublishPOST } from "@/app/api/v1/pages/[id]/publish/route";
 import { POST as pageUnpublishPOST } from "@/app/api/v1/pages/[id]/unpublish/route";
 import { GET as blockTypesGET } from "@/app/api/v1/pages/block-types/route";
 import { POST as editTargetPOST } from "@/app/api/v1/pages/edit-target/route";
-import { GET as mediaListGET, POST as mediaUploadPOST } from "@/app/api/v1/media/route";
+import { GET as mediaListGET, POST as mediaUploadPOST, DELETE as mediaDeleteDELETE } from "@/app/api/v1/media/route";
 import { GET as mediaGenerateGET, POST as mediaGeneratePOST } from "@/app/api/v1/media/generate/route";
 import { GET as navigationGET, PUT as navigationPUT } from "@/app/api/v1/site/navigation/route";
 import { GET as businessGET, PUT as businessPUT } from "@/app/api/v1/site/business/route";
@@ -396,6 +396,14 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         folder: z.string().optional().describe("Which Media Library folder to upload into, e.g. \"page-images\". Defaults to \"uploads\"."),
       },
       handler: async (args) => unwrap(mediaUploadPOST(fakeRequest(authHeader, args))),
+    },
+    {
+      name: "delete_media_image",
+      description: "Permanently delete one image from the Media Library by its public URL (as returned by list_media_images, upload_media_image or generate_media_image). Use this to clear an upload that was never referenced on any page or blog post -- update_blog_post and update_page only clean up images they previously referenced, so a one-off upload that was abandoned before being attached to anything has to be removed this way.",
+      inputSchema: {
+        url: z.string().describe("The image's public URL, exactly as list_media_images/upload_media_image/generate_media_image returned it."),
+      },
+      handler: async ({ url }) => unwrap(mediaDeleteDELETE(fakeRequest(authHeader, undefined, { url: url as string }))),
     },
     {
       name: "generate_media_image",
