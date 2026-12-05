@@ -20,6 +20,21 @@ const MIME_BY_EXTENSION = {
   ".webp": "image/webp",
 };
 
+// Mirrors blogSourcesSchema in src/lib/mcpTools.ts: accepts either a real
+// array or that same array JSON-encoded as a string, since some MCP
+// clients flatten every tool argument to a string before it reaches here.
+const blogSourcesSchema = z
+  .preprocess((value) => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }, z.array(z.object({ url: z.string(), label: z.string() })))
+  .optional()
+  .describe("Cited references shown for E-E-A-T, e.g. official docs or the videos a post draws on. An array of {url, label}, or that same array as a JSON string.");
+
 // Mirrors FORM_ELEMENT_STYLE_SCHEMA in src/lib/mcpTools.ts. Plain Node cannot
 // import the TypeScript source; the authoritative element vocabulary is
 // served as data by GET /api/v1/forms/element-types (the
@@ -505,10 +520,7 @@ export function createTools(apiBase, token) {
         meta_title: z.string().optional().describe("SEO <title>/meta title. Falls back to the post title if omitted."),
         meta_description: z.string().optional().describe("SEO meta description. Falls back to the excerpt if omitted."),
         og_image: z.string().optional().describe("Social share image. Falls back to feature_image if omitted."),
-        sources: z
-          .array(z.object({ url: z.string(), label: z.string() }))
-          .optional()
-          .describe("Cited references shown for E-E-A-T, e.g. official docs or the videos a post draws on."),
+        sources: blogSourcesSchema,
       },
       handler: async (args) => call("/api/v1/blog", { method: "POST", body: JSON.stringify(args) }),
     },
@@ -527,10 +539,7 @@ export function createTools(apiBase, token) {
         meta_title: z.string().optional().describe("SEO <title>/meta title. Falls back to the post title if omitted."),
         meta_description: z.string().optional().describe("SEO meta description. Falls back to the excerpt if omitted."),
         og_image: z.string().optional().describe("Social share image. Falls back to feature_image if omitted."),
-        sources: z
-          .array(z.object({ url: z.string(), label: z.string() }))
-          .optional()
-          .describe("Cited references shown for E-E-A-T, e.g. official docs or the videos a post draws on."),
+        sources: blogSourcesSchema,
       },
       handler: async ({ slug, ...rest }) =>
         call(`/api/v1/blog/${encodeURIComponent(slug)}`, { method: "PATCH", body: JSON.stringify({ slug, ...rest }) }),
