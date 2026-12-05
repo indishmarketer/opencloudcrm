@@ -494,6 +494,13 @@ export function createTools(apiBase, token) {
         excerpt: z.string().optional(),
         feature_image: z.string().optional(),
         feature_image_alt: z.string().optional(),
+        meta_title: z.string().optional().describe("SEO <title>/meta title. Falls back to the post title if omitted."),
+        meta_description: z.string().optional().describe("SEO meta description. Falls back to the excerpt if omitted."),
+        og_image: z.string().optional().describe("Social share image. Falls back to feature_image if omitted."),
+        sources: z
+          .array(z.object({ url: z.string(), label: z.string() }))
+          .optional()
+          .describe("Cited references shown for E-E-A-T, e.g. official docs or the videos a post draws on."),
       },
       handler: async (args) => call("/api/v1/blog", { method: "POST", body: JSON.stringify(args) }),
     },
@@ -509,6 +516,13 @@ export function createTools(apiBase, token) {
         excerpt: z.string().optional(),
         feature_image: z.string().optional(),
         feature_image_alt: z.string().optional(),
+        meta_title: z.string().optional().describe("SEO <title>/meta title. Falls back to the post title if omitted."),
+        meta_description: z.string().optional().describe("SEO meta description. Falls back to the excerpt if omitted."),
+        og_image: z.string().optional().describe("Social share image. Falls back to feature_image if omitted."),
+        sources: z
+          .array(z.object({ url: z.string(), label: z.string() }))
+          .optional()
+          .describe("Cited references shown for E-E-A-T, e.g. official docs or the videos a post draws on."),
       },
       handler: async ({ slug, ...rest }) =>
         call(`/api/v1/blog/${encodeURIComponent(slug)}`, { method: "PATCH", body: JSON.stringify({ slug, ...rest }) }),
