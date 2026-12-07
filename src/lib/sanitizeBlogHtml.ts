@@ -29,14 +29,21 @@ export function sanitizeBlogHtml(html: string): string {
       "*": {
         color: [/^#[0-9a-f]{3,8}$/i, /^rgb\(/i],
         "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgb\(/i],
-        background: [/^#[0-9a-f]{3,8}$/i],
+        background: [
+          /^#[0-9a-f]{3,8}$/i,
+          /^rgba?\([\d.,\s%]+\)$/i,
+          // linear-gradient/radial-gradient with hex or rgb(a) color stops only -- no url(), no nested functions beyond rgb/rgba.
+          /^(?:linear|radial)-gradient\(\s*(?:-?\d+(?:\.\d+)?deg|to\s+(?:top|bottom|left|right)(?:\s+(?:top|bottom|left|right))?|circle|ellipse)?\s*,?\s*(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))(?:\s+\d{1,3}%)?(?:\s*,\s*(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))(?:\s+\d{1,3}%)?)*\s*\)$/i,
+        ],
         width: [/^\d+(?:\.\d+)?(?:px|%|rem|em)?$/],
         height: [/^(?:auto|\d+(?:\.\d+)?(?:px|%|rem|em)?)$/],
         "aspect-ratio": [/^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/],
         margin: [/^[\d .%a-z-]+$/i],
         padding: [/^[\d .%a-z-]+$/i],
         border: [/^[#\d .a-z()-]+$/i],
+        "border-bottom": [/^[#\d .a-z()-]+$/i],
         "border-radius": [/^\d+(?:\.\d+)?(?:px|%|rem|em)?$/],
+        "box-shadow": [/^(?:-?\d+px|0)\s+(?:-?\d+px|0)\s+(?:\d+px|0)\s+(?:(?:-?\d+px|0)\s+)?(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s%]+\))$/i],
         "font-family": [/^[a-z ,"'-]+$/i],
         "font-size": [/^\d+(?:\.\d+)?(?:px|rem|em|%)$/],
         "font-weight": [/^(?:normal|bold|[1-9]00)$/],

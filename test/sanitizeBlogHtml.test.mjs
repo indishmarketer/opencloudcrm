@@ -73,3 +73,22 @@ test("sanitizeBlogHtml keeps an inline icon inline (display:inline-block + verti
   assert.ok(out.includes("display:inline-block") || out.includes("display: inline-block"));
   assert.ok(out.includes("vertical-align:middle") || out.includes("vertical-align: middle"));
 });
+
+test("sanitizeBlogHtml allows a linear-gradient button background", () => {
+  const input = `<a href="https://example.com" style="background:linear-gradient(135deg, #6b21a8, #4c1d95);">Go</a>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes("linear-gradient(135deg, #6b21a8, #4c1d95)") || out.includes("linear-gradient(135deg,#6b21a8,#4c1d95)"));
+});
+
+test("sanitizeBlogHtml allows box-shadow and border-bottom", () => {
+  const input = `<div style="box-shadow:0 10px 30px rgba(107,33,168,0.25);"><span style="border-bottom:3px solid #f5a623;">text</span></div>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes("box-shadow"));
+  assert.ok(out.includes("border-bottom"));
+});
+
+test("sanitizeBlogHtml rejects a gradient background using url()", () => {
+  const input = `<div style="background:linear-gradient(url(javascript:alert(1)), red);">x</div>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(!out.includes("url("));
+});
