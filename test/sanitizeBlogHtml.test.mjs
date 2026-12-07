@@ -59,3 +59,17 @@ test("sanitizeBlogHtml allows button-style inline CSS (text-decoration, display)
   assert.ok(out.includes("display:inline-block") || out.includes("display: inline-block"));
   assert.ok(out.includes("text-decoration:none") || out.includes("text-decoration: none"));
 });
+
+test("sanitizeBlogHtml allows a true responsive 16:9 iframe embed (aspect-ratio, height:auto)", () => {
+  const input = `<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" style="width:100%;aspect-ratio:16/9;height:auto;"></iframe>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes("aspect-ratio:16/9") || out.includes("aspect-ratio: 16/9"));
+  assert.ok(out.includes("height:auto") || out.includes("height: auto"));
+});
+
+test("sanitizeBlogHtml keeps an inline icon inline (display:inline-block + vertical-align), not stacked by the img{display:block} reset", () => {
+  const input = `<a href="https://example.com" style="display:inline-block;"><img src="https://images.indishmarketer.com/icon.webp" alt="" style="display:inline-block;vertical-align:middle;width:18px;height:18px;">Buy now</a>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes("display:inline-block") || out.includes("display: inline-block"));
+  assert.ok(out.includes("vertical-align:middle") || out.includes("vertical-align: middle"));
+});
