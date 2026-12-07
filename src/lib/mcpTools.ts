@@ -36,6 +36,8 @@ import { GET as formSubmissionsGET } from "@/app/api/v1/forms/[id]/submissions/r
 import { DELETE as formSubmissionDeleteDELETE } from "@/app/api/v1/forms/[id]/submissions/[submissionId]/route";
 import { GET as formElementTypesGET } from "@/app/api/v1/forms/element-types/route";
 import { POST as placeFormOnPagePOST } from "@/app/api/v1/pages/[id]/place-form/route";
+import { GET as ctaBlocksListGET, POST as ctaBlockCreatePOST } from "@/app/api/v1/cta-blocks/route";
+import { GET as ctaBlockGetGET, PATCH as ctaBlockUpdatePATCH, DELETE as ctaBlockDeleteDELETE } from "@/app/api/v1/cta-blocks/[id]/route";
 
 /** Tool definitions for the REMOTE MCP transport (src/app/api/mcp/route.ts).
  * This runs inside the same Next.js server process as the /api/v1/* route
@@ -537,6 +539,69 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         const { slug } = args as { slug: string };
         return unwrap(blogUpdatePATCH(fakeRequest(authHeader, args), { params: Promise.resolve({ slug }) }));
       },
+    },
+    {
+      name: "list_cta_blocks",
+      description: "List reusable blog CTA blocks: dual-button call-to-action cards editable as structured fields, embedded in a post's html via '<div data-cta-block=\"ID\"></div>'. Edit a block visually in the console or here and every post referencing it updates at once.",
+      inputSchema: {},
+      handler: async () => unwrap(ctaBlocksListGET(fakeRequest(authHeader))),
+    },
+    {
+      name: "get_cta_block",
+      description: "Get one blog CTA block's fields by id, including the exact '<div data-cta-block=\"ID\"></div>' placeholder to paste into a post's html.",
+      inputSchema: { id: z.string() },
+      handler: async ({ id }) => unwrap(ctaBlockGetGET(fakeRequest(authHeader), idParams(id))),
+    },
+    {
+      name: "create_cta_block",
+      description: "Create a reusable blog CTA block (heading, accent phrase, subheading, 1-2 buttons, disclosure text). Returns its id -- embed it in a post's html as '<div data-cta-block=\"ID\"></div>'.",
+      inputSchema: {
+        name: z.string().describe("Internal label for this block, not shown to visitors."),
+        headingPlain: z.string().optional().describe("Heading text before the accent phrase, e.g. \"Want to run this on\"."),
+        headingAccent: z.string().optional().describe("The highlighted phrase at the end of the heading, shown in purple with an orange underline, e.g. \"your own VPS?\"."),
+        subheading: z.string().optional(),
+        disclosure: z.string().optional().describe("Small italic-style note under the buttons, e.g. a referral-link disclosure."),
+        buttons: z.array(z.object({
+          label: z.string(),
+          href: z.string(),
+          iconUrl: z.string().optional(),
+          style: z.enum(["gradient", "outline"]).optional().describe("gradient: filled gradient pill (default). outline: white pill with a colored border."),
+          colorFrom: z.string().optional().describe("Gradient start color (gradient style only), e.g. #7c3aed."),
+          colorTo: z.string().optional().describe("Gradient end color (gradient style only), e.g. #4c1d95."),
+          borderColor: z.string().optional().describe("Border color (outline style only), e.g. #2563eb."),
+          textColor: z.string().optional().describe("Text color (outline style only), e.g. #1b1a17."),
+        })).max(4).optional().describe("1-2 buttons is typical. Both render as identically-sized pills regardless of label length."),
+      },
+      handler: async (args) => unwrap(ctaBlockCreatePOST(fakeRequest(authHeader, args))),
+    },
+    {
+      name: "update_cta_block",
+      description: "Update a blog CTA block's fields by id (get_cta_block first; omitted fields keep their current value).",
+      inputSchema: {
+        id: z.string(),
+        name: z.string().optional(),
+        headingPlain: z.string().optional(),
+        headingAccent: z.string().optional(),
+        subheading: z.string().optional(),
+        disclosure: z.string().optional(),
+        buttons: z.array(z.object({
+          label: z.string(),
+          href: z.string(),
+          iconUrl: z.string().optional(),
+          style: z.enum(["gradient", "outline"]).optional(),
+          colorFrom: z.string().optional(),
+          colorTo: z.string().optional(),
+          borderColor: z.string().optional(),
+          textColor: z.string().optional(),
+        })).max(4).optional(),
+      },
+      handler: async ({ id, ...updates }) => unwrap(ctaBlockUpdatePATCH(fakeRequest(authHeader, updates), idParams(id))),
+    },
+    {
+      name: "delete_cta_block",
+      description: "Permanently delete a blog CTA block by id. Any post still embedding its placeholder will simply show nothing there -- update those posts to remove the placeholder too.",
+      inputSchema: { id: z.string() },
+      handler: async ({ id }) => unwrap(ctaBlockDeleteDELETE(fakeRequest(authHeader), idParams(id))),
     },
     {
       name: "list_email_templates",

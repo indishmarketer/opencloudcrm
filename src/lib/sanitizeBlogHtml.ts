@@ -19,7 +19,7 @@ export function sanitizeBlogHtml(html: string): string {
       line: ["x1", "x2", "y1", "y2", "stroke", "stroke-width"],
       polygon: ["points", "fill", "stroke", "stroke-width"],
       text: ["x", "y", "fill", "font-size", "font-weight", "text-anchor"],
-      "*": ["class", "id", "style"],
+      "*": ["class", "id", "style", "data-cta-block"],
     },
     allowedSchemes: ["https", "mailto"],
     allowedSchemesByTag: { img: ["https"], iframe: ["https"] },

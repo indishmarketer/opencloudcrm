@@ -11,6 +11,7 @@ import RelatedTools from "@/components/RelatedTools";
 import { getRelatedToolsForPost } from "@/lib/relatedBlogPosts";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { sanitizeBlogHtml } from "@/lib/sanitizeBlogHtml";
+import { expandCtaBlockPlaceholders } from "@/lib/blogCtaBlocks";
 import { buildTableOfContents } from "@/lib/tableOfContents";
 import AuthorSocialLinks from "@/components/SocialIcon";
 import BlogNewsletterPopup from "@/components/BlogNewsletterPopup";
@@ -36,8 +37,9 @@ export type FullPost = {
   sources_reviewed_at: string | null;
 };
 
-function resolveHtml(html: string) {
-  return sanitizeBlogHtml(html.replaceAll("__GHOST_URL__", SITE_URL));
+async function resolveHtml(html: string) {
+  const sanitized = sanitizeBlogHtml(html.replaceAll("__GHOST_URL__", SITE_URL));
+  return expandCtaBlockPlaceholders(sanitized);
 }
 
 /** The article body shared by the public post page and the private draft
@@ -90,7 +92,7 @@ export default async function BlogPostArticle({ post, indexEntry, preview = fals
     mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
   };
 
-  const fullHtml = buildTableOfContents(resolveHtml(post.html));
+  const fullHtml = buildTableOfContents(await resolveHtml(post.html));
 
   return (
     <article className="mx-auto max-w-3xl px-6 py-20">

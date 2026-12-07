@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/console/blog", label: "Posts" },
   { href: "/console/blog/categories", label: "Categories" },
+  { href: "/console/blog/cta-blocks", label: "CTA blocks" },
   { href: "/console/blog/applications", label: "Author applications" },
   { href: "/console/blog/authors", label: "Blog authors" },
 ];

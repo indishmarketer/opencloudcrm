@@ -87,6 +87,13 @@ test("sanitizeBlogHtml allows box-shadow and border-bottom", () => {
   assert.ok(out.includes("border-bottom"));
 });
 
+test("sanitizeBlogHtml preserves an empty data-cta-block placeholder div", () => {
+  const input = `<p>a</p><div data-cta-block="11111111-1111-1111-1111-111111111111"></div><p>b</p>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes('data-cta-block="11111111-1111-1111-1111-111111111111"'));
+  assert.ok(out.includes("<div"));
+});
+
 test("sanitizeBlogHtml rejects a gradient background using url()", () => {
   const input = `<div style="background:linear-gradient(url(javascript:alert(1)), red);">x</div>`;
   const out = sanitizeBlogHtml(input);
