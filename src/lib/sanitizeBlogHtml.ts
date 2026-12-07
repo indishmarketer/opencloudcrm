@@ -40,16 +40,20 @@ export function sanitizeBlogHtml(html: string): string {
         "font-size": [/^\d+(?:\.\d+)?(?:px|rem|em|%)$/],
         "font-weight": [/^(?:normal|bold|[1-9]00)$/],
         "text-align": [/^(?:left|right|center|justify)$/],
+        "text-decoration": [/^(?:none|underline)$/],
+        display: [/^(?:inline-block|block)$/],
       },
     },
     transformTags: {
-      a: (_tagName, attribs) => ({
-        tagName: "a",
-        attribs: {
-          ...attribs,
-          ...(attribs.target === "_blank" ? { rel: "noopener noreferrer" } : {}),
-        },
-      }),
+      // Guarantees noopener/noreferrer on any target="_blank" link without
+      // discarding a rel the author already set -- e.g. "sponsored nofollow"
+      // on a paid/affiliate link, which a plain overwrite here used to wipe.
+      a: (_tagName, attribs) => {
+        if (attribs.target !== "_blank") return { tagName: "a", attribs };
+        const existing = (attribs.rel || "").split(/\s+/).filter(Boolean);
+        const rel = Array.from(new Set([...existing, "noopener", "noreferrer"])).join(" ");
+        return { tagName: "a", attribs: { ...attribs, rel } };
+      },
     },
   });
 }

@@ -43,3 +43,19 @@ test("sanitizeBlogHtml escapes inline handlers even via transform", () => {
   // transform adds rel for target blank
   assert.ok(out.includes('rel="noopener noreferrer"') || out.includes("noopener"));
 });
+
+test("sanitizeBlogHtml preserves an author-set rel like sponsored/nofollow on target=_blank links", () => {
+  const input = `<a href="https://example.com" target="_blank" rel="sponsored nofollow">buy</a>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes("sponsored"));
+  assert.ok(out.includes("nofollow"));
+  assert.ok(out.includes("noopener"));
+  assert.ok(out.includes("noreferrer"));
+});
+
+test("sanitizeBlogHtml allows button-style inline CSS (text-decoration, display)", () => {
+  const input = `<a href="https://example.com" style="display:inline-block;text-decoration:none;background-color:#1b1a17;color:#faf8f4;padding:10px;border-radius:8px;">Go</a>`;
+  const out = sanitizeBlogHtml(input);
+  assert.ok(out.includes("display:inline-block") || out.includes("display: inline-block"));
+  assert.ok(out.includes("text-decoration:none") || out.includes("text-decoration: none"));
+});
