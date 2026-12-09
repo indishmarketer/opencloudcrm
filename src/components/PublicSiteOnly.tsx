@@ -16,6 +16,7 @@ export default function PublicSiteOnly({
 }) {
   const pathname = usePathname();
   if (pathname.startsWith("/console")) return null;
+  if (pathname === "/newsletter") return null;
   if (suppressOnHome && pathname === "/") return null;
   return children;
 }
