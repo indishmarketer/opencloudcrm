@@ -5,35 +5,27 @@ import { createPortal } from "react-dom";
 import Turnstile from "@/components/Turnstile";
 import EmailInput from "@/components/EmailInput";
 import { detectEmailTypo } from "@/lib/emailValidation";
-import { trackEvent } from "@/lib/gtag";
 
 const DISMISSED_KEY = "im_blog_newsletter_dismissed";
 const SUBSCRIBED_KEY = "im_newsletter_subscribed";
 
 export default function BlogNewsletterPopup({
-  postTitle,
   postSlug,
 }: {
   postTitle?: string;
   postSlug?: string;
 }) {
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"form" | "otp" | "done">("form");
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const handleToken = useCallback((t: string) => setTurnstileToken(t), []);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const triggerArmed = useRef(true);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const triggerOpen = useCallback(() => {
     if (!triggerArmed.current) return;
@@ -153,7 +145,7 @@ export default function BlogNewsletterPopup({
       }
 
       setEmail(finalEmail);
-      setStep("otp");
+      setStep(body.alreadySubscribed ? "done" : "otp");
       setStatus("idle");
     } catch (err) {
       setStatus("error");
@@ -161,47 +153,8 @@ export default function BlogNewsletterPopup({
     }
   }
 
-  async function handleVerify(e: React.FormEvent) {
-    e.preventDefault();
-    const cleanCode = code.replace(/\D/g, "");
-    if (cleanCode.length !== 6) {
-      setError("Please enter the 6-digit code.");
-      return;
-    }
 
-    setStatus("submitting");
-    setError("");
-
-    try {
-      const res = await fetch("/api/newsletter/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code: cleanCode }),
-      });
-
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(body.error || "Incorrect or expired code.");
-      }
-
-      trackEvent("generate_lead", { form: "blog_newsletter_popup", post: postSlug });
-      if (typeof window !== "undefined") {
-        localStorage.setItem(SUBSCRIBED_KEY, "1");
-      }
-      setStep("done");
-      setStatus("idle");
-
-      // Auto close after 3 seconds
-      setTimeout(() => {
-        setOpen(false);
-      }, 3500);
-    } catch (err) {
-      setStatus("error");
-      setError(err instanceof Error ? err.message : "Incorrect code.");
-    }
-  }
-
-  if (!mounted || !open) return null;
+  if (!open) return null;
 
   return createPortal(
     <div
@@ -306,43 +259,9 @@ export default function BlogNewsletterPopup({
               Check your inbox
             </h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
-              We just sent a 6-digit confirmation code to <strong className="text-ink">{email}</strong>. Enter it below or click the link in your email to confirm.
+              We sent a confirmation link to <strong className="text-ink">{email}</strong>. Open the email to confirm your subscription.
             </p>
 
-            <form onSubmit={handleVerify} className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="blog-popup-code" className="sr-only">
-                  6-digit confirmation code
-                </label>
-                <input
-                  id="blog-popup-code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  required
-                  autoFocus
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  placeholder="123456"
-                  className="w-full rounded-xl border border-line bg-paper px-4 py-3 text-center font-mono text-2xl tracking-widest outline-none transition focus:border-ink"
-                />
-              </div>
-
-              {status === "error" && error && (
-                <p role="alert" className="text-xs font-medium text-red-600">
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={status === "submitting" || code.length < 6}
-                className="w-full rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-on shadow-[0_8px_20px_-10px_var(--accent)] transition hover:opacity-90 disabled:opacity-50"
-              >
-                {status === "submitting" ? "Verifying..." : "Confirm & Subscribe"}
-              </button>
-            </form>
           </div>
         )}
 
@@ -353,10 +272,10 @@ export default function BlogNewsletterPopup({
               🎉
             </div>
             <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-ink">
-              You&apos;re subscribed!
+              You&apos;re already subscribed
             </h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
-              Thank you for subscribing to Indish Marketer. Keep an eye on your inbox for our upcoming edition!
+              This email is already on the list. You&apos;re all set for the next issue.
             </p>
             <button
               type="button"

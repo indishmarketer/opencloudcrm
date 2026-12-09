@@ -37,6 +37,22 @@ export async function requestOtp(
   );
 
   const verificationUrl = `${SITE_URL}/verify?token=${linkToken}`;
+  if (purpose === "newsletter") {
+    const result = await sendEmail({
+      to: email,
+      subject: "Confirm your newsletter subscription",
+      html: `
+        <p>Thanks for signing up for the Indish Marketer newsletter. Confirm your email to receive the next issue.</p>
+        <p><a href="${verificationUrl}" style="display:inline-block;background:#5b21b6;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Confirm subscription</a></p>
+        <p>This link expires in 10 minutes. If you didn't request this, you can ignore this email.</p>
+        <p>Thanks,<br>Indish Marketer</p>
+      `,
+      critical: true,
+      category: "fixed",
+      trackOpens: false,
+    });
+    return result.ok;
+  }
   const source = purpose === "account" ? "signup" : purpose === "contact" ? "contact_form"
     : purpose.startsWith("form-submit-") ? "custom_form" : purpose;
   const queued = await queueVerificationWorkflow({
@@ -111,7 +127,7 @@ export async function verifyOtp(email: string, code: string, purpose: string): P
        SELECT id FROM otp_codes
        WHERE email = $1 AND code = $2 AND purpose = $3 AND used = false AND expires_at > now()
        ORDER BY created_at DESC LIMIT 1
-     )
+     ) AND used = false
      RETURNING payload`,
     [email, code, purpose]
   );
@@ -140,7 +156,7 @@ export async function verifyOtpToken(token: string): Promise<(OtpResult & { purp
     `UPDATE otp_codes SET used = true
      WHERE id = (
        SELECT id FROM otp_codes WHERE link_token = $1 AND used = false AND expires_at > now() LIMIT 1
-     )
+     ) AND used = false
      RETURNING email, purpose, payload`,
     [token]
   );

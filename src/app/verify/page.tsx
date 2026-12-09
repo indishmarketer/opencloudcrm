@@ -69,7 +69,7 @@ export default async function VerifyPage({
         <h1 className="font-display text-2xl font-semibold">Link invalid or expired</h1>
         <p className="mt-3 text-sm text-ink-soft">
           This confirmation link has already been used or has expired. Head back to the page
-          you started on and enter the 6-digit code from the email instead, or request a new
+            you started on and request a new
           link.
         </p>
       </div>

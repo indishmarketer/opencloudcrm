@@ -40,6 +40,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Could not verify you're human. Try again." }, { status: 400 });
   }
 
+  const existing = await pool.query<{ active: boolean }>(
+    `SELECT CASE
+       WHEN c.marketing_status = 'unsubscribed' OR n.unsubscribed_at IS NOT NULL THEN false
+       ELSE COALESCE(c.marketing_status = 'subscribed', false) OR COALESCE(n.verified, false)
+     END AS active
+     FROM (VALUES ($1::text)) AS requested(email)
+     LEFT JOIN contacts c ON c.normalized_email = requested.email
+     LEFT JOIN newsletter_subscribers n ON n.email = requested.email`,
+    [email],
+  );
+  if (existing.rows[0]?.active) {
+    return NextResponse.json({ ok: true, alreadySubscribed: true });
+  }
+
   const existingUser = await pool.query("SELECT id FROM users WHERE email = $1", [email]);
   const userId = existingUser.rows[0]?.id || null;
 
@@ -58,13 +72,7 @@ export async function POST(req: NextRequest) {
     [userId, email, attr.utm_source, attr.utm_medium, attr.utm_campaign, attr.utm_term, attr.utm_content, attr.referrer, attr.landing_page]
   );
 
-  // Attach the name now, not only on verification -- requestOtp() below is
-  // about to send the code email, and that send is itself what first
-  // creates this person's contacts row (via sendEmail -> ensureContact)
-  // with no name on it. Someone who opens that email but never comes back
-  // to enter the code would otherwise stay permanently nameless even
-  // though we had their real name right here. The country is no longer
-  // asked for -- it is detected from the visitor's IP.
+  // Save the submitted name and source before sending the confirmation email.
   const country = normalizeCountry(req.headers.get("cf-ipcountry"));
   const pageSource = await pageSourceTagFromRequest(req);
   await ensureContact({ source: "newsletter", sourceDetail: pageSource,

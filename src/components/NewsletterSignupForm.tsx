@@ -5,13 +5,14 @@ import Turnstile from "@/components/Turnstile";
 import EmailInput from "@/components/EmailInput";
 import { detectEmailTypo } from "@/lib/emailValidation";
 
-type Step = "idle" | "submitting" | "verify" | "success" | "error";
+type Step = "idle" | "submitting" | "verify" | "already" | "error";
 
-export default function NewsletterSignupForm() {
+export default function NewsletterSignupForm({ onComplete }: { onComplete?: (title: string) => void }) {
   const [step, setStep] = useState<Step>("idle");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
+  const [challenge, setChallenge] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
 
   const handleToken = useCallback((t: string) => setToken(t), []);
@@ -42,23 +43,36 @@ export default function NewsletterSignupForm() {
         setStep("error");
         return;
       }
-      setStep("verify");
+      setStep(data.alreadySubscribed ? "already" : "verify");
+      onComplete?.(data.alreadySubscribed ? "You’re already subscribed" : "Check your inbox");
     } catch {
       setErrorMsg("Network error. Please check your connection and try again.");
       setStep("error");
+    } finally {
+      setToken("");
+      setChallenge((value) => value + 1);
     }
   }
 
-  if (step === "verify" || step === "success") {
+  if (step === "already") {
     return (
-      <div className="rounded-2xl border border-line bg-paper p-6 text-center">
+      <div role="status" className="py-6 text-center">
+        <h2 className="font-display text-2xl font-semibold">You&apos;re already subscribed</h2>
+        <p className="mt-2 text-sm text-ink-soft">This email is already on the list. You&apos;re all set for the next issue.</p>
+      </div>
+    );
+  }
+
+  if (step === "verify") {
+    return (
+      <div role="status" className="px-2 py-8 text-center sm:py-10">
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-line bg-paper-soft">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
             <polyline points="22,6 12,13 2,6" />
           </svg>
         </div>
-        <h3 className="font-display text-xl font-semibold">Check your inbox</h3>
+        <h2 className="font-display text-3xl font-semibold">Check your inbox</h2>
         <p className="mt-2 text-sm text-ink-soft">
           We sent a confirmation link to <strong className="text-ink">{email}</strong>. Click it
           to confirm your subscription and start receiving the newsletter.
@@ -101,7 +115,7 @@ export default function NewsletterSignupForm() {
         />
       </div>
 
-      <Turnstile onToken={handleToken} />
+      <Turnstile key={challenge} onToken={handleToken} />
 
       {errorMsg && (
         <p role="alert" className="text-sm text-red-600">{errorMsg}</p>

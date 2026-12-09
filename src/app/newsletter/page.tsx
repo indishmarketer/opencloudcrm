@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import NewsletterSignupDialog from "@/components/NewsletterSignupDialog";
-import { pool } from "@/lib/db";
 import { SITE_NAME, OG_LOCALE, assetUrl } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 
@@ -29,14 +28,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function NewsletterPage() {
-  const subscribers = await pool
-    .query<{ count: number }>(
-      "SELECT count(*)::int AS count FROM newsletter_subscribers WHERE verified = true",
-    )
-    .then(({ rows }) => rows[0]?.count ?? 0)
-    .catch(() => 0);
-
+export default function NewsletterPage() {
   return (
     <section className="grid min-h-[100svh] place-items-center bg-[radial-gradient(ellipse_at_top,var(--accent-soft),var(--paper)_65%)] px-6 py-16 text-center sm:py-24">
       <div className="mx-auto w-full max-w-3xl">
@@ -54,11 +46,6 @@ export default async function NewsletterPage() {
             className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-8 py-3 font-semibold text-accent-on transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           />
         </div>
-        {subscribers > 0 && (
-          <p className="mt-4 text-sm text-ink-soft">
-            Join {subscribers.toLocaleString("en-US")} {subscribers === 1 ? "reader" : "readers"}.
-          </p>
-        )}
       </div>
     </section>
   );

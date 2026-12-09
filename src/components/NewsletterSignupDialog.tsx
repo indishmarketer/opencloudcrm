@@ -35,10 +35,8 @@ export default function NewsletterSignupDialog({
   blurb?: string;
   className?: string;
 }) {
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  const [resultTitle, setResultTitle] = useState("");
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -61,7 +59,7 @@ export default function NewsletterSignupDialog({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setResultTitle(""); setOpen(true); }}
         className={
           className ||
           "inline-flex items-center justify-center rounded-xl bg-accent px-7 py-3.5 text-sm font-semibold text-accent-on shadow-[0_8px_20px_-10px_var(--accent)] transition-opacity hover:opacity-90"
@@ -70,13 +68,13 @@ export default function NewsletterSignupDialog({
         {label}
       </button>
 
-      {mounted && open
+      {open
         ? createPortal(
             <div
               className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm transition-all sm:items-center"
               role="dialog"
               aria-modal="true"
-              aria-label={title}
+              aria-label={resultTitle || title}
               onClick={close}
             >
               <div
@@ -95,15 +93,15 @@ export default function NewsletterSignupDialog({
                   </svg>
                 </button>
 
-                <h2 className="pr-10 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                {!resultTitle && <h2 className="pr-10 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   {title}
-                </h2>
-                {blurb ? (
+                </h2>}
+                {!resultTitle && blurb ? (
                   <p className="mt-2 text-sm leading-6 text-ink-soft">{blurb}</p>
                 ) : null}
 
-                <div className="mt-6">
-                  <NewsletterSignupForm />
+                <div className={resultTitle ? "" : "mt-6"}>
+                  <NewsletterSignupForm onComplete={setResultTitle} />
                 </div>
               </div>
             </div>,
