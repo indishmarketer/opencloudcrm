@@ -58,7 +58,7 @@ export default function NewsletterSignupForm({ onComplete }: { onComplete?: (tit
     return (
       <div role="status" className="py-6 text-center">
         <h2 className="font-display text-2xl font-semibold">You&apos;re already subscribed</h2>
-        <p className="mt-2 text-sm text-ink-soft">This email is already on the list. You&apos;re all set for the next issue.</p>
+        <p className="mt-2 text-sm text-ink-soft">This email is already on the list for newsletter updates.</p>
       </div>
     );
   }

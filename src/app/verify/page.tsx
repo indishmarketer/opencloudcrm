@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { peekOtpToken } from "@/lib/otp";
 
 export const metadata: Metadata = {
@@ -47,15 +48,28 @@ export default async function VerifyPage({
   if (done) {
     return (
       <div className="mx-auto max-w-md px-6 py-24 text-center">
-        <h1 className="font-display text-2xl font-semibold">You&apos;re confirmed</h1>
+        <h1 className="font-display text-2xl font-semibold">
+          {purpose === "newsletter" ? "You’re subscribed" : "You’re confirmed"}
+        </h1>
         <p className="mt-3 text-sm text-ink-soft">
           {purpose === "newsletter"
-            ? "You're on the list. Check your inbox for the next issue."
+            ? "Your email is confirmed. You’re on the list for newsletter updates."
             : purpose === "contact"
               ? "Your message is on its way to us. We'll get back to you shortly."
               : purpose === "form"
                 ? "Your submission has been recorded. Thanks!"
                 : "All done."}
+        </p>
+      </div>
+    );
+  }
+
+  if (error === "subscription") {
+    return (
+      <div className="mx-auto max-w-md px-6 py-24 text-center">
+        <h1 className="font-display text-2xl font-semibold">We couldn’t confirm your subscription</h1>
+        <p className="mt-3 text-sm text-ink-soft">
+          Return to the <Link className="underline" href="/newsletter">newsletter page</Link> to try again.
         </p>
       </div>
     );

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { verifyOtpToken } from "@/lib/otp";
 import {
@@ -48,8 +48,20 @@ export async function POST(req: NextRequest) {
     const redirect = await completeAccountVerification(req, userId, result.email, String(result.payload?.redirect || ""));
     return NextResponse.redirect(new URL(redirect, SITE_URL), { status: 303 });
   } else if (result.purpose === "newsletter") {
-    await completeNewsletterVerification(result.email, result.payload);
-    await emitVerifiedContactEvent({ email: result.email, source: "newsletter" }).catch((error) => console.error("Newsletter verified contact event failed:", error));
+    try {
+      await completeNewsletterVerification(result.email, result.payload);
+    } catch (error) {
+      console.error("Newsletter confirmation failed:", error);
+      return new NextResponse(null, { status: 303, headers: { Location: "/verify?error=subscription" } });
+    }
+    after(async () => {
+      await emitVerifiedContactEvent({ email: result.email, source: "newsletter" })
+        .catch((error) => console.error("Newsletter verified contact event failed:", error));
+    });
+    return new NextResponse(null, {
+      status: 303,
+      headers: { Location: "/verify?done=1&purpose=newsletter", "Cache-Control": "no-store" },
+    });
   } else if (result.purpose === "contact") {
     if (!result.payload) {
       return NextResponse.redirect(new URL("/verify?error=1", SITE_URL), { status: 303 });

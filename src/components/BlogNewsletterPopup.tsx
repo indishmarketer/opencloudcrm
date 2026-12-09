@@ -275,7 +275,7 @@ export default function BlogNewsletterPopup({
               You&apos;re already subscribed
             </h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
-              This email is already on the list. You&apos;re all set for the next issue.
+              This email is already on the list for newsletter updates.
             </p>
             <button
               type="button"

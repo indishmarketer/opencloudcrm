@@ -13,29 +13,45 @@ import { sendGuideDocumentEmail } from "@/lib/guideDelivery";
  * shared by both the code-entry route and the magic-link route so neither
  * can drift out of sync with the other. */
 export async function completeNewsletterVerification(email: string, payload?: Record<string, unknown> | null): Promise<void> {
-  const subResult = await pool.query(
-    "UPDATE newsletter_subscribers SET verified = true WHERE email = $1 RETURNING id, name",
-    [email]
-  );
-  await saveFormCountry(email, subResult.rows[0]?.name ?? null, null, payload?.country);
+  const client = await pool.connect();
+  const subscriber = await (async () => {
+    try {
+      await client.query("BEGIN");
+      const result = await client.query<{ id: number; name: string }>(
+        "UPDATE newsletter_subscribers SET verified = true, unsubscribed_at = NULL WHERE email = $1 RETURNING id, name",
+        [email],
+      );
+      if (!result.rows[0]) throw new Error("Newsletter subscriber record is missing.");
+      // The confirmation link proves a fresh opt-in, including for someone
+      // who previously unsubscribed. Preserve complaint suppressions.
+      await client.query(
+        "UPDATE contacts SET marketing_status = 'pending' WHERE normalized_email = $1 AND marketing_status = 'unsubscribed' AND deliverability_status <> 'complained'",
+        [email],
+      );
+      await confirmContactSubscribed(email, client);
+      await client.query("COMMIT");
+      return result.rows[0];
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  })();
+  await saveFormCountry(email, subscriber.name, null, payload?.country);
 
-  // Double opt-in just completed -- this is real, verifiable marketing
-  // consent, so promote the contact record to reflect it. This is the only
-  // place a contact is allowed to become 'subscribed'.
-  await confirmContactSubscribed(email).catch((error) => console.error("Newsletter consent update failed:", error));
-
-  triggerEmailFlow("newsletter_signup", email, { first_name: firstNameOf(subResult.rows[0]?.name) }).catch(
+  triggerEmailFlow("newsletter_signup", email, { first_name: firstNameOf(subscriber.name) }).catch(
     () => {}
   );
 
-  if (subResult.rows[0]) {
+  {
     emitWebhookEvent({
       eventType: "newsletter.subscribed",
       source: "newsletter_subscribers",
-      sourceRecordId: subResult.rows[0].id,
+      sourceRecordId: subscriber.id,
       contactEmail: email,
-      contactName: subResult.rows[0].name,
-      data: { email, name: subResult.rows[0].name },
+      contactName: subscriber.name,
+      data: { email, name: subscriber.name },
     }).catch(() => {});
   }
 }

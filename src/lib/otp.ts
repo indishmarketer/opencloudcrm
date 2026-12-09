@@ -5,6 +5,7 @@ import { confirmContactDeliverable } from "@/lib/contacts";
 import { SITE_URL } from "@/lib/siteMeta";
 import crypto from "node:crypto";
 import { queueVerificationWorkflow } from "@/lib/verificationWorkflow";
+import { getSiteTheme } from "@/lib/siteTheme";
 
 export type OtpResult = { email: string; payload: Record<string, unknown> | null };
 
@@ -38,12 +39,13 @@ export async function requestOtp(
 
   const verificationUrl = `${SITE_URL}/verify?token=${linkToken}`;
   if (purpose === "newsletter") {
+    const { ink, paper } = await getSiteTheme();
     const result = await sendEmail({
       to: email,
       subject: "Confirm your newsletter subscription",
       html: `
-        <p>Thanks for signing up for the Indish Marketer newsletter. Confirm your email to receive the next issue.</p>
-        <p><a href="${verificationUrl}" style="display:inline-block;background:#5b21b6;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;">Confirm subscription</a></p>
+        <p>Thanks for signing up for the Indish Marketer newsletter. Confirm your email to get our newsletter updates.</p>
+        <p><a href="${verificationUrl}" style="display:inline-block;background:${ink};color:${paper};padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:600;">Confirm subscription</a></p>
         <p>This link expires in 10 minutes. If you didn't request this, you can ignore this email.</p>
         <p>Thanks,<br>Indish Marketer</p>
       `,
