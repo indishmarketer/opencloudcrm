@@ -154,7 +154,12 @@ export function classifySource(referrer: string | null | undefined, ownHost?: st
 // WhatsApp, X, security scanners...). They hit from US datacenters with no
 // referrer, which is exactly the phantom "United States / Direct" click the
 // owner saw. These are not human clicks and must not be counted.
-const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|facebot|embedly|quora ?link ?preview|pinterest|redditbot|slackbot|slack-imgproxy|telegrambot|whatsapp|discord|twitterbot|linkedinbot|skypeuripreview|vkshare|w3c_validator|applebot|bingbot|googlebot|google-inspectiontool|yandex|baidu|duckduckbot|petalbot|ahrefs|semrush|mj12|dotbot|bitlybot|chatgpt|gptbot|oai-searchbot|claudebot|anthropic|ccbot|amazonbot|bytespider|perplexity|curl|wget|python-requests|python-urllib|libwww-perl|go-http-client|node-fetch|axios|okhttp|java\/|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|monitor|uptime|pingdom|statuscake|site24x7|preview/i;
+// Matches a known non-human user agent. `^google` catches Google's bare
+// "Google" / "Google-Safety" / "GoogleOther" scanners (the US-datacenter
+// clicks that fire when a link is posted on YouTube) without touching real
+// browsers, whose UA never starts with "Google". Cobrowsing/prerender/etc.
+// are link-preview renderers seen in the wild.
+const BOT_UA = /bot|crawl|spider|slurp|^google|google-safety|google favicon|feedfetcher|mediapartners|adsbot|apis-google|read-aloud|facebookexternalhit|facebot|embedly|quora ?link ?preview|pinterest|redditbot|slackbot|slack-imgproxy|telegrambot|whatsapp|discord|twitterbot|linkedinbot|skypeuripreview|vkshare|w3c_validator|applebot|bingbot|yandex|baidu|duckduckbot|petalbot|ahrefs|semrush|mj12|dotbot|bitlybot|cobrowsing|cobrowse|prerender|chrome-lighthouse|chatgpt|gptbot|oai-searchbot|claudebot|anthropic|ccbot|amazonbot|bytespider|perplexity|curl|wget|python-requests|python-urllib|libwww-perl|go-http-client|node-fetch|axios|okhttp|java\/|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|monitor|uptime|pingdom|statuscake|site24x7|preview/i;
 
 /** True for a request we should NOT count as a human click. An empty user
  * agent is treated as a bot too: a real browser always sends one, so a blank
@@ -162,6 +167,25 @@ const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|facebot|embedly|quora
 export function isBotUserAgent(ua: string | null | undefined): boolean {
   if (!ua || !ua.trim()) return true;
   return BOT_UA.test(ua);
+}
+
+/** Prefetches, link previews and non-navigation fetches are not human clicks
+ * even with a browser user agent (unfurlers often use fetch() or a headless
+ * browser). Only headers that are PRESENT and contradict a real top-level
+ * navigation count against the request; absent headers (older or simple
+ * browsers) are allowed, so real clicks are never dropped. */
+export function isNonHumanRequest(h: {
+  purpose?: string | null;
+  secPurpose?: string | null;
+  xPurpose?: string | null;
+  xMoz?: string | null;
+  secFetchMode?: string | null;
+  secFetchDest?: string | null;
+}): boolean {
+  if ([h.purpose, h.secPurpose, h.xPurpose, h.xMoz].some((v) => v && /prefetch|preview|prerender/i.test(v))) return true;
+  if (h.secFetchMode && h.secFetchMode.toLowerCase() !== "navigate") return true;
+  if (h.secFetchDest && h.secFetchDest.toLowerCase() !== "document") return true;
+  return false;
 }
 
 /** An explicit source tag the owner put on the short link when sharing it

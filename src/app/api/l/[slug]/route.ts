@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeCountry } from "@/lib/countries";
 import { requestOrigin } from "@/lib/requestOrigin";
-import { getActiveLinkBySlug, recordClick, classifySource, isBotUserAgent, cleanSourceTag } from "@/lib/shortLinks";
+import { getActiveLinkBySlug, recordClick, classifySource, isBotUserAgent, isNonHumanRequest, cleanSourceTag } from "@/lib/shortLinks";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,15 @@ async function resolve(req: NextRequest, { params }: Params): Promise<Response> 
   // checkers/previews); bots and datacenter fetchers are skipped so they
   // don't show up as phantom "United States / Direct" clicks.
   const userAgent = req.headers.get("user-agent");
-  if (req.method === "GET" && !isBotUserAgent(userAgent)) {
+  const nonHuman = isBotUserAgent(userAgent) || isNonHumanRequest({
+    purpose: req.headers.get("purpose"),
+    secPurpose: req.headers.get("sec-purpose"),
+    xPurpose: req.headers.get("x-purpose"),
+    xMoz: req.headers.get("x-moz"),
+    secFetchMode: req.headers.get("sec-fetch-mode"),
+    secFetchDest: req.headers.get("sec-fetch-dest"),
+  });
+  if (req.method === "GET" && !nonHuman) {
     try {
       const referrer = req.headers.get("referer");
       // An explicit ?s= / ?src= / ?utm_source= tag wins over the referrer,

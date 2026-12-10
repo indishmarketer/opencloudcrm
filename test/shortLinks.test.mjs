@@ -7,6 +7,7 @@ import {
   normalizeDestination,
   classifySource,
   isBotUserAgent,
+  isNonHumanRequest,
   cleanSourceTag,
 } from "../src/lib/shortLinks.ts";
 
@@ -61,6 +62,10 @@ test("isBotUserAgent catches crawlers, unfurlers, datacenter clients and empty U
     "python-requests/2.31",
     "Go-http-client/2.0",
     "curl/8.1",
+    "Google",
+    "Google-Safety",
+    "GoogleOther",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Cobrowsing/2.7",
     "",
     "   ",
     null,
@@ -69,9 +74,21 @@ test("isBotUserAgent catches crawlers, unfurlers, datacenter clients and empty U
   }
 });
 
-test("isBotUserAgent allows real browsers", () => {
+test("isBotUserAgent allows real browsers (incl. the Google app's GSA token)", () => {
   assert.ok(!isBotUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"));
   assert.ok(!isBotUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"));
+  assert.ok(!isBotUserAgent("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 GSA/15.0"));
+});
+
+test("isNonHumanRequest flags prefetch/preview and non-navigation, allows real navigations", () => {
+  assert.ok(isNonHumanRequest({ purpose: "prefetch" }));
+  assert.ok(isNonHumanRequest({ secPurpose: "prefetch;prerender" }));
+  assert.ok(isNonHumanRequest({ xMoz: "prefetch" }));
+  assert.ok(isNonHumanRequest({ secFetchMode: "cors" }));
+  assert.ok(isNonHumanRequest({ secFetchDest: "empty" }));
+  // A real top-level click, and clients that send no such headers at all.
+  assert.ok(!isNonHumanRequest({ secFetchMode: "navigate", secFetchDest: "document" }));
+  assert.ok(!isNonHumanRequest({}));
 });
 
 test("cleanSourceTag sanitizes and limits the tag", () => {
