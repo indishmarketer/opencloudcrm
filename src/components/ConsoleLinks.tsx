@@ -46,6 +46,27 @@ function originBase(fallback: string): string {
   return fallback.replace(/\/$/, "");
 }
 
+/** The API returns only days that had clicks. Expand to a continuous 28-day
+ * axis (zero-fill) so the chart reads as a real daily timeline, not a few
+ * floating bars. */
+function last28Days(byDay: { day: string; clicks: number }[]): { day: string; clicks: number }[] {
+  const map = new Map(byDay.map((d) => [d.day, d.clicks]));
+  const today = new Date();
+  const out: { day: string; clicks: number }[] = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    out.push({ day: key, clicks: map.get(key) ?? 0 });
+  }
+  return out;
+}
+
+function prettyDay(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
 /* ---- icons (icon-only buttons carry an aria-label/title) ---------------- */
 function IconChart() {
   return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 20V10M10 20V4M16 20v-6M22 20H2" strokeLinecap="round" /></svg>;
@@ -155,6 +176,8 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
 }
 
 /* ---- Links tab ---------------------------------------------------------- */
+const PAGE_SIZES = [10, 25, 50];
+
 function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onChanged, confirm }: {
   links: LinkRow[] | null;
   base: string;
@@ -164,32 +187,78 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onChanged, confi
   onChanged: () => void;
   confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
 }) {
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+
   if (links === null) return <p className="text-sm text-ink-soft">Loading...</p>;
   if (links.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line bg-paper-soft p-8 text-center">
+      <div className="rounded-2xl border border-dashed border-line bg-paper p-10 text-center shadow-sm">
         <p className="text-sm text-ink-soft">No short links yet.</p>
         <button onClick={onCreate} className={`mt-4 ${primaryBtn}`}>+ Create your first short link</button>
       </div>
     );
   }
+
+  const needle = q.trim().toLowerCase();
+  const filtered = needle
+    ? links.filter((l) =>
+        l.label.toLowerCase().includes(needle) ||
+        l.slug.toLowerCase().includes(needle) ||
+        l.destination_url.toLowerCase().includes(needle))
+    : links;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const rows = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-soft">
-            <th className="py-2 pr-4 font-medium">Name</th>
-            <th className="py-2 pr-4 font-medium">Short link</th>
-            <th className="py-2 pr-4 font-medium">Clicks</th>
-            <th className="py-2 pr-0 text-right font-medium">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {links.map((link) => (
-            <LinkRowView key={link.id} link={link} base={base} onEdit={onEdit} onAnalytics={onAnalytics} onChanged={onChanged} confirm={confirm} />
-          ))}
-        </tbody>
-      </table>
+    <div>
+      <input
+        value={q}
+        onChange={(e) => { setQ(e.target.value); setPage(0); }}
+        placeholder="Search by name, short link or destination…"
+        className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:w-80"
+      />
+
+      <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-paper shadow-sm">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-line bg-paper-soft/60 text-left text-xs uppercase tracking-wide text-ink-soft">
+              <th className="px-4 py-2.5 font-medium">Name</th>
+              <th className="px-4 py-2.5 font-medium">Short link</th>
+              <th className="px-4 py-2.5 font-medium">Clicks</th>
+              <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-ink-soft">No links match “{q}”.</td></tr>
+            ) : rows.map((link) => (
+              <LinkRowView key={link.id} link={link} base={base} onEdit={onEdit} onAnalytics={onAnalytics} onChanged={onChanged} confirm={confirm} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-ink-soft">
+        <div className="flex items-center gap-2 text-xs">
+          <BrandSelect
+            value={String(pageSize)}
+            onChange={(v) => { setPageSize(Number(v)); setPage(0); }}
+            options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
+            compact
+          />
+          <span>per page · {filtered.length === 0 ? "0" : `${currentPage * pageSize + 1} to ${Math.min((currentPage + 1) * pageSize, filtered.length)}`} of {filtered.length}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setPage(0)} disabled={currentPage === 0} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-40">First</button>
+          <button onClick={() => setPage(currentPage - 1)} disabled={currentPage === 0} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-40">Previous</button>
+          <span className="text-xs">Page {currentPage + 1} of {pageCount}</span>
+          <button onClick={() => setPage(currentPage + 1)} disabled={currentPage >= pageCount - 1} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-40">Next</button>
+          <button onClick={() => setPage(pageCount - 1)} disabled={currentPage >= pageCount - 1} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-40">Last</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -222,12 +291,22 @@ function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
   }
 
   return (
-    <tr className="border-b border-line align-middle">
-      <td className="py-3 pr-4">
-        <div className="font-medium text-ink">{link.label || <span className="text-ink-soft">(no name)</span>}</div>
-        {!link.active && <span className="mt-0.5 inline-block rounded-full bg-ink/10 px-2 py-0.5 text-xs text-ink-soft">Paused</span>}
+    <tr className="border-b border-line align-middle last:border-0">
+      <td className="px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-ink">{link.label || <span className="text-ink-soft">(no name)</span>}</span>
+          {link.active ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium text-ink-soft">
+              <span className="h-1.5 w-1.5 rounded-full bg-ink-soft/60" /> Inactive
+            </span>
+          )}
+        </div>
       </td>
-      <td className="py-3 pr-4">
+      <td className="px-4 py-3">
         <div className="flex items-center gap-1.5">
           <a href={shortUrl} target="_blank" rel="noreferrer" className="truncate text-ink hover:underline">{shortDisplay}</a>
           <button onClick={copy} title="Copy short link" aria-label="Copy short link" className="grid h-6 w-6 shrink-0 place-items-center rounded text-ink-soft hover:text-ink">
@@ -237,11 +316,11 @@ function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
         </div>
         <div className="mt-0.5 max-w-sm truncate text-xs text-ink-soft">{link.destination_url}</div>
       </td>
-      <td className="py-3 pr-4 tabular-nums">
+      <td className="px-4 py-3 tabular-nums">
         <span className="font-semibold">{link.total_clicks}</span>
         <span className="ml-1 text-xs text-ink-soft">({link.clicks_28d} in 28d)</span>
       </td>
-      <td className="py-3 pr-0">
+      <td className="px-4 py-3">
         <div className="flex items-center justify-end gap-2">
           <button onClick={() => onAnalytics(link.id)} title="Analytics" aria-label={`Analytics for ${link.label || link.slug}`} className={iconBtn()}><IconChart /></button>
           <button onClick={() => onEdit(link)} title="Edit" aria-label={`Edit ${link.label || link.slug}`} className={iconBtn()}><IconEdit /></button>
@@ -372,7 +451,7 @@ function GlobalAnalyticsView({ onOpenLink }: { onOpenLink: (id: number) => void 
         {data.top_links.length === 0 ? (
           <p className="mt-2 text-sm text-ink-soft">No links yet.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+          <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
             {data.top_links.map((l) => (
               <li key={l.id}>
                 <button onClick={() => onOpenLink(l.id)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-paper-soft">
@@ -414,7 +493,8 @@ function LinkAnalyticsView({ linkId, base, confirm }: {
   }, [load]);
 
   if (!data) return <p className="text-sm text-ink-soft">Loading...</p>;
-  const maxDay = Math.max(1, ...data.by_day.map((d) => d.clicks));
+  const days = last28Days(data.by_day);
+  const maxDay = Math.max(1, ...days.map((d) => d.clicks));
 
   return (
     <div className="space-y-6">
@@ -428,16 +508,24 @@ function LinkAnalyticsView({ linkId, base, confirm }: {
         <BigStat label="Clicks (all time)" value={data.total_clicks} />
       </div>
 
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">Clicks per day (28 days)</p>
-        <div className="mt-2 flex h-24 items-end gap-0.5">
-          {data.by_day.length === 0 ? (
-            <p className="text-sm text-ink-soft">No clicks in the last 28 days yet.</p>
-          ) : (
-            data.by_day.map((d) => (
-              <div key={d.day} className="flex-1 rounded-t bg-ink/70" style={{ height: `${Math.max(4, (d.clicks / maxDay) * 100)}%` }} title={`${d.day}: ${d.clicks}`} />
-            ))
-          )}
+      <div className="rounded-2xl border border-line bg-paper p-5 shadow-sm">
+        <div className="flex items-baseline justify-between">
+          <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">Clicks per day</p>
+          <span className="text-xs text-ink-soft">Last 28 days</span>
+        </div>
+        <div className="mt-3 flex h-28 items-end gap-1">
+          {days.map((d) => (
+            <div
+              key={d.day}
+              className={`flex-1 rounded-t transition-colors ${d.clicks > 0 ? "bg-gradient-to-t from-violet-600 to-violet-400 hover:from-violet-700 hover:to-violet-500" : "bg-ink/10"}`}
+              style={{ height: `${Math.max(d.clicks > 0 ? 8 : 3, (d.clicks / maxDay) * 100)}%` }}
+              title={`${prettyDay(d.day)}: ${d.clicks} click${d.clicks === 1 ? "" : "s"}`}
+            />
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between text-[11px] text-ink-soft">
+          <span>{prettyDay(days[0].day)}</span>
+          <span>Today</span>
         </div>
       </div>
 
@@ -454,9 +542,9 @@ function LinkAnalyticsView({ linkId, base, confirm }: {
 /* ---- shared pieces ------------------------------------------------------ */
 function BigStat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-xl border border-line bg-paper-soft px-4 py-3">
-      <p className="text-xs text-ink-soft">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+    <div className="rounded-2xl border border-line bg-paper px-4 py-3.5 shadow-sm">
+      <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">{label}</p>
+      <p className="mt-1.5 text-3xl font-semibold tabular-nums text-ink">{value}</p>
     </div>
   );
 }
@@ -482,7 +570,7 @@ function Donut({ title, rows }: { title: string; rows: { label: string; value: n
   }));
 
   return (
-    <div className="rounded-xl border border-line p-4">
+    <div className="rounded-2xl border border-line bg-paper p-5 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">{title}</p>
       {total === 0 ? (
         <p className="mt-3 text-sm text-ink-soft">No data in the last 28 days yet.</p>

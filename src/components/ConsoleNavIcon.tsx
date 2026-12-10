@@ -111,6 +111,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M3.5 19.5V13M9 19.5V8M14.5 19.5v-5M20 19.5V4.5" />
     </>
   ),
+  "/console/links": (
+    <>
+      <path d="M10 13.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1.2 1.2" />
+      <path d="M14 10.5a3.5 3.5 0 0 0-5 0L6.5 13a3.5 3.5 0 0 0 5 5l1.2-1.2" />
+    </>
+  ),
   "/console/meetings": (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
