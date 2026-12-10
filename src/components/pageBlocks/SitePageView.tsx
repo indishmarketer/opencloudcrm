@@ -5,7 +5,8 @@ import { applyMergeTags } from "@/lib/pageBlocks";
 import type { PageSnapshot } from "@/lib/sitePagesShape";
 import { getPublishedPage } from "@/lib/sitePages";
 import PageBlocks, { mergeVars } from "@/components/pageBlocks/PageBlocks";
-import { ogImagesFrom } from "@/lib/ogImage";
+import { ogImagesFrom, sharePageMetadata } from "@/lib/ogImage";
+import { OG_LOCALE } from "@/config/brand";
 
 /** Title/description/OG/robots for a page-builder page. The meta title
  * falls back to the page title; placeholders like {{site_name}} work here
@@ -21,27 +22,37 @@ export async function sitePageMetadata(page: PageSnapshot, path: string, fallbac
   const fallbackOpenGraph = fallback.openGraph;
   const fallbackImages =
     fallbackOpenGraph && "images" in fallbackOpenGraph ? fallbackOpenGraph.images : undefined;
-  const images = page.ogImage
-    ? [{ url: page.ogImage }]
-    : fallbackImages || ogImagesFrom(identity.ogImageUrl);
   const siteName = resolveSiteName(identity);
   const vars = mergeVars(business, siteName);
-  const title = applyMergeTags(page.metaTitle || page.title, vars);
-  const description = applyMergeTags(page.metaDescription, vars);
-  const isHome = path === "/";
+  const pageTitle = applyMergeTags(page.metaTitle || page.title, vars).trim();
+  const title = path === "/" && pageTitle === "Home" ? identity.metaTitle || siteName : pageTitle || siteName;
+  const hero = page.blocks.find((block) => block.type === "hero");
+  const heroText = typeof hero?.props.text === "string" ? hero.props.text : "";
+  const description = applyMergeTags(page.metaDescription, vars).trim()
+    || fallback.description
+    || applyMergeTags(heroText, vars).trim()
+    || (path === "/" ? identity.description : "")
+    || `Learn more about ${title} from ${siteName}.`;
+  const artwork = hero || page.blocks.find((block) => block.type === "image" && block.props.image);
+  const artworkUrl = typeof artwork?.props.image === "string" ? artwork.props.image : "";
+  const images = page.ogImage ? [{ url: page.ogImage, alt: title }]
+    : fallbackImages || (artworkUrl ? [{ url: artworkUrl, alt: title }] : ogImagesFrom(identity.ogImageUrl));
   return {
     ...fallback,
-    ...(title && !isHome ? { title } : {}),
-    ...(title && isHome ? { title: { absolute: title === "Home" ? siteName : title } } : {}),
-    ...(description ? { description } : {}),
+    title: path === "/" ? { absolute: title } : title,
+    description,
     alternates: { canonical: path },
     openGraph: {
+      type: "website",
       ...(fallback.openGraph || {}),
-      ...(title ? { title } : {}),
-      ...(description ? { description } : {}),
+      title,
+      description,
+      siteName,
+      locale: OG_LOCALE,
       url: path,
       images,
     },
+    twitter: { card: "summary_large_image", title, description, images },
     ...(page.noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }
@@ -54,7 +65,10 @@ export default function SitePageView({ page, builtIn }: { page: PageSnapshot; bu
  * record when someone has edited it, else the route's own code metadata. */
 export async function builtInPageMetadata(path: string, fallback: Metadata): Promise<Metadata> {
   const page = await getPublishedPage(path);
-  if (!page || page.id === null) return fallback;
+  if (!page || page.id === null) {
+    if (fallback.openGraph) return fallback;
+    return { ...fallback, ...await sharePageMetadata(path, String(fallback.title || ""), fallback.description || "") };
+  }
   return sitePageMetadata(page, path, fallback);
 }
 

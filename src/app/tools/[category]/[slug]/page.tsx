@@ -2,6 +2,7 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { defaultOgImages } from "@/lib/ogImage";
 import { getPublishedToolBySlug, listPublishedTools } from "@/lib/directory";
 import DirectoryToolCard from "@/components/DirectoryToolCard";
 import RelatedBlogPosts from "@/components/RelatedBlogPosts";
@@ -36,9 +37,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ category: string; slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const { category, slug } = await params;
   const tool = await getPublishedToolBySlug(slug);
-  if (!tool) return {};
+  if (!tool || tool.category_slug !== category) return {};
   const canonicalPath = `/tools/${tool.category_slug}/${tool.slug}`;
   const description = metaFromDescription(tool.description) || tool.tagline || `${tool.name} in our tools directory.`;
   return {
@@ -51,7 +52,9 @@ export async function generateMetadata({
       url: canonicalPath,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      ...(tool.logo_url ? { images: [{ url: tool.logo_url, alt: tool.name }] } : {}),
+      images: tool.screenshots[0]
+        ? [{ url: tool.screenshots[0], alt: `${tool.name} screenshot` }]
+        : tool.logo_url ? [{ url: tool.logo_url, alt: tool.name }] : await defaultOgImages(),
     },
   };
 }

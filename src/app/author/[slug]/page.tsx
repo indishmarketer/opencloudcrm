@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePageMetadata } from "@/lib/ogImage";
 import SafeImage from "@/components/SafeImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,10 +30,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const author = await getAuthorViewBySlug(slug);
   if (!author) return {};
-  return {
-    title: author.name,
-    description: author.bio,
-  };
+  return sharePageMetadata(`/author/${author.slug}`, author.name, author.bio || `Read articles by ${author.name}.`, author.avatar);
 }
 
 export default async function AuthorPage({

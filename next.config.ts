@@ -78,6 +78,8 @@ const nextConfig: NextConfig = {
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
       { source: "/terms-conditions", destination: "/terms", permanent: true },
       { source: "/affiliate-disclaimer", destination: "/terms#affiliate-disclosure", permanent: true },
+      { source: "/author/shubho", destination: "/author/shubho-dey", permanent: true },
+      { source: "/tag/ai-videos", destination: "/blog/category/ai-video-content", permanent: true },
       { source: "/tag/:slug", destination: "/blog", permanent: true },
       { source: "/resources/prompt-library", destination: "/resources/prompt-skill-library", permanent: true },
       { source: "/resources/prompt-library/browse", destination: "/resources/prompt-skill-library/browse", permanent: true },

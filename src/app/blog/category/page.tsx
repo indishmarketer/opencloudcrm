@@ -7,12 +7,13 @@ import { buildSafe } from "@/lib/db";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { sharePageMetadata } from "@/lib/ogImage";
 
-export const metadata: Metadata = {
-  title: "Blog Categories",
-  description: "Browse every topic we write about \u2014 automation, AI tools, CRMs, and more.",
-  alternates: { canonical: "/blog/category" },
-};
+const description = "Browse every topic we write about: automation, AI tools, CRMs, and more.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return sharePageMetadata("/blog/category", "Blog Categories", description);
+}
 
 export default async function BlogCategoryIndex() {
   // See the build-phase note on buildSafe (src/lib/db.ts): a fresh
@@ -31,7 +32,7 @@ export default async function BlogCategoryIndex() {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: `${SITE_NAME} Blog Categories`,
-    description: metadata.description,
+    description,
     url: `${SITE_URL}/blog/category`,
     mainEntity: { "@type": "ItemList", itemListElement: categories.map((category, index) => ({ "@type": "ListItem", position: index + 1, name: category.name, url: `${SITE_URL}/blog/category/` + category.slug })) },
   };

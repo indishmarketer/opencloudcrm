@@ -31,14 +31,6 @@ async function safeRows<T extends Record<string, unknown>>(name: string, sql: st
   return safePart(name, async () => (await pool.query<T>(sql)).rows, []);
 }
 
-async function offlineManagedPrefixes(): Promise<string[]> {
-  const checks = await Promise.all(MANAGED_PAGE_PREFIXES.map(async (p) => {
-    // Fail closed if a managed page's publish state cannot be read.
-    return (await safePart(`publish state ${p}`, () => getPublishedPage(p), null)) ? null : p;
-  }));
-  return checks.filter((p): p is string => p !== null);
-}
-
 export const revalidate = 300; // Retry incomplete sections within five minutes.
 
 // See the build-phase note on buildSafe (src/lib/db.ts): a fresh
@@ -51,7 +43,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 }
 
 async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
-  const offlinePrefixes = await offlineManagedPrefixes();
+  const managedPaths = new Set([...BUILT_IN_PATHS, "/"]);
+  const managedPages = new Map(await Promise.all([...managedPaths].map(async (path) => [
+    path, await safePart(`publish state ${path}`, () => getPublishedPage(path), null),
+  ] as const)));
+  const offlinePrefixes = MANAGED_PAGE_PREFIXES.filter((path) => !managedPages.get(path));
   const staticRoutes: MetadataRoute.Sitemap = PUBLIC_SITE_PAGES
     .filter((p) => !p.noindex)
     .map(({ url, changeFrequency, priority }) => ({
@@ -64,7 +60,7 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const builderRoutes: MetadataRoute.Sitemap = (await safePart("builder pages", listPublishedPageEntries, []))
     .filter((p) => !BUILT_IN_PATHS.has(p.path))
     .map((p) => ({
-      url: `${BASE_URL}${p.path === "/" ? "" : p.path}`,
+      url: `${BASE_URL}${p.path}`,
       lastModified: new Date(p.updatedAt),
       changeFrequency: p.path === "/" ? "weekly" : "monthly",
       priority: p.path === "/" ? 1 : 0.6,
@@ -150,7 +146,6 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const allRoutes: MetadataRoute.Sitemap = [
-    ...extraRoutes,
     ...builderRoutes,
     ...staticRoutes,
     ...courseRoutes,
@@ -161,15 +156,19 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     ...toolCategoryRoutes,
     ...toolRoutes,
     ...meetingTypeRoutes,
+    ...extraRoutes,
   ];
 
   // Single filter point for every route above, rather than gating each
   // query individually: a managed page taken offline from Console -> Pages
   // drops out of the sitemap here, no matter which list above it came from.
-  const activeRoutes = allRoutes.filter((route) => !isRetiredPublicPath(route.url.slice(BASE_URL.length) || "/"));
-  if (!offlinePrefixes.length) return activeRoutes;
-  return activeRoutes.filter((route) => {
+  const activeRoutes = new Map<string, MetadataRoute.Sitemap[number]>();
+  for (const route of allRoutes) {
     const path = route.url.slice(BASE_URL.length) || "/";
-    return !offlinePrefixes.some((p) => path === p || path.startsWith(`${p}/`));
-  });
+    if (isRetiredPublicPath(path) || managedPages.get(path)?.noindex
+      || offlinePrefixes.some((p) => path === p || path.startsWith(`${p}/`))) continue;
+    const url = new URL(route.url).href;
+    if (!activeRoutes.has(url)) activeRoutes.set(url, { ...route, url });
+  }
+  return [...activeRoutes.values()];
 }

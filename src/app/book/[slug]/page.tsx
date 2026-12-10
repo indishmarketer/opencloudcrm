@@ -31,12 +31,13 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!meetingType) return {};
   const host = await getDefaultAuthorView();
   const hostImage = hostSocialImage(host.avatar);
+  const description = meetingType.description || `Book ${meetingType.name} with ${SITE_NAME}.`;
   return {
     title: `Book: ${meetingType.name}`,
-    description: meetingType.description || undefined,
+    description,
     alternates: { canonical: `/book/${slug}` },
-    openGraph: { title: meetingType.name, description: meetingType.description || undefined, url: `/book/${slug}`, siteName: SITE_NAME, locale: OG_LOCALE, images: [{ url: hostImage }] },
-    twitter: { card: "summary_large_image", title: meetingType.name, description: meetingType.description || undefined, images: [hostImage] },
+    openGraph: { title: meetingType.name, description, url: `/book/${slug}`, siteName: SITE_NAME, locale: OG_LOCALE, images: [{ url: hostImage }] },
+    twitter: { card: "summary_large_image", title: meetingType.name, description, images: [hostImage] },
     // The post-booking success state (?success=true&bookingId=N) is a
     // private per-booking confirmation, not a page anyone should find
     // through search -- noindex it specifically, while the plain

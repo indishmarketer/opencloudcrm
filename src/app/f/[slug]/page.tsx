@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getFormBySlug, publicFormView } from "@/lib/forms";
 import SavedForm from "@/components/SavedForm";
 import type { Metadata } from "next";
+import { sharePageMetadata } from "@/lib/ogImage";
 
 export const dynamic = "force-dynamic";
 
@@ -10,10 +11,9 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const form = await getFormBySlug(slug);
-  if (!form) return { title: "Not found" };
+  if (!form || form.isFixed) return { title: "Not found" };
   return {
-    title: form.heading || form.name,
-    description: form.introText || undefined,
+    ...await sharePageMetadata(`/f/${slug}`, form.heading || form.name, form.introText || `Open the ${form.name} form.`),
     robots: { index: false },
   };
 }

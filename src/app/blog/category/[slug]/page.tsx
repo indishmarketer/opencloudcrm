@@ -2,6 +2,7 @@ import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import SafeImage from "@/components/SafeImage";
 import type { Metadata } from "next";
+import { defaultOgImages } from "@/lib/ogImage";
 import { notFound } from "next/navigation";
 import { getPublicPosts } from "@/lib/blogPosts";
 import { getBlogCategories } from "@/lib/blogCategories";
@@ -27,16 +28,20 @@ export async function generateMetadata({
 
   const page = typeof sp?.page === "string" ? parseInt(sp.page, 10) : 1;
   const canonicalUrl = page > 1 ? `/blog/category/${category.slug}?page=${page}` : `/blog/category/${category.slug}`;
+  const title = page > 1 ? `${category.name} - Page ${page}` : category.name;
+  const description = category.description || `Read articles about ${category.name} from ${SITE_NAME}.`;
 
   return {
-    title: page > 1 ? `${category.name} - Page ${page}` : category.name,
-    description: category.description,
+    title,
+    description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
+      title,
+      description,
       url: canonicalUrl,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      images: category.image ? [{ url: category.image, width: 1200, height: 650, alt: category.image_alt || category.name }] : [],
+      images: category.image ? [{ url: category.image, width: 1200, height: 650, alt: category.image_alt || category.name }] : await defaultOgImages(),
     },
   };
 }
@@ -73,7 +78,7 @@ export default async function BlogCategoryPage({
       itemListElement: posts.map((p, i) => ({
         "@type": "ListItem",
         position: i + 1,
-        url: `${BASE_URL}/blog/${p.slug}/`,
+        url: `${BASE_URL}/blog/${p.slug}`,
         name: p.title,
       })),
     },

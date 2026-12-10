@@ -8,6 +8,8 @@ import Stars from "@/components/Stars";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME } from "@/config/brand";
 import { getPublishedPage } from "@/lib/sitePages";
+import { sharePageMetadata } from "@/lib/ogImage";
+import { metaFromDescription } from "@/lib/directoryFields";
 
 type ReviewDetail = {
   name: string;
@@ -80,10 +82,8 @@ export async function generateMetadata({
   const { slug } = await params;
   const review = await getReviewDetail(slug);
   if (!review) return {};
-  return {
-    title: `${review.name}'s review`,
-    description: review.text,
-  };
+  const image = review.youtubeId ? `https://i.ytimg.com/vi/${review.youtubeId}/hqdefault.jpg` : review.avatar || review.screenshots[0];
+  return sharePageMetadata(`/reviews/${slug}`, `${review.name}'s review`, metaFromDescription(review.text), image);
 }
 
 export default async function ReviewerPage({

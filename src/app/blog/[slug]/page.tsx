@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { defaultOgImages } from "@/lib/ogImage";
 import { notFound } from "next/navigation";
 import { resolveImage } from "@/lib/images";
 import { getPublicPost, getPublicPosts, getPostBySlug } from "@/lib/blogPosts";
@@ -53,19 +54,20 @@ export async function generateMetadata({
   const post = toFullPost(row);
   const ogImageUrl = resolveImage(post.og_image || post.feature_image);
   const title = post.meta_title || post.title;
+  const description = post.meta_description || post.custom_excerpt || indexEntry.excerpt || `Read ${post.title} on ${SITE_NAME}.`;
   return {
     title,
-    description: post.meta_description || post.custom_excerpt || undefined,
+    description,
     alternates: { canonical: "/blog/" + post.slug },
     openGraph: {
       title,
-      description: post.meta_description || post.custom_excerpt || undefined,
+      description,
       url: SITE_URL + "/blog/" + post.slug,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
       images: ogImageUrl
         ? [{ url: ogImageUrl, width: 1200, height: 650, alt: title }]
-        : undefined,
+        : await defaultOgImages(),
       type: "article",
       publishedTime: indexEntry.published_at,
       modifiedTime: post.sources_reviewed_at || undefined,

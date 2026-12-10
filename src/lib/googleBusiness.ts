@@ -1,6 +1,6 @@
 import { pool } from "@/lib/db";
 import { decryptCredential, encryptCredential } from "@/lib/secureCredential";
-import { SITE_URL } from "@/lib/liveSiteUrl";
+import { SITE_HOSTNAME } from "@/lib/liveSiteUrl";
 
 const SCOPE = "https://www.googleapis.com/auth/business.manage";
 
@@ -9,7 +9,8 @@ export function googleBusinessConfigured() {
 }
 
 export function googleBusinessRedirectUri() {
-  return process.env.GOOGLE_BUSINESS_REDIRECT_URI || `${SITE_URL}/api/google-business/callback`;
+  // Google requires an exact match with the previously registered callback.
+  return process.env.GOOGLE_BUSINESS_REDIRECT_URI || `https://${SITE_HOSTNAME}/api/google-business/callback`;
 }
 
 export function googleBusinessAuthorizationUrl(state: string) {

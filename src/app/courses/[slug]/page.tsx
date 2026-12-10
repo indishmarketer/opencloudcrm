@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { defaultOgImages } from "@/lib/ogImage";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,18 +32,19 @@ export async function generateMetadata({
   if (!course) return {};
   if (!course.published && !(await getAdminSession())) return {};
   const canonicalPath = `/courses/${course.slug}`;
+  const description = course.description || course.subtitle || `Explore ${course.title} from ${SITE_NAME}.`;
   return {
     title: course.title,
-    description: course.description || course.subtitle || undefined,
+    description,
     alternates: { canonical: canonicalPath },
     openGraph: {
       type: "website",
       title: course.title,
-      description: course.description || course.subtitle || undefined,
+      description,
       url: canonicalPath,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      ...(course.cover_image_url ? { images: [{ url: course.cover_image_url, alt: course.title }] } : {}),
+      images: course.cover_image_url ? [{ url: course.cover_image_url, alt: course.title }] : await defaultOgImages(),
     },
     ...(!course.published ? { robots: { index: false, follow: false } } : {}),
   };

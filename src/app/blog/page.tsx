@@ -27,10 +27,13 @@ export async function generateMetadata({
     title: "Blog",
     description: `Guides and articles from ${SITE_NAME}.`,
   });
+  const pageTitle = page > 1 ? `Blog - Page ${page}` : undefined;
   return {
     ...meta,
-    ...(page > 1 ? { title: `Blog - Page ${page}` } : {}),
+    ...(pageTitle ? { title: pageTitle } : {}),
     alternates: { canonical: canonicalUrl },
+    openGraph: { ...meta.openGraph, url: canonicalUrl, ...(pageTitle ? { title: pageTitle } : {}) },
+    ...(pageTitle && meta.twitter ? { twitter: { ...meta.twitter, title: pageTitle } } : {}),
   };
 }
 

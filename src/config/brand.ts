@@ -10,7 +10,7 @@
 // expressions (never a dynamic lookup) so Next.js can statically inline them
 // if this module is ever pulled into client-bundled code.
 export const SITE_NAME = "Indish Marketer";
-export const SITE_URL = "https://indishmarketer.com";
+export const SITE_URL = "https://www.indishmarketer.com";
 // Hardcoded for the same reason SITE_NAME and SITE_URL above are, and it
 // was simply left behind when they were done. As a NEXT_PUBLIC_* var it is
 // inlined at `next build`, and the publish workflow passes no build args,

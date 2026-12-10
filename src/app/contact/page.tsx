@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { sharePageMetadata } from "@/lib/ogImage";
 import ContactClient from "./ContactClient";
 
-export const metadata: Metadata = {
-  title: "Contact | Indish Marketer",
-  description: "Tell me what you're trying to build, or what you're paying for that you'd rather own. Questions about a course or a payment are fine here too. It comes straight to me.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return sharePageMetadata("/contact", "Contact", "Ask about building your own business system, a course, or a payment. Your message goes directly to Indish Marketer.");
+}
 
 export default function ContactPage() {
   return (
