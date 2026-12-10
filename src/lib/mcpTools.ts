@@ -38,6 +38,8 @@ import { GET as formElementTypesGET } from "@/app/api/v1/forms/element-types/rou
 import { POST as placeFormOnPagePOST } from "@/app/api/v1/pages/[id]/place-form/route";
 import { GET as ctaBlocksListGET, POST as ctaBlockCreatePOST } from "@/app/api/v1/cta-blocks/route";
 import { GET as ctaBlockGetGET, PATCH as ctaBlockUpdatePATCH, DELETE as ctaBlockDeleteDELETE } from "@/app/api/v1/cta-blocks/[id]/route";
+import { GET as linksListGET, POST as linkCreatePOST } from "@/app/api/v1/links/route";
+import { GET as linkGetGET, PATCH as linkUpdatePATCH, DELETE as linkDeleteDELETE } from "@/app/api/v1/links/[id]/route";
 
 /** Tool definitions for the REMOTE MCP transport (src/app/api/mcp/route.ts).
  * This runs inside the same Next.js server process as the /api/v1/* route
@@ -602,6 +604,47 @@ export function createMcpTools(authHeader: string): ToolDef[] {
       description: "Permanently delete a blog CTA block by id. Any post still embedding its placeholder will simply show nothing there -- update those posts to remove the placeholder too.",
       inputSchema: { id: z.string() },
       handler: async ({ id }) => unwrap(ctaBlockDeleteDELETE(fakeRequest(authHeader), idParams(id))),
+    },
+    {
+      name: "list_links",
+      description: "List short links (the link shortener). Each is a slug at the site root (e.g. /higgsfield) that 302-redirects to an external destination -- affiliate links especially -- with click counts (total and last 28 days) and manual conversion counts. Use get_link for the per-link country/source breakdown.",
+      inputSchema: {},
+      handler: async () => unwrap(linksListGET(fakeRequest(authHeader))),
+    },
+    {
+      name: "get_link",
+      description: "Get one short link by id, with its full 28-day analytics: total and 28-day clicks, breakdown by country and by source/platform, clicks per day, and the manual conversion log.",
+      inputSchema: { id: z.union([z.string(), z.number()]) },
+      handler: async ({ id }) => unwrap(linkGetGET(fakeRequest(authHeader), idParams(id))),
+    },
+    {
+      name: "create_link",
+      description: "Create a short link. The slug becomes a clean public URL at the site root (https://<site>/<slug>) that 302-redirects to destination_url with the full referral query string preserved, so affiliate tracking stays intact. Slugs are lowercase [a-z0-9-], single segment; reserved routes and existing page paths are rejected. Returns short_url.",
+      inputSchema: {
+        slug: z.string().describe("The part after the slash, e.g. \"higgsfield\". Lowercase letters, numbers and hyphens only."),
+        destination_url: z.string().describe("The full destination/affiliate URL to redirect to, including any ?ref=... query string."),
+        label: z.string().optional().describe("Internal label/note, not shown to visitors."),
+        active: z.boolean().optional().describe("Whether the link redirects. Defaults to true."),
+      },
+      handler: async (args) => unwrap(linkCreatePOST(fakeRequest(authHeader, args))),
+    },
+    {
+      name: "update_link",
+      description: "Update a short link by id (get_link first; omitted fields keep their current value). Set active:false to pause a link without deleting its click history.",
+      inputSchema: {
+        id: z.union([z.string(), z.number()]),
+        slug: z.string().optional(),
+        destination_url: z.string().optional(),
+        label: z.string().optional(),
+        active: z.boolean().optional(),
+      },
+      handler: async ({ id, ...updates }) => unwrap(linkUpdatePATCH(fakeRequest(authHeader, updates), idParams(id))),
+    },
+    {
+      name: "delete_link",
+      description: "Permanently delete a short link by id, along with its click and conversion history. The slug stops redirecting and becomes available again.",
+      inputSchema: { id: z.union([z.string(), z.number()]) },
+      handler: async ({ id }) => unwrap(linkDeleteDELETE(fakeRequest(authHeader), idParams(id))),
     },
     {
       name: "list_email_templates",

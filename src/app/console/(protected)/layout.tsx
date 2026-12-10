@@ -45,6 +45,7 @@ const baseNavGroups = [
     title: "Growth & Marketing",
     links: [
       { href: "/console/sales", label: "Sales" },
+      { href: "/console/links", label: "Link shortener" },
       { href: "/console/meetings", label: "Meetings" },
       { href: "/console/support", label: "Support" },
     ],

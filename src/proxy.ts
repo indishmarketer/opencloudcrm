@@ -41,6 +41,49 @@ function assetOrigin(): string {
 // match the bare prefix itself, not just subpaths.
 const RAZORPAY_ROOTS = ["/courses", "/account/courses"];
 
+// --- Short-link resolution ------------------------------------------------
+// Bare root slugs (indishmarketer.com/higgsfield) 302-redirect via the
+// public resolver route. Proxy fronts the WHOLE site and runs before
+// filesystem routing, so two rules keep this safe: the heavy pg lookup
+// stays out of the proxy bundle (we only hold a small in-memory Set of
+// active slugs, refreshed over loopback from /api/internal/link-slugs and
+// rewritten to /api/l/<slug> on a match), and slug creation is guarded
+// against reserved routes/pages in src/lib/shortLinks.ts so a slug in the
+// Set can never shadow a real route. Everything is wrapped in try/catch and
+// falls through to normal routing -- a link-shortener fault must never take
+// the site down. The loopback fetch (127.0.0.1:PORT, not the public host)
+// avoids the DNS/TLS hairpin that a self-call to the public domain hits.
+const SLUG_CANDIDATE = /^\/[a-z0-9][a-z0-9-]*$/;
+const SLUG_TTL_MS = 60_000;
+let slugCache: { slugs: Set<string>; at: number } | null = null;
+let slugInflight: Promise<void> | null = null;
+
+function refreshActiveSlugs(): Promise<void> {
+  if (slugInflight) return slugInflight;
+  const base = `http://127.0.0.1:${process.env.PORT || 3000}`;
+  slugInflight = fetch(`${base}/api/internal/link-slugs`, { cache: "no-store" })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && Array.isArray(data.slugs)) {
+        slugCache = { slugs: new Set((data.slugs as string[]).map((s) => s.toLowerCase())), at: Date.now() };
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      slugInflight = null;
+    });
+  return slugInflight;
+}
+
+async function activeSlugs(): Promise<Set<string>> {
+  if (slugCache && Date.now() - slugCache.at < SLUG_TTL_MS) return slugCache.slugs;
+  const refresh = refreshActiveSlugs();
+  // First ever lookup blocks until the Set is warm; later stale lookups use
+  // the existing Set and let the refresh finish in the background.
+  if (!slugCache) await refresh;
+  return slugCache?.slugs ?? new Set<string>();
+}
+
 function withCsp(res: NextResponse, request: NextRequest): NextResponse {
   const host = request.headers.get("host") || request.nextUrl.hostname;
   const siteWww = `https://www.${host}`;
@@ -72,6 +115,24 @@ export async function proxy(request: NextRequest) {
       }),
       request,
     );
+  }
+
+  // Short links resolve before anything else claims the address, but only
+  // for safe methods and single-segment slugs, and only when the slug is a
+  // confirmed active short link (so real routes/pages are never touched).
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    SLUG_CANDIDATE.test(request.nextUrl.pathname)
+  ) {
+    try {
+      const slug = request.nextUrl.pathname.slice(1).toLowerCase();
+      const slugs = await activeSlugs();
+      if (slugs.has(slug)) {
+        return NextResponse.rewrite(new URL(`/api/l/${encodeURIComponent(slug)}`, request.url));
+      }
+    } catch {
+      // fall through to normal routing
+    }
   }
 
   if (request.nextUrl.pathname.startsWith("/api/") && !SAFE_METHODS.has(request.method)) {

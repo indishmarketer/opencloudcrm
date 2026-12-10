@@ -1,0 +1,48 @@
+import { NextRequest, NextResponse } from "next/server";
+import { normalizeCountry } from "@/lib/countries";
+import { requestOrigin } from "@/lib/requestOrigin";
+import { getActiveLinkBySlug, recordClick, classifySource } from "@/lib/shortLinks";
+
+export const dynamic = "force-dynamic";
+
+/** Public short-link resolver. src/proxy.ts rewrites a bare root slug
+ * (indishmarketer.com/higgsfield) to this route; it's also directly
+ * reachable at /api/l/<slug>. It looks the slug up live (so a deactivated
+ * or deleted link stops working immediately), records the click, and
+ * 302-redirects to the stored destination with the full referral URL
+ * intact. 302, not 301, so browsers never cache it and every click is
+ * counted. Click logging is best-effort -- a DB hiccup must never stop the
+ * visitor reaching the merchant. */
+type Params = { params: Promise<{ slug: string }> };
+
+async function resolve(req: NextRequest, { params }: Params): Promise<Response> {
+  const { slug } = await params;
+  const link = await getActiveLinkBySlug(slug).catch(() => null);
+
+  if (!link) {
+    // A slug the proxy thought was live but that has since been removed
+    // (or a direct hit on a bad slug). Send them to the home page rather
+    // than a dead end.
+    return NextResponse.redirect(new URL("/", requestOrigin(req)), 302);
+  }
+
+  // GET carries the real click; HEAD (link checkers, previews) must not
+  // inflate the count.
+  if (req.method === "GET") {
+    try {
+      const referrer = req.headers.get("referer");
+      await recordClick(link.id, {
+        country: normalizeCountry(req.headers.get("cf-ipcountry")),
+        source: classifySource(referrer, new URL(requestOrigin(req)).hostname),
+        referrer,
+        userAgent: req.headers.get("user-agent"),
+      });
+    } catch {
+      // swallow -- never block the redirect on a logging failure
+    }
+  }
+
+  return NextResponse.redirect(link.destination_url, 302);
+}
+
+export { resolve as GET, resolve as HEAD };
