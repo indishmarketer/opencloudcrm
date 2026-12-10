@@ -6,6 +6,8 @@ import {
   isReservedSlug,
   normalizeDestination,
   classifySource,
+  isBotUserAgent,
+  cleanSourceTag,
 } from "../src/lib/shortLinks.ts";
 
 test("normalizeSlug lowercases and strips slashes/whitespace", () => {
@@ -47,6 +49,38 @@ test("normalizeDestination requires a parseable http(s) URL and adds https", () 
 test("normalizeDestination preserves the full referral query string", () => {
   const long = "https://hostinger.com/affiliate?REFERRALCODE=INDISH&utm_source=yt&a=1&b=2";
   assert.equal(normalizeDestination(long), long);
+});
+
+test("isBotUserAgent catches crawlers, unfurlers, datacenter clients and empty UA", () => {
+  for (const ua of [
+    "facebookexternalhit/1.1",
+    "Twitterbot/1.0",
+    "Slackbot-LinkExpanding 1.0",
+    "WhatsApp/2.23",
+    "Mozilla/5.0 (compatible; bingbot/2.0)",
+    "python-requests/2.31",
+    "Go-http-client/2.0",
+    "curl/8.1",
+    "",
+    "   ",
+    null,
+  ]) {
+    assert.ok(isBotUserAgent(ua), `${JSON.stringify(ua)} should be a bot`);
+  }
+});
+
+test("isBotUserAgent allows real browsers", () => {
+  assert.ok(!isBotUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"));
+  assert.ok(!isBotUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"));
+});
+
+test("cleanSourceTag sanitizes and limits the tag", () => {
+  assert.equal(cleanSourceTag("medium"), "medium");
+  assert.equal(cleanSourceTag("  YouTube Desc  "), "YouTube Desc");
+  assert.equal(cleanSourceTag("<script>"), "script");
+  assert.equal(cleanSourceTag(""), null);
+  assert.equal(cleanSourceTag(null), null);
+  assert.equal(cleanSourceTag("a".repeat(60)).length, 40);
 });
 
 test("classifySource maps known platforms, own host and direct", () => {

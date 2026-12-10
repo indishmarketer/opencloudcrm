@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useConfirm } from "@/components/ConfirmDialog";
 import ConsoleModal from "@/components/ConsoleModal";
 import BrandSelect from "@/components/BrandSelect";
@@ -87,13 +88,31 @@ function iconBtn(extra = "") {
 
 export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
   const { confirm, dialog } = useConfirm();
+  const router = useRouter();
+  const sp = useSearchParams();
   const [links, setLinks] = useState<LinkRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [base, setBase] = useState(siteUrl.replace(/\/$/, ""));
-  const [tab, setTab] = useState<"links" | "analytics">("links");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<LinkRow | null>(null);
-  const [focusLink, setFocusLink] = useState<string>("all"); // analytics tab filter
+
+  // Tab and the analytics link filter live in the URL, so the browser Back
+  // button steps back through them (open a link's analytics -> Back returns
+  // to the Links list) instead of leaving the page entirely.
+  const tab: "links" | "analytics" = sp.get("tab") === "analytics" ? "analytics" : "links";
+  const focusLink = sp.get("link") || "all";
+
+  const go = useCallback((next: { tab?: "links" | "analytics"; link?: string }, push = true) => {
+    const params = new URLSearchParams(sp.toString());
+    if (next.tab !== undefined) params.set("tab", next.tab);
+    if (next.link !== undefined) {
+      if (next.link === "all") params.delete("link");
+      else params.set("link", next.link);
+    }
+    const qs = params.toString();
+    const url = qs ? `/console/links?${qs}` : "/console/links";
+    if (push) router.push(url); else router.replace(url);
+  }, [router, sp]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the real origin is only knowable client-side post-mount; computing it during render would mismatch SSR
@@ -112,11 +131,6 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
     load();
   }, [load]);
 
-  function openLinkAnalytics(id: number) {
-    setFocusLink(String(id));
-    setTab("analytics");
-  }
-
   return (
     <div>
       {dialog}
@@ -128,7 +142,7 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
               key={t}
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              onClick={() => go({ tab: t, link: "all" })}
               className={`-mb-px border-b-2 px-4 py-2 font-medium transition-colors ${tab === t ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
             >
               {t === "links" ? "Links" : "Analytics"}
@@ -147,12 +161,19 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
             base={base}
             onCreate={() => setCreating(true)}
             onEdit={(l) => setEditing(l)}
-            onAnalytics={openLinkAnalytics}
+            onAnalytics={(id) => go({ tab: "analytics", link: String(id) })}
             onChanged={load}
             confirm={confirm}
           />
         ) : (
-          <AnalyticsTab links={links} base={base} focusLink={focusLink} setFocusLink={setFocusLink} confirm={confirm} />
+          <AnalyticsTab
+            links={links}
+            base={base}
+            focusLink={focusLink}
+            onFilter={(v) => go({ link: v }, false)}
+            onOpenLink={(id) => go({ link: String(id) })}
+            confirm={confirm}
+          />
         )}
       </div>
 
@@ -160,7 +181,7 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
         <LinkFormModal
           base={base}
           onClose={() => setCreating(false)}
-          onSaved={() => { setCreating(false); setTab("links"); load(); }}
+          onSaved={() => { setCreating(false); go({ tab: "links", link: "all" }, false); load(); }}
         />
       )}
       {editing && (
@@ -377,6 +398,9 @@ function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: 
           <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://any-external-site.com/page?ref=yourcode" className={`mt-1 ${inputClass}`} spellCheck={false} />
           <span className="mt-1 block text-xs text-ink-soft">Any external URL: an affiliate link, a YouTube video, anything. The full address after the <code className="rounded bg-ink/5 px-1">?</code> is kept intact.</span>
         </label>
+        <div className="rounded-lg border border-line bg-paper-soft/60 px-3 py-2 text-xs text-ink-soft">
+          <strong className="font-medium text-ink">Tracking the source:</strong> most sites (Medium, Instagram, apps) hide where a click came from, so it shows as “Direct”. To record it for sure, add <code className="rounded bg-ink/5 px-1">?s=medium</code> to the end when you share the link{slug ? <> (e.g. <code className="rounded bg-ink/5 px-1">{base.replace(/^https?:\/\//, "")}/{slug}?s=medium</code>)</> : null}.
+        </div>
         {editing && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 rounded border-line" />
@@ -396,11 +420,12 @@ function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: 
 }
 
 /* ---- Analytics tab ------------------------------------------------------ */
-function AnalyticsTab({ links, base, focusLink, setFocusLink, confirm }: {
+function AnalyticsTab({ links, base, focusLink, onFilter, onOpenLink, confirm }: {
   links: LinkRow[] | null;
   base: string;
   focusLink: string;
-  setFocusLink: (v: string) => void;
+  onFilter: (v: string) => void;
+  onOpenLink: (id: number) => void;
   confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
 }) {
   const options = [
@@ -412,11 +437,11 @@ function AnalyticsTab({ links, base, focusLink, setFocusLink, confirm }: {
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-medium text-ink-soft">Showing</span>
-        <BrandSelect value={focusLink} onChange={setFocusLink} options={options} className="min-w-[16rem]" searchable />
+        <BrandSelect value={focusLink} onChange={onFilter} options={options} className="min-w-[16rem]" searchable />
       </div>
       <div className="mt-5">
         {focusLink === "all"
-          ? <GlobalAnalyticsView onOpenLink={(id) => setFocusLink(String(id))} />
+          ? <GlobalAnalyticsView onOpenLink={onOpenLink} />
           : <LinkAnalyticsView linkId={Number(focusLink)} base={base} confirm={confirm} />}
       </div>
     </div>

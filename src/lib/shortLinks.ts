@@ -149,6 +149,30 @@ export function classifySource(referrer: string | null | undefined, ownHost?: st
   return host.replace(/^www\./, "");
 }
 
+// Link-preview unfurlers, crawlers and datacenter HTTP clients fetch a
+// short link the moment it is pasted or saved on a platform (Medium, Slack,
+// WhatsApp, X, security scanners...). They hit from US datacenters with no
+// referrer, which is exactly the phantom "United States / Direct" click the
+// owner saw. These are not human clicks and must not be counted.
+const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|facebot|embedly|quora ?link ?preview|pinterest|redditbot|slackbot|slack-imgproxy|telegrambot|whatsapp|discord|twitterbot|linkedinbot|skypeuripreview|vkshare|w3c_validator|applebot|bingbot|googlebot|google-inspectiontool|yandex|baidu|duckduckbot|petalbot|ahrefs|semrush|mj12|dotbot|bitlybot|chatgpt|gptbot|oai-searchbot|claudebot|anthropic|ccbot|amazonbot|bytespider|perplexity|curl|wget|python-requests|python-urllib|libwww-perl|go-http-client|node-fetch|axios|okhttp|java\/|headlesschrome|phantomjs|puppeteer|playwright|lighthouse|monitor|uptime|pingdom|statuscake|site24x7|preview/i;
+
+/** True for a request we should NOT count as a human click. An empty user
+ * agent is treated as a bot too: a real browser always sends one, so a blank
+ * UA is a script or datacenter fetch. */
+export function isBotUserAgent(ua: string | null | undefined): boolean {
+  if (!ua || !ua.trim()) return true;
+  return BOT_UA.test(ua);
+}
+
+/** An explicit source tag the owner put on the short link when sharing it
+ * (e.g. /higgsfield?s=medium). This is the only reliable source signal,
+ * since most platforms strip the referrer. Kept to a short, safe label. */
+export function cleanSourceTag(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const v = raw.trim().replace(/[^\w .-]/g, "").slice(0, 40).trim();
+  return v || null;
+}
+
 export type LinkInput = { slug?: unknown; destination_url?: unknown; label?: unknown; active?: unknown };
 
 export type LinkValidationError = { field: "slug" | "destination_url"; message: string };

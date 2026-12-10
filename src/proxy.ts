@@ -128,7 +128,9 @@ export async function proxy(request: NextRequest) {
       const slug = request.nextUrl.pathname.slice(1).toLowerCase();
       const slugs = await activeSlugs();
       if (slugs.has(slug)) {
-        return NextResponse.rewrite(new URL(`/api/l/${encodeURIComponent(slug)}`, request.url));
+        const target = new URL(`/api/l/${encodeURIComponent(slug)}`, request.url);
+        target.search = request.nextUrl.search; // keep ?s=/?utm_source= for source tracking
+        return NextResponse.rewrite(target);
       }
     } catch {
       // fall through to normal routing

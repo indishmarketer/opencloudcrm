@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeCountry } from "@/lib/countries";
 import { requestOrigin } from "@/lib/requestOrigin";
-import { getActiveLinkBySlug, recordClick, classifySource } from "@/lib/shortLinks";
+import { getActiveLinkBySlug, recordClick, classifySource, isBotUserAgent, cleanSourceTag } from "@/lib/shortLinks";
 
 export const dynamic = "force-dynamic";
 
@@ -35,16 +35,25 @@ async function resolve(req: NextRequest, { params }: Params): Promise<Response> 
     return redirect(new URL("/", requestOrigin(req)).toString());
   }
 
-  // GET carries the real click; HEAD (link checkers, previews) must not
-  // inflate the count.
-  if (req.method === "GET") {
+  // Count only real human clicks. GET carries the click (HEAD is link
+  // checkers/previews); bots and datacenter fetchers are skipped so they
+  // don't show up as phantom "United States / Direct" clicks.
+  const userAgent = req.headers.get("user-agent");
+  if (req.method === "GET" && !isBotUserAgent(userAgent)) {
     try {
       const referrer = req.headers.get("referer");
+      // An explicit ?s= / ?src= / ?utm_source= tag wins over the referrer,
+      // which most platforms strip; fall back to classifying the referrer.
+      const tag = cleanSourceTag(
+        req.nextUrl.searchParams.get("s") ||
+          req.nextUrl.searchParams.get("src") ||
+          req.nextUrl.searchParams.get("utm_source"),
+      );
       await recordClick(link.id, {
         country: normalizeCountry(req.headers.get("cf-ipcountry")),
-        source: classifySource(referrer, new URL(requestOrigin(req)).hostname),
+        source: tag || classifySource(referrer, new URL(requestOrigin(req)).hostname),
         referrer,
-        userAgent: req.headers.get("user-agent"),
+        userAgent,
       });
     } catch {
       // swallow -- never block the redirect on a logging failure
