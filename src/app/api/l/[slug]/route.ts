@@ -15,6 +15,15 @@ export const dynamic = "force-dynamic";
  * visitor reaching the merchant. */
 type Params = { params: Promise<{ slug: string }> };
 
+// noindex on every response: short links are private tracking URLs, never
+// meant for search engines. They are not in the sitemap, but this also tells
+// any crawler that follows one shared externally not to index the redirect.
+const NOINDEX = { "X-Robots-Tag": "noindex" };
+
+function redirect(url: string): Response {
+  return NextResponse.redirect(url, { status: 302, headers: NOINDEX });
+}
+
 async function resolve(req: NextRequest, { params }: Params): Promise<Response> {
   const { slug } = await params;
   const link = await getActiveLinkBySlug(slug).catch(() => null);
@@ -23,7 +32,7 @@ async function resolve(req: NextRequest, { params }: Params): Promise<Response> 
     // A slug the proxy thought was live but that has since been removed
     // (or a direct hit on a bad slug). Send them to the home page rather
     // than a dead end.
-    return NextResponse.redirect(new URL("/", requestOrigin(req)), 302);
+    return redirect(new URL("/", requestOrigin(req)).toString());
   }
 
   // GET carries the real click; HEAD (link checkers, previews) must not
@@ -42,7 +51,7 @@ async function resolve(req: NextRequest, { params }: Params): Promise<Response> 
     }
   }
 
-  return NextResponse.redirect(link.destination_url, 302);
+  return redirect(link.destination_url);
 }
 
 export { resolve as GET, resolve as HEAD };

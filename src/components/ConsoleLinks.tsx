@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
+import ConsoleModal from "@/components/ConsoleModal";
+import BrandSelect from "@/components/BrandSelect";
 import { formatDay } from "@/lib/formatDate";
 
 type LinkRow = {
@@ -18,7 +20,7 @@ type LinkRow = {
   last_clicked_at: string | null;
 };
 
-type Analytics = {
+type LinkAnalytics = {
   total_clicks: number;
   clicks_28d: number;
   by_country: { code: string; country: string; clicks: number }[];
@@ -27,13 +29,39 @@ type Analytics = {
   conversions: { id: number; amount: string | null; currency: string; note: string; occurred_at: string; created_by: string | null }[];
 };
 
+type GlobalAnalytics = {
+  total_clicks: number;
+  clicks_28d: number;
+  by_country: { code: string; country: string; clicks: number }[];
+  by_source: { source: string; clicks: number }[];
+  top_links: { id: number; slug: string; label: string; clicks_28d: number; total_clicks: number }[];
+};
+
 const inputClass = "w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink";
 const primaryBtn = "rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper transition-opacity hover:opacity-80 disabled:opacity-50";
-const ghostBtn = "rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink";
+const PALETTE = ["#7c3aed", "#2563eb", "#059669", "#d97706", "#dc2626", "#0891b2", "#db2777", "#65a30d", "#9333ea", "#0d9488"];
 
 function originBase(fallback: string): string {
   if (typeof window !== "undefined" && window.location?.origin) return window.location.origin;
   return fallback.replace(/\/$/, "");
+}
+
+/* ---- icons (icon-only buttons carry an aria-label/title) ---------------- */
+function IconChart() {
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 20V10M10 20V4M16 20v-6M22 20H2" strokeLinecap="round" /></svg>;
+}
+function IconEdit() {
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 20h4L18 10l-4-4L4 16v4zM13.5 6.5l4 4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+function IconTrash() {
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+function IconCopy() {
+  return <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M9 9h10v10H9zM5 15V5h10" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+function iconBtn(extra = "") {
+  return `grid h-8 w-8 place-items-center rounded-full border border-line text-ink-soft transition-colors hover:border-ink hover:text-ink ${extra}`;
 }
 
 export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
@@ -41,6 +69,10 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
   const [links, setLinks] = useState<LinkRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [base, setBase] = useState(siteUrl.replace(/\/$/, ""));
+  const [tab, setTab] = useState<"links" | "analytics">("links");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<LinkRow | null>(null);
+  const [focusLink, setFocusLink] = useState<string>("all"); // analytics tab filter
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the real origin is only knowable client-side post-mount; computing it during render would mismatch SSR
@@ -59,107 +91,120 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
     load();
   }, [load]);
 
+  function openLinkAnalytics(id: number) {
+    setFocusLink(String(id));
+    setTab("analytics");
+  }
+
   return (
-    <div className="space-y-8">
+    <div>
       {dialog}
-      <AddLinkForm base={base} onCreated={load} />
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      {links === null ? (
-        <p className="text-sm text-ink-soft">Loading...</p>
-      ) : links.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line bg-paper-soft p-6 text-sm text-ink-soft">
-          No short links yet. Add your first one above.
-        </p>
-      ) : (
-        <ul className="space-y-4">
-          {links.map((link) => (
-            <LinkCard key={link.id} link={link} base={base} onChanged={load} confirm={confirm} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
+        <div className="flex gap-1 text-sm" role="tablist">
+          {(["links", "analytics"] as const).map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`-mb-px border-b-2 px-4 py-2 font-medium transition-colors ${tab === t ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
+            >
+              {t === "links" ? "Links" : "Analytics"}
+            </button>
           ))}
-        </ul>
+        </div>
+        <button onClick={() => setCreating(true)} className={`mb-1.5 ${primaryBtn}`}>+ Create short link</button>
+      </div>
+
+      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+
+      <div className="mt-6">
+        {tab === "links" ? (
+          <LinksTab
+            links={links}
+            base={base}
+            onCreate={() => setCreating(true)}
+            onEdit={(l) => setEditing(l)}
+            onAnalytics={openLinkAnalytics}
+            onChanged={load}
+            confirm={confirm}
+          />
+        ) : (
+          <AnalyticsTab links={links} base={base} focusLink={focusLink} setFocusLink={setFocusLink} confirm={confirm} />
+        )}
+      </div>
+
+      {creating && (
+        <LinkFormModal
+          base={base}
+          onClose={() => setCreating(false)}
+          onSaved={() => { setCreating(false); setTab("links"); load(); }}
+        />
+      )}
+      {editing && (
+        <LinkFormModal
+          base={base}
+          link={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); load(); }}
+        />
       )}
     </div>
   );
 }
 
-function AddLinkForm({ base, onCreated }: { base: string; onCreated: () => void }) {
-  const [slug, setSlug] = useState("");
-  const [destination, setDestination] = useState("");
-  const [label, setLabel] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setErr(null);
-    setBusy(true);
-    try {
-      const res = await fetch("/api/console/links", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, destination_url: destination, label }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setErr(data.error || "Could not create the link."); return; }
-      setSlug(""); setDestination(""); setLabel("");
-      onCreated();
-    } finally {
-      setBusy(false);
-    }
+/* ---- Links tab ---------------------------------------------------------- */
+function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onChanged, confirm }: {
+  links: LinkRow[] | null;
+  base: string;
+  onCreate: () => void;
+  onEdit: (l: LinkRow) => void;
+  onAnalytics: (id: number) => void;
+  onChanged: () => void;
+  confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
+}) {
+  if (links === null) return <p className="text-sm text-ink-soft">Loading...</p>;
+  if (links.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-line bg-paper-soft p-8 text-center">
+        <p className="text-sm text-ink-soft">No short links yet.</p>
+        <button onClick={onCreate} className={`mt-4 ${primaryBtn}`}>+ Create your first short link</button>
+      </div>
+    );
   }
-
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-line bg-paper p-5">
-      <h2 className="text-sm font-semibold">Add a short link</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-xs font-medium text-ink-soft">Short link</span>
-          <div className="mt-1 flex items-center rounded-lg border border-line bg-paper-soft text-sm">
-            <span className="shrink-0 px-3 py-2 text-ink-soft">{base.replace(/^https?:\/\//, "")}/</span>
-            <input
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase())}
-              placeholder="higgsfield"
-              className="w-full rounded-r-lg bg-paper px-2 py-2 outline-none"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          </div>
-        </label>
-        <label className="block">
-          <span className="text-xs font-medium text-ink-soft">Label (optional, private)</span>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Higgsfield affiliate" className={`mt-1 ${inputClass}`} />
-        </label>
-      </div>
-      <label className="mt-4 block">
-        <span className="text-xs font-medium text-ink-soft">Destination URL</span>
-        <input
-          value={destination}
-          onChange={(e) => setDestination(e.target.value)}
-          placeholder="https://higgsfield.ai/?ref=yourcode"
-          className={`mt-1 ${inputClass}`}
-          spellCheck={false}
-        />
-        <span className="mt-1 block text-xs text-ink-soft">
-          Paste the full affiliate link, including everything after the <code className="rounded bg-ink/5 px-1">?</code>. It is kept intact.
-        </span>
-      </label>
-      {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-      <div className="mt-4">
-        <button type="submit" disabled={busy || !slug || !destination} className={primaryBtn}>
-          {busy ? "Adding..." : "Add link"}
-        </button>
-      </div>
-    </form>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[640px] border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-soft">
+            <th className="py-2 pr-4 font-medium">Name</th>
+            <th className="py-2 pr-4 font-medium">Short link</th>
+            <th className="py-2 pr-4 font-medium">Clicks</th>
+            <th className="py-2 pr-0 text-right font-medium">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {links.map((link) => (
+            <LinkRowView key={link.id} link={link} base={base} onEdit={onEdit} onAnalytics={onAnalytics} onChanged={onChanged} confirm={confirm} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
-function LinkCard({ link, base, onChanged, confirm }: { link: LinkRow; base: string; onChanged: () => void; confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean> }) {
-  const [editing, setEditing] = useState(false);
-  const [open, setOpen] = useState(false);
+function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
+  link: LinkRow;
+  base: string;
+  onEdit: (l: LinkRow) => void;
+  onAnalytics: (id: number) => void;
+  onChanged: () => void;
+  confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
+}) {
   const [copied, setCopied] = useState(false);
   const shortUrl = `${base}/${link.slug}`;
+  const shortDisplay = `${base.replace(/^https?:\/\//, "")}/${link.slug}`;
 
   async function copy() {
     try {
@@ -169,74 +214,51 @@ function LinkCard({ link, base, onChanged, confirm }: { link: LinkRow; base: str
     } catch { /* clipboard blocked */ }
   }
 
-  async function toggleActive() {
-    await fetch(`/api/console/links/${link.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ active: !link.active }),
-    });
-    onChanged();
-  }
-
   async function remove() {
-    const ok = await confirm({ message: `Delete /${link.slug}? Its click history is deleted too and the slug becomes free again.`, confirmLabel: "Delete" });
+    const ok = await confirm({ message: `Delete "${link.label || `/${link.slug}`}"? Its click history is deleted too and the slug becomes free again.`, confirmLabel: "Delete" });
     if (!ok) return;
     await fetch(`/api/console/links/${link.id}`, { method: "DELETE" });
     onChanged();
   }
 
   return (
-    <li className="rounded-2xl border border-line bg-paper p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <a href={shortUrl} target="_blank" rel="noreferrer" className="truncate font-medium text-ink hover:underline">
-              /{link.slug}
-            </a>
-            <button onClick={copy} className={ghostBtn}>{copied ? "Copied" : "Copy"}</button>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${link.active ? "bg-emerald-100 text-emerald-700" : "bg-ink/10 text-ink-soft"}`}>
-              {link.active ? "Active" : "Paused"}
-            </span>
-          </div>
-          <a href={link.destination_url} target="_blank" rel="noreferrer" className="mt-1 block max-w-xl truncate text-xs text-ink-soft hover:underline">
-            {link.destination_url}
-          </a>
-          {link.label && <p className="mt-1 text-xs text-ink-soft">{link.label}</p>}
+    <tr className="border-b border-line align-middle">
+      <td className="py-3 pr-4">
+        <div className="font-medium text-ink">{link.label || <span className="text-ink-soft">(no name)</span>}</div>
+        {!link.active && <span className="mt-0.5 inline-block rounded-full bg-ink/10 px-2 py-0.5 text-xs text-ink-soft">Paused</span>}
+      </td>
+      <td className="py-3 pr-4">
+        <div className="flex items-center gap-1.5">
+          <a href={shortUrl} target="_blank" rel="noreferrer" className="truncate text-ink hover:underline">{shortDisplay}</a>
+          <button onClick={copy} title="Copy short link" aria-label="Copy short link" className="grid h-6 w-6 shrink-0 place-items-center rounded text-ink-soft hover:text-ink">
+            <IconCopy />
+          </button>
+          {copied && <span className="text-xs text-emerald-600">Copied</span>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button onClick={() => setOpen((v) => !v)} className={ghostBtn}>{open ? "Hide stats" : "Stats"}</button>
-          <button onClick={() => setEditing((v) => !v)} className={ghostBtn}>Edit</button>
-          <button onClick={toggleActive} className={ghostBtn}>{link.active ? "Pause" : "Activate"}</button>
-          <button onClick={remove} className="rounded-full border border-red-600 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50">Delete</button>
+        <div className="mt-0.5 max-w-sm truncate text-xs text-ink-soft">{link.destination_url}</div>
+      </td>
+      <td className="py-3 pr-4 tabular-nums">
+        <span className="font-semibold">{link.total_clicks}</span>
+        <span className="ml-1 text-xs text-ink-soft">({link.clicks_28d} in 28d)</span>
+      </td>
+      <td className="py-3 pr-0">
+        <div className="flex items-center justify-end gap-2">
+          <button onClick={() => onAnalytics(link.id)} title="Analytics" aria-label={`Analytics for ${link.label || link.slug}`} className={iconBtn()}><IconChart /></button>
+          <button onClick={() => onEdit(link)} title="Edit" aria-label={`Edit ${link.label || link.slug}`} className={iconBtn()}><IconEdit /></button>
+          <button onClick={remove} title="Delete" aria-label={`Delete ${link.label || link.slug}`} className={iconBtn("hover:border-red-600! hover:text-red-600!")}><IconTrash /></button>
         </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Clicks (28d)" value={link.clicks_28d} />
-        <Stat label="Clicks (all time)" value={link.total_clicks} />
-        <Stat label="Sales logged" value={link.conversions} />
-        <Stat label="Last click" value={link.last_clicked_at ? formatDay(link.last_clicked_at) : "Never"} />
-      </div>
-
-      {editing && <EditLinkForm link={link} onDone={() => { setEditing(false); onChanged(); }} onCancel={() => setEditing(false)} />}
-      {open && <LinkStats linkId={link.id} confirm={confirm} />}
-    </li>
+      </td>
+    </tr>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-xl border border-line bg-paper-soft px-3 py-2">
-      <p className="text-xs text-ink-soft">{label}</p>
-      <p className="mt-0.5 text-lg font-semibold tabular-nums">{value}</p>
-    </div>
-  );
-}
-
-function EditLinkForm({ link, onDone, onCancel }: { link: LinkRow; onDone: () => void; onCancel: () => void }) {
-  const [slug, setSlug] = useState(link.slug);
-  const [destination, setDestination] = useState(link.destination_url);
-  const [label, setLabel] = useState(link.label);
+/* ---- Create / edit modal ------------------------------------------------ */
+function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: LinkRow; onClose: () => void; onSaved: () => void }) {
+  const editing = !!link;
+  const [slug, setSlug] = useState(link?.slug ?? "");
+  const [label, setLabel] = useState(link?.label ?? "");
+  const [destination, setDestination] = useState(link?.destination_url ?? "");
+  const [active, setActive] = useState(link?.active ?? true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -244,68 +266,171 @@ function EditLinkForm({ link, onDone, onCancel }: { link: LinkRow; onDone: () =>
     setErr(null);
     setBusy(true);
     try {
-      const res = await fetch(`/api/console/links/${link.id}`, {
-        method: "PATCH",
+      const res = await fetch(editing ? `/api/console/links/${link!.id}` : "/api/console/links", {
+        method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, destination_url: destination, label }),
+        body: JSON.stringify({ slug, label, destination_url: destination, active }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setErr(data.error || "Could not save."); return; }
-      onDone();
+      if (!res.ok) { setErr(data.error || "Could not save the link."); return; }
+      onSaved();
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-paper-soft p-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <ConsoleModal title={editing ? "Edit short link" : "Create short link"} onClose={onClose} size="md">
+      <div className="space-y-4">
         <label className="block">
-          <span className="text-xs font-medium text-ink-soft">Slug</span>
-          <input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} className={`mt-1 ${inputClass}`} spellCheck={false} autoCapitalize="none" />
+          <span className="text-xs font-medium text-ink-soft">Name (label, private)</span>
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Higgsfield affiliate, YouTube promo video, ..." className={`mt-1 ${inputClass}`} />
         </label>
         <label className="block">
-          <span className="text-xs font-medium text-ink-soft">Label</span>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} className={`mt-1 ${inputClass}`} />
+          <span className="text-xs font-medium text-ink-soft">Short link</span>
+          <div className="mt-1 flex items-center rounded-lg border border-line bg-paper-soft text-sm">
+            <span className="shrink-0 px-3 py-2 text-ink-soft">{base.replace(/^https?:\/\//, "")}/</span>
+            <input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="higgsfield" className="w-full rounded-r-lg bg-paper px-2 py-2 outline-none" autoCapitalize="none" spellCheck={false} />
+          </div>
         </label>
+        <label className="block">
+          <span className="text-xs font-medium text-ink-soft">Destination URL</span>
+          <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://any-external-site.com/page?ref=yourcode" className={`mt-1 ${inputClass}`} spellCheck={false} />
+          <span className="mt-1 block text-xs text-ink-soft">Any external URL: an affiliate link, a YouTube video, anything. The full address after the <code className="rounded bg-ink/5 px-1">?</code> is kept intact.</span>
+        </label>
+        {editing && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 rounded border-line" />
+            <span>Active (redirecting)</span>
+          </label>
+        )}
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <div className="flex gap-2 pt-1">
+          <button onClick={save} disabled={busy || !slug || !destination} className={primaryBtn}>
+            {busy ? "Saving..." : editing ? "Save changes" : "Create link"}
+          </button>
+          <button onClick={onClose} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium transition-colors hover:border-ink">Cancel</button>
+        </div>
       </div>
-      <label className="mt-3 block">
-        <span className="text-xs font-medium text-ink-soft">Destination URL</span>
-        <input value={destination} onChange={(e) => setDestination(e.target.value)} className={`mt-1 ${inputClass}`} spellCheck={false} />
-      </label>
-      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
-      <div className="mt-3 flex gap-2">
-        <button onClick={save} disabled={busy} className={primaryBtn}>{busy ? "Saving..." : "Save"}</button>
-        <button onClick={onCancel} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium transition-colors hover:border-ink">Cancel</button>
+    </ConsoleModal>
+  );
+}
+
+/* ---- Analytics tab ------------------------------------------------------ */
+function AnalyticsTab({ links, base, focusLink, setFocusLink, confirm }: {
+  links: LinkRow[] | null;
+  base: string;
+  focusLink: string;
+  setFocusLink: (v: string) => void;
+  confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
+}) {
+  const options = [
+    { value: "all", label: "All links (overview)" },
+    ...(links ?? []).map((l) => ({ value: String(l.id), label: l.label ? `${l.label} (/${l.slug})` : `/${l.slug}` })),
+  ];
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-ink-soft">Showing</span>
+        <BrandSelect value={focusLink} onChange={setFocusLink} options={options} className="min-w-[16rem]" searchable />
+      </div>
+      <div className="mt-5">
+        {focusLink === "all"
+          ? <GlobalAnalyticsView onOpenLink={(id) => setFocusLink(String(id))} />
+          : <LinkAnalyticsView linkId={Number(focusLink)} base={base} confirm={confirm} />}
       </div>
     </div>
   );
 }
 
-function LinkStats({ linkId, confirm }: { linkId: number; confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean> }) {
-  const [data, setData] = useState<Analytics | null>(null);
-
+function GlobalAnalyticsView({ onOpenLink }: { onOpenLink: (id: number) => void }) {
+  const [data, setData] = useState<GlobalAnalytics | null>(null);
   const load = useCallback(async () => {
-    const res = await fetch(`/api/console/links/${linkId}`);
-    if (!res.ok) return;
-    const json = await res.json();
-    setData(json.analytics as Analytics);
-  }, [linkId]);
-
+    const res = await fetch("/api/console/links/analytics");
+    if (res.ok) setData((await res.json()).analytics as GlobalAnalytics);
+  }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets state after the fetch resolves; this just kicks it off
     load();
   }, [load]);
 
-  if (!data) return <p className="mt-4 text-sm text-ink-soft">Loading stats...</p>;
+  if (!data) return <p className="text-sm text-ink-soft">Loading...</p>;
 
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+        <BigStat label="Clicks (28 days)" value={data.clicks_28d} />
+        <BigStat label="Clicks (all time)" value={data.total_clicks} />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Donut title="Clicks by country (28 days)" rows={data.by_country.map((c) => ({ label: c.country, value: c.clicks }))} />
+        <Donut title="Clicks by source (28 days)" rows={data.by_source.map((s) => ({ label: s.source, value: s.clicks }))} />
+      </div>
+      <div>
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">Top links (28 days)</p>
+        {data.top_links.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-soft">No links yet.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+            {data.top_links.map((l) => (
+              <li key={l.id}>
+                <button onClick={() => onOpenLink(l.id)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-paper-soft">
+                  <span className="min-w-0">
+                    <span className="font-medium text-ink">{l.label || `/${l.slug}`}</span>
+                    <span className="ml-2 text-xs text-ink-soft">/{l.slug}</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    <span className="font-semibold">{l.clicks_28d}</span>
+                    <span className="ml-1 text-xs text-ink-soft">28d / {l.total_clicks} all</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LinkAnalyticsView({ linkId, base, confirm }: {
+  linkId: number;
+  base: string;
+  confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
+}) {
+  const [data, setData] = useState<LinkAnalytics | null>(null);
+  const [shortUrl, setShortUrl] = useState<string>("");
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/console/links/${linkId}`);
+    if (!res.ok) return;
+    const json = await res.json();
+    setData(json.analytics as LinkAnalytics);
+    setShortUrl(`${base}/${json.link.slug}`);
+  }, [linkId, base]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets state after the fetch resolves; this just kicks it off
+    load();
+  }, [load]);
+
+  if (!data) return <p className="text-sm text-ink-soft">Loading...</p>;
   const maxDay = Math.max(1, ...data.by_day.map((d) => d.clicks));
 
   return (
-    <div className="mt-4 space-y-5 border-t border-line pt-5">
+    <div className="space-y-6">
+      {shortUrl && (
+        <a href={shortUrl} target="_blank" rel="noreferrer" className="inline-block text-sm text-ink hover:underline">
+          {shortUrl.replace(/^https?:\/\//, "")}
+        </a>
+      )}
+      <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+        <BigStat label="Clicks (28 days)" value={data.clicks_28d} />
+        <BigStat label="Clicks (all time)" value={data.total_clicks} />
+      </div>
+
       <div>
-        <p className="text-xs font-medium text-ink-soft">Clicks, last 28 days</p>
-        <div className="mt-2 flex h-20 items-end gap-0.5">
+        <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">Clicks per day (28 days)</p>
+        <div className="mt-2 flex h-24 items-end gap-0.5">
           {data.by_day.length === 0 ? (
             <p className="text-sm text-ink-soft">No clicks in the last 28 days yet.</p>
           ) : (
@@ -316,45 +441,88 @@ function LinkStats({ linkId, confirm }: { linkId: number; confirm: (o: { message
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Breakdown title="By country (28d)" rows={data.by_country.map((c) => ({ label: `${c.country}`, clicks: c.clicks }))} />
-        <Breakdown title="By source (28d)" rows={data.by_source.map((s) => ({ label: s.source, clicks: s.clicks }))} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Donut title="By country (28 days)" rows={data.by_country.map((c) => ({ label: c.country, value: c.clicks }))} />
+        <Donut title="By source (28 days)" rows={data.by_source.map((s) => ({ label: s.source, value: s.clicks }))} />
       </div>
 
-      <Conversions linkId={linkId} rows={data.conversions} onChanged={load} confirm={confirm} />
+      <LinkConversions linkId={linkId} rows={data.conversions} onChanged={load} confirm={confirm} />
     </div>
   );
 }
 
-function Breakdown({ title, rows }: { title: string; rows: { label: string; clicks: number }[] }) {
-  const total = rows.reduce((s, r) => s + r.clicks, 0) || 1;
+/* ---- shared pieces ------------------------------------------------------ */
+function BigStat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div>
-      <p className="text-xs font-medium text-ink-soft">{title}</p>
-      {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-soft">No data yet.</p>
+    <div className="rounded-xl border border-line bg-paper-soft px-4 py-3">
+      <p className="text-xs text-ink-soft">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function Donut({ title, rows }: { title: string; rows: { label: string; value: number }[] }) {
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const top = rows.slice(0, PALETTE.length);
+  const rest = rows.slice(PALETTE.length);
+  const restTotal = rest.reduce((s, r) => s + r.value, 0);
+  const slices = restTotal > 0 ? [...top, { label: "Other", value: restTotal }] : top;
+
+  const R = 56, C = 2 * Math.PI * R;
+  // Precompute each slice's dash length and start offset (a prefix sum) so
+  // the render below stays pure, with no mutation of an outer variable.
+  const dashes = slices.map((s) => (total ? s.value / total : 0) * C);
+  const arcs = slices.map((s, i) => ({
+    label: s.label,
+    value: s.value,
+    frac: total ? s.value / total : 0,
+    dash: dashes[i],
+    offset: dashes.slice(0, i).reduce((a, b) => a + b, 0),
+    color: PALETTE[i % PALETTE.length],
+  }));
+
+  return (
+    <div className="rounded-xl border border-line p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">{title}</p>
+      {total === 0 ? (
+        <p className="mt-3 text-sm text-ink-soft">No data in the last 28 days yet.</p>
       ) : (
-        <ul className="mt-2 space-y-1.5">
-          {rows.map((r) => (
-            <li key={r.label} className="text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate">{r.label}</span>
-                <span className="shrink-0 tabular-nums text-ink-soft">{r.clicks}</span>
-              </div>
-              <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-ink/5">
-                <div className="h-full rounded-full bg-ink/60" style={{ width: `${(r.clicks / total) * 100}%` }} />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3 flex items-center gap-5">
+          <svg viewBox="0 0 140 140" className="h-32 w-32 shrink-0 -rotate-90">
+            <circle cx="70" cy="70" r={R} fill="none" stroke="currentColor" className="text-ink/5" strokeWidth="18" />
+            {arcs.map((a) => (
+              <circle
+                key={a.label}
+                cx="70" cy="70" r={R} fill="none"
+                stroke={a.color}
+                strokeWidth="18"
+                strokeDasharray={`${a.dash} ${C - a.dash}`}
+                strokeDashoffset={-a.offset}
+              >
+                <title>{`${a.label}: ${a.value} (${Math.round(a.frac * 100)}%)`}</title>
+              </circle>
+            ))}
+          </svg>
+          <ul className="min-w-0 flex-1 space-y-1 text-sm">
+            {slices.map((s, i) => (
+              <li key={s.label} className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: PALETTE[i % PALETTE.length] }} />
+                  <span className="truncate">{s.label}</span>
+                </span>
+                <span className="shrink-0 tabular-nums text-ink-soft">{s.value} ({Math.round((s.value / total) * 100)}%)</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
 }
 
-function Conversions({ linkId, rows, onChanged, confirm }: {
+function LinkConversions({ linkId, rows, onChanged, confirm }: {
   linkId: number;
-  rows: Analytics["conversions"];
+  rows: LinkAnalytics["conversions"];
   onChanged: () => void;
   confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
 }) {
@@ -386,7 +554,7 @@ function Conversions({ linkId, rows, onChanged, confirm }: {
 
   return (
     <div>
-      <p className="text-xs font-medium text-ink-soft">Sales / conversions (logged by hand)</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">Sales / conversions (logged by hand)</p>
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <label className="block">
           <span className="text-[11px] text-ink-soft">Amount</span>

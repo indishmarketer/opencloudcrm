@@ -323,6 +323,55 @@ export async function getLinkAnalytics(linkId: number): Promise<LinkAnalytics> {
   };
 }
 
+export type GlobalAnalytics = {
+  total_clicks: number;
+  clicks_28d: number;
+  by_country: { code: string; country: string; clicks: number }[];
+  by_source: { source: string; clicks: number }[];
+  top_links: { id: number; slug: string; label: string; clicks_28d: number; total_clicks: number }[];
+};
+
+/** The Analytics tab's default view: clicks across ALL links, broken down
+ * by country and source (28-day window), plus the links that drew the most
+ * clicks (each one drillable into its own per-link view). */
+export async function getGlobalAnalytics(): Promise<GlobalAnalytics> {
+  const [totals, byCountry, bySource, topLinks] = await Promise.all([
+    pool.query<{ total_clicks: string; clicks_28d: string }>(
+      `SELECT count(*) AS total_clicks,
+              count(*) FILTER (WHERE clicked_at >= now() - interval '28 days') AS clicks_28d
+         FROM short_link_clicks`,
+    ),
+    pool.query<{ country: string | null; clicks: string }>(
+      `SELECT country, count(*) AS clicks FROM short_link_clicks
+        WHERE clicked_at >= now() - interval '28 days'
+        GROUP BY country ORDER BY clicks DESC LIMIT 50`,
+    ),
+    pool.query<{ source: string | null; clicks: string }>(
+      `SELECT source, count(*) AS clicks FROM short_link_clicks
+        WHERE clicked_at >= now() - interval '28 days'
+        GROUP BY source ORDER BY clicks DESC LIMIT 50`,
+    ),
+    pool.query<{ id: number; slug: string; label: string; clicks_28d: string; total_clicks: string }>(
+      `SELECT l.id, l.slug, l.label,
+              count(c.id) FILTER (WHERE c.clicked_at >= now() - interval '28 days') AS clicks_28d,
+              count(c.id) AS total_clicks
+         FROM short_links l
+         LEFT JOIN short_link_clicks c ON c.link_id = l.id
+        GROUP BY l.id
+        ORDER BY clicks_28d DESC, total_clicks DESC, l.created_at DESC
+        LIMIT 10`,
+    ),
+  ]);
+
+  return {
+    total_clicks: Number(totals.rows[0]?.total_clicks ?? 0),
+    clicks_28d: Number(totals.rows[0]?.clicks_28d ?? 0),
+    by_country: byCountry.rows.map((r) => ({ code: r.country || "", country: countryName(r.country) || "Unknown", clicks: Number(r.clicks) })),
+    by_source: bySource.rows.map((r) => ({ source: r.source || "Direct", clicks: Number(r.clicks) })),
+    top_links: topLinks.rows.map((r) => ({ id: Number(r.id), slug: r.slug, label: r.label, clicks_28d: Number(r.clicks_28d), total_clicks: Number(r.total_clicks) })),
+  };
+}
+
 export async function addConversion(
   linkId: number,
   data: { amount: number | null; currency: string; note: string; occurred_at: string | null },
