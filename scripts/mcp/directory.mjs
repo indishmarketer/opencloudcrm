@@ -61,7 +61,7 @@ export function createDirectoryMcpTools(call) {
       description: "Approve, request changes, or reject a directory submission. Approval publishes eligible listings or records approval while awaiting the listing fee. Uses the same notifications as the console. Only use send_approval_email if explicitly asked to resend the manual approval message.",
       inputSchema: {
         id,
-        action: z.enum(["approve", "request_changes", "reject", "send_approval_email"]),
+        action: z.enum(["approve", "request_changes", "reject", "send_approval_email", "waive_fee_and_publish"]).describe("waive_fee_and_publish converts an unpaid listing to free and publishes it. Use only when the owner explicitly waives its listing fee."),
         note: z.string().max(3000).optional(),
       },
       handler: (/** @type {Record<string, unknown>} */ args) => call("review", args),

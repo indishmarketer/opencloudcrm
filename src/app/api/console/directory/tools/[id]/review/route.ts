@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { reviewTool, sendApprovedEmail, type ReviewAction } from "@/lib/directoryReview";
 
-const ACTIONS = ["approve", "request_changes", "reject", "send_approval_email"] as const;
+const ACTIONS = ["approve", "request_changes", "reject", "send_approval_email", "waive_fee_and_publish"] as const;
 
 /** Review decisions emit workflow events. A change request sends its written
  * note directly. The legacy send_approval_email action remains manual. */

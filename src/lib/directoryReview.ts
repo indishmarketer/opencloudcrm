@@ -187,7 +187,7 @@ export async function sendApprovedEmail(toolId: number): Promise<"sent" | "skipp
   }
 }
 
-export type ReviewAction = "approve" | "request_changes" | "reject";
+export type ReviewAction = "approve" | "request_changes" | "reject" | "waive_fee_and_publish";
 
 /** One review decision on a submission. Each decision sends its built-in
  * email (directoryEmails.ts) and also emits a workflow event. */
@@ -198,6 +198,14 @@ export async function reviewTool(
 ): Promise<{ ok: true; email: "sent" | "skipped" | "already" } | { ok: false; error: string }> {
   const tool = await loadTool(toolId);
   if (!tool) return { ok: false, error: "Tool not found." };
+  if (action === "waive_fee_and_publish") {
+    if (tool.paid_at) return { ok: false, error: "This listing was already paid. Use the normal approval action." };
+    await pool.query(
+      "UPDATE directory_tools SET listing_tier = 'free', updated_at = now() WHERE id = $1 AND paid_at IS NULL",
+      [toolId],
+    );
+    return reviewTool(toolId, "approve", note);
+  }
   const cleanNote = note?.trim().slice(0, 3000) || null;
   const emitReviewed = (status: string) => emitToolReviewEvent(toolId, status, cleanNote).catch(() => {});
 
