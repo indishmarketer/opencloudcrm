@@ -6,6 +6,8 @@ import SafeImage from "@/components/SafeImage";
 import BrandSelect from "@/components/BrandSelect";
 import { useConfirm } from "@/components/ConfirmDialog";
 import ConsoleDirectoryReview from "@/components/ConsoleDirectoryReview";
+import ConsoleModal from "@/components/ConsoleModal";
+import { Plus } from "lucide-react";
 import { PRICING_OPTIONS, STATUS_LABELS, TOOL_STATUSES } from "@/lib/directoryFields";
 
 type Category = { id: number; slug: string; name: string };
@@ -62,7 +64,9 @@ const emptyForm = {
   status: "draft",
 };
 
-export default function ConsoleDirectoryTools() {
+export default function ConsoleDirectoryTools({ requests = false }: { requests?: boolean }) {
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const [tools, setTools] = useState<Tool[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -95,6 +99,7 @@ export default function ConsoleDirectoryTools() {
   }
 
   useEffect(() => {
+    mountedRef.current = true;
     load();
     return () => {
       mountedRef.current = false;
@@ -111,6 +116,9 @@ export default function ConsoleDirectoryTools() {
   }
 
   function startEdit(t: Tool) {
+    setEditorOpen(true);
+    setSaveMessage("");
+    setError("");
     setEditingId(t.id);
     setForm({
       name: t.name,
@@ -127,7 +135,6 @@ export default function ConsoleDirectoryTools() {
     setScreenshots(t.screenshots || []);
     setAlts(t.screenshot_alts || {});
     setLogoError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function fetchLogo() {
@@ -197,7 +204,8 @@ export default function ConsoleDirectoryTools() {
     if (!res.ok) {
       setError(body.error || "Something went wrong.");
     } else {
-      resetForm();
+      if (!editingId && body.tool?.id) setEditingId(body.tool.id);
+      setSaveMessage("Saved.");
       load();
     }
     setSaving(false);
@@ -299,7 +307,10 @@ export default function ConsoleDirectoryTools() {
 
   const categoryOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
   const needle = search.trim().toLowerCase();
-  const shown = tools.filter(
+  const visibleTools = tools.filter((t) => requests
+    ? t.source !== "manual" && t.status !== "published"
+    : t.source === "manual" || t.status === "published");
+  const shown = visibleTools.filter(
     (t) =>
       (filter === "all" || t.status === filter) &&
       (!needle || t.name.toLowerCase().includes(needle) || (t.submitted_by_email || "").toLowerCase().includes(needle))
@@ -307,7 +318,7 @@ export default function ConsoleDirectoryTools() {
 
   return (
     <div>
-      <ConsoleDirectoryReview
+      {requests && <ConsoleDirectoryReview
         tools={tools}
         categories={categories}
         onChanged={load}
@@ -315,8 +326,15 @@ export default function ConsoleDirectoryTools() {
           const t = tools.find((x) => x.id === id);
           if (t) startEdit(t);
         }}
-      />
+      />}
 
+      {!requests && <div className="flex justify-end">
+        <button type="button" onClick={() => { resetForm(); setError(""); setSaveMessage(""); setEditorOpen(true); }}
+          className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper hover:opacity-80">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add Tool
+        </button>
+      </div>}
+      {editorOpen && <ConsoleModal title={editingId ? "Edit tool" : "Add a tool"} wide closeOnEscape={false} onClose={() => setEditorOpen(false)}>
       <form onSubmit={handleSubmit} className="rounded-2xl border border-line p-6">
         <p className="font-display text-lg font-semibold">
           {editingId ? "Edit tool" : "Add a tool"}
@@ -469,14 +487,11 @@ export default function ConsoleDirectoryTools() {
           >
             {saving ? "Saving..." : editingId ? "Save changes" : "Add tool"}
           </button>
-          {editingId && (
-            <button type="button" onClick={resetForm} className="text-sm text-ink-soft hover:text-ink">
-              Cancel
-            </button>
-          )}
         </div>
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {saveMessage && <p role="status" className="mt-2 text-sm text-ink">{saveMessage}</p>}
       </form>
+      </ConsoleModal>}
 
       <div className="mt-8 flex flex-wrap items-center gap-2">
         <BrandSelect value={filter} onChange={setFilter} options={FILTERS} compact className="w-48" />
@@ -493,7 +508,7 @@ export default function ConsoleDirectoryTools() {
         >
           {listBusy === "logos" ? "Fetching logos..." : `Fetch missing logos (${tools.filter((t) => !t.logo_url).length})`}
         </button>
-        {tools.some((t) => t.status === "pending") && (
+        {requests && tools.some((t) => t.status === "pending") && (
           <button
             onClick={handlePublishAllPending}
             className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium transition-colors hover:border-ink"
@@ -503,7 +518,7 @@ export default function ConsoleDirectoryTools() {
         )}
       </div>
       <p className="mt-2 text-xs text-ink-soft">
-        {shown.length} of {tools.length} tools · {tools.filter((t) => t.status === "pending").length} waiting for review
+        {shown.length} of {visibleTools.length} {requests ? "requests" : "tools"}
       </p>
       {listMessage && <p className="mt-2 text-sm text-ink">{listMessage}</p>}
 

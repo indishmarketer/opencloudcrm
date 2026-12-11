@@ -9,7 +9,7 @@ export default async function ConsoleDirectoryPage({
   const params = await searchParams;
   const business = await getBusiness();
   const initialTab =
-    params.tab === "categories" || params.tab === "pricing" || params.tab === "communication"
+    params.tab === "categories" || params.tab === "pricing" || params.tab === "communication" || params.tab === "requests"
       ? params.tab
       : "tools";
   return (

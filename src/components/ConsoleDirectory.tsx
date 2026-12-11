@@ -10,6 +10,7 @@ import ConsoleDirectoryCommunication from "@/components/ConsoleDirectoryCommunic
 const TABS = [
   { key: "categories", label: "Categories" },
   { key: "tools", label: "Tools" },
+  { key: "requests", label: "Requests" },
   { key: "pricing", label: "Pricing" },
   { key: "communication", label: "Communication" },
 ] as const;
@@ -19,7 +20,7 @@ export default function ConsoleDirectory({ initialTab = "tools", businessName = 
 
   return (
     <div>
-      <div className="flex gap-2 border-b border-line">
+      <div className="flex gap-2 overflow-x-auto border-b border-line">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -35,7 +36,8 @@ export default function ConsoleDirectory({ initialTab = "tools", businessName = 
 
       <div className="mt-6">
         {tab === "categories" && <ConsoleDirectoryCategories />}
-        {tab === "tools" && <ConsoleDirectoryTools />}
+        {tab === "tools" && <ConsoleDirectoryTools key="tools" />}
+        {tab === "requests" && <ConsoleDirectoryTools key="requests" requests />}
         {tab === "pricing" && <ConsoleDirectoryPricing />}
         {tab === "communication" && <ConsoleDirectoryCommunication businessName={businessName} businessAddress={businessAddress} />}
       </div>
