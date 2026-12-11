@@ -54,6 +54,7 @@ import SavedFormBlock from "@/components/pageBlocks/SavedFormBlock";
 import CountdownTimer from "@/components/CountdownTimer";
 import BusinessContactDetails from "@/components/BusinessContactDetails";
 import BlockImage from "@/components/pageBlocks/BlockImage";
+import HeroSparks from "@/components/HeroSparks";
 
 /** Every block's actual visual output, as plain (non-async, no server-only
  * imports) components -- deliberately isomorphic: used by the public
@@ -475,6 +476,7 @@ export function HeroView({
   const dark = str(props, "theme") !== "light";
   const image = str(props, "image");
   const backgroundImage = str(props, "backgroundImage");
+  const centered = str(props, "textAlign") === "center";
   const backgroundColor = str(props, "backgroundColor");
   const primaryLabel = str(props, "primaryLabel");
   const primaryAction = str(props, "primaryAction");
@@ -514,8 +516,9 @@ export function HeroView({
           </div>
         )
       )}
+      {str(props, "cursorEffect") === "sparks" && <HeroSparks />}
       <div className={`relative mx-auto grid max-w-6xl items-center gap-16 px-6 py-24 md:py-32 ${image ? "md:grid-cols-2" : ""}`}>
-        <div className={`flex flex-col gap-8 ${image ? "" : "max-w-3xl"}`}>
+        <div className={`flex flex-col gap-8 ${image ? "" : "max-w-3xl"} ${centered ? "mx-auto items-center text-center" : ""}`}>
           {str(props, "eyebrow") && (
             <span className={`hero-animate hero-animate-1 w-fit rounded-full border px-4 py-1 text-xs uppercase tracking-widest ${dark ? "border-white/20 text-white/70" : "border-ink/15 text-ink-soft"}`}>
               {str(props, "eyebrow")}
@@ -533,7 +536,7 @@ export function HeroView({
             </p>
           )}
           {(primaryLabel || str(props, "secondaryLabel")) && (
-            <div className="hero-animate hero-animate-4 flex flex-col items-stretch gap-4 sm:flex-row">
+            <div className={`hero-animate hero-animate-4 flex w-full flex-col items-stretch gap-4 sm:flex-row ${centered ? "justify-center" : ""}`}>
               {guideDocument && primaryLabel ? (
                 <div className="relative w-full sm:w-fit">
                   <GuidePopup
