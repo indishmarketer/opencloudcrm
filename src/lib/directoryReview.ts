@@ -210,7 +210,7 @@ export async function reviewTool(
   const emitReviewed = (status: string) => emitToolReviewEvent(toolId, status, cleanNote).catch(() => {});
 
   if (action === "approve") {
-    if (tool.status === "published" || (tool.status === "approved_unpaid" && !tool.paid_at)) {
+    if (tool.status === "published" || (tool.status === "approved_unpaid" && tool.listing_tier === "paid" && !tool.paid_at)) {
       return { ok: true, email: "already" };
     }
     // A paid listing that already paid during the submit flow publishes
