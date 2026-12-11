@@ -11,7 +11,7 @@ export default async function ConsoleContactsPage() {
         -- out here, which meant a lead who came in through a lead magnet had
         -- its one and only source thrown away and then fell through to
         -- "Unknown" below, despite contact_sources holding the exact page.
-        COALESCE((SELECT json_agg(json_build_object('label', cs.label, 'path', cs.path) ORDER BY cs.created_at, cs.id)
+        COALESCE((SELECT json_agg(json_build_object('label', cs.label, 'path', cs.path, 'created_at', cs.created_at) ORDER BY cs.created_at, cs.id)
           FROM contact_sources cs WHERE cs.contact_id = c.id), '[]'::json) AS sources, c.deliverability_status,
         -- Code-owned source fallback. Older contacts often predate
         -- contact_sources; infer their real entry point from the canonical

@@ -74,6 +74,16 @@ export async function ensureContact(
   db: Queryable = pool,
 ): Promise<number> {
   const email = normalizeContactEmail(input.email);
+  // The console owner is staff with full access, not a lead. An account
+  // signup, OAuth (GitHub/Google) login, form submission or any other capture
+  // from the owner's own address must never materialize as a CRM contact.
+  // Returning 0 (no such row) keeps every caller safe: UPDATE ... WHERE id = 0
+  // is a harmless no-op, and recordContactActivity skips a 0 id below. The
+  // database-side sync triggers on users/newsletter_subscribers/contact_
+  // submissions are guarded in parallel via contact_sync_exclusions (migration
+  // 229), so neither layer can recreate the owner as a contact.
+  const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (ownerEmail && email === ownerEmail) return 0;
   const country = input.country && input.countrySource ? input.country : null;
   const phone = input.phone && input.phoneSource ? input.phone : null;
   const result = await db.query<{ id: string }>(
@@ -229,6 +239,9 @@ export async function recordContactActivity(
     phone: input.phone,
     phoneSource: input.phone ? "form" : undefined,
   }, db);
+  // 0 means the address was skipped (the console owner): there is no contact
+  // row to hang an activity off, and a 0 contact_id would violate the FK.
+  if (!contactId) return;
   await db.query(
     `INSERT INTO contact_activities
        (contact_id, activity_type, source, source_record_id, metadata, occurred_at)

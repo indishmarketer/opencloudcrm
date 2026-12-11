@@ -325,7 +325,7 @@ export function ContactSourceTags({ sources }: { sources: ContactSourceTag[] }) 
     ? <a key={source.label} href={source.path} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title={`Opens ${source.path}`} className={`${tagClass} hover:border-ink hover:text-ink`}>{source.label}</a>
     : <span key={source.label} className={tagClass}>{source.label}</span>)}</>;
 }
-export type ContactSourceTag = { label: string; path: string | null };
+export type ContactSourceTag = { label: string; path: string | null; created_at?: string };
 
 /** Same name ignoring case, dashes and a trailing "form", so "Contact" and
  * "Contact form" count once. */
@@ -339,14 +339,19 @@ function SourceTags({ row }: { row: ContactRow }) {
   // multi-source noise like "Free guide · Account · Newsletter" on a contact
   // that simply downloaded a guide, then later created an account.
   //
-  // Priority: owner-written contact_sources row > derived from contacts.source
-  // > first attribution_event landing page. Only the FIRST source is shown.
-  const candidates = [...(row.sources || []), ...(row.derived_sources || [])]
+  // First-touch attribution: a contact's source is fixed at the FIRST touch
+  // and never changes when they later do something else — subscribing to the
+  // newsletter and then, days later, creating an account for a course must
+  // keep "Newsletter", not flip to "Account"/"Course". Owner-written sources
+  // arrive oldest-first (contact_sources.created_at), so the source is the
+  // earliest-recorded touch, never the "best"-looking later one. Only when a
+  // contact has no recorded source at all do we fall back to the derived
+  // guess (contacts.source, then the first attribution landing page).
+  const clean = (list: ContactSourceTag[]) => list
     // Legacy imports can contain a null label. Never let one malformed
     // attribution row crash the whole contacts page.
     .filter((source): source is ContactSourceTag => Boolean(source && typeof source.label === "string" && source.label.trim()))
-    .filter((source, index, all) => !sameSource(source.label, "Email engagement")
-      && all.findIndex((item) => sameSource(item.label, source.label) && item.path === source.path) === index);
+    .filter((source) => !sameSource(source.label, "Email engagement"));
   const genericCanonicalPath = (source: ContactSourceTag) =>
     (sameSource(source.label, "Free guide") && source.path === "/guide")
     || (sameSource(source.label, "Contact form") && source.path === "/contact")
@@ -357,13 +362,24 @@ function SourceTags({ row }: { row: ContactRow }) {
     if (genericCanonicalPath(source)) return 2;
     return 3;
   };
-  const initialSource = candidates.length
-    ? [candidates.reduce((best, source) => score(source) > score(best) ? source : best)]
-    : [];
+
+  const owned = clean(row.sources || []);
+  let initial: ContactSourceTag | null = null;
+  if (owned.length) {
+    // The earliest timestamp is the first touch. A single touch can record
+    // several labels at the very same instant (e.g. "Account signup" plus the
+    // exact page they signed up on); among just those, prefer the most
+    // specific. A later touch has a strictly later timestamp and is ignored.
+    const firstTs = owned.reduce((min, s) => (s.created_at && s.created_at < min ? s.created_at : min), owned[0].created_at ?? "");
+    const firstTouch = firstTs ? owned.filter((s) => s.created_at === firstTs) : owned;
+    initial = firstTouch.reduce((best, s) => (score(s) > score(best) ? s : best));
+  } else {
+    initial = clean(row.derived_sources || [])[0] ?? null;
+  }
 
   return (
     <div className="flex flex-wrap gap-1">
-      <ContactSourceTags sources={initialSource} />
+      <ContactSourceTags sources={initial ? [initial] : []} />
     </div>
   );
 }
