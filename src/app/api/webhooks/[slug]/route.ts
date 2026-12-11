@@ -61,6 +61,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       sourceRecordId: eventResult.rows[0].id,
       phone,
       metadata: { name, email, phone },
+      // A lead that arrives through the inbound webhook is a real first-touch
+      // source. Tag it as such so the console shows "Webhook" instead of
+      // "Unknown"; ensureContact keeps any earlier real source if one exists.
+      contactSource: "webhook",
+      contactSourceDetail: { label: "Webhook" },
     }).catch((err) => console.error(`inbound webhook (${safeSlug}) contact sync failed (non-fatal):`, err));
 
     // Hitting this endpoint means someone filled out an external lead form

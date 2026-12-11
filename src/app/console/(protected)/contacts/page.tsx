@@ -36,6 +36,7 @@ export default async function ConsoleContactsPage() {
                 WHEN 'review' THEN 'Review'
                 WHEN 'community' THEN 'Community'
                 WHEN 'event' THEN 'Site event'
+                WHEN 'webhook' THEN 'Webhook'
                 WHEN 'import' THEN 'Imported'
                 WHEN 'manual' THEN 'Added directly'
                 WHEN 'open_source' THEN 'Open-source waitlist'

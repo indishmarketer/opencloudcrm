@@ -43,7 +43,7 @@ export const CONTACT_SOURCE_LABELS = {
   // contact's origin is history, not a live feature. Dropping the labels
   // would show the raw enum on old records instead of a readable name.
   meeting: "Meeting booking", webinar: "Webinar", course: "Course", tool_submission: "Tool submission", author: "Author application",
-  payment: "Payment", review: "Review", community: "Community", event: "Site event",
+  payment: "Payment", review: "Review", community: "Community", event: "Site event", webhook: "Webhook",
 } as const;
 export type ContactSource = keyof typeof CONTACT_SOURCE_LABELS;
 
@@ -228,6 +228,14 @@ export async function recordContactActivity(
     name?: string | null;
     phone?: string | null;
     userId?: number | null;
+    /** How this person first arrived, for features that are themselves the
+     * capture point (e.g. an inbound webhook lead). Passed straight to
+     * ensureContact, so it only ever fills a weak "synced"/"email" source and
+     * never overrides a real earlier one. */
+    contactSource?: ContactSource;
+    /** The owner-visible source label to record alongside (shown in Contacts
+     * and on the contact's detail), e.g. { label: "Webhook" }. */
+    contactSourceDetail?: ContactSourceEntry;
   },
   db: Queryable = pool,
 ): Promise<void> {
@@ -238,6 +246,8 @@ export async function recordContactActivity(
     seenAt: input.occurredAt,
     phone: input.phone,
     phoneSource: input.phone ? "form" : undefined,
+    source: input.contactSource,
+    sourceDetail: input.contactSourceDetail,
   }, db);
   // 0 means the address was skipped (the console owner): there is no contact
   // row to hang an activity off, and a 0 contact_id would violate the FK.
