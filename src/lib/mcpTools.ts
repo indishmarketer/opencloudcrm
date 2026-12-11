@@ -3,6 +3,14 @@ import { NextRequest } from "next/server";
 import { GET as blogListGET, POST as blogCreatePOST } from "@/app/api/v1/blog/route";
 import { GET as blogGetGET, PATCH as blogUpdatePATCH } from "@/app/api/v1/blog/[slug]/route";
 import { GET as directoryListGET, POST as directorySubmitPOST } from "@/app/api/v1/directory/tools/route";
+import { PATCH as directorySubmissionPATCH } from "@/app/api/v1/directory/tools/[slug]/route";
+import { GET as directoryCategoriesGET } from "@/app/api/directory/categories/route";
+import { GET as directoryAdminListGET, POST as directoryAdminCreatePOST } from "@/app/api/v1/directory/manage/tools/route";
+import { PATCH as directoryAdminUpdatePATCH, DELETE as directoryAdminDELETE } from "@/app/api/v1/directory/manage/tools/[id]/route";
+import { POST as directoryReviewPOST } from "@/app/api/v1/directory/manage/tools/[id]/review/route";
+import { GET as directoryEditsGET } from "@/app/api/v1/directory/manage/edits/route";
+import { POST as directoryEditReviewPOST } from "@/app/api/v1/directory/manage/edits/[id]/route";
+import { createDirectoryMcpTools } from "../../scripts/mcp/directory.mjs";
 import { GET as pagesListGET, POST as pageCreatePOST } from "@/app/api/v1/pages/route";
 import { GET as pageGetGET, PATCH as pageUpdatePATCH, DELETE as pageDELETE } from "@/app/api/v1/pages/[id]/route";
 import { POST as pagePublishPOST } from "@/app/api/v1/pages/[id]/publish/route";
@@ -242,6 +250,19 @@ const idParams = (id: unknown) => ({ params: Promise.resolve({ id: String(id) })
 
 export function createMcpTools(authHeader: string): ToolDef[] {
   return [
+    ...createDirectoryMcpTools((operation, { id, ...args }) => {
+      const ctx = { params: Promise.resolve({ id: String(id) }) };
+      switch (operation) {
+        case "categories": return unwrap(directoryCategoriesGET());
+        case "list": return unwrap(directoryAdminListGET(fakeRequest(authHeader, undefined, { status: args.status as string | undefined })));
+        case "create": return unwrap(directoryAdminCreatePOST(fakeRequest(authHeader, args)));
+        case "update": return unwrap(directoryAdminUpdatePATCH(fakeRequest(authHeader, args), ctx));
+        case "review": return unwrap(directoryReviewPOST(fakeRequest(authHeader, args), ctx));
+        case "edits": return unwrap(directoryEditsGET(fakeRequest(authHeader)));
+        case "review_edit": return unwrap(directoryEditReviewPOST(fakeRequest(authHeader, args), ctx));
+        case "delete": return unwrap(directoryAdminDELETE(fakeRequest(authHeader, undefined, { confirm: String(args.confirm) }), ctx));
+      }
+    }),
     {
       name: "list_workflows",
       description: "List visual automation workflows, their triggers, status and available event triggers.",
@@ -744,6 +765,20 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         description: z.string().optional(),
       },
       handler: async (args) => unwrap(directorySubmitPOST(fakeRequest(authHeader, args))),
+    },
+    {
+      name: "update_own_directory_submission",
+      description: "Update a pending listing submitted by this same token. Use update_directory_tool for admin edits to a listing made by someone else.",
+      inputSchema: {
+        slug: z.string(),
+        tagline: z.string().optional(),
+        description: z.string().optional(),
+        logo_url: z.url().optional(),
+        auto_logo: z.boolean().optional(),
+        screenshots: z.array(z.url()).max(6).optional(),
+        pricing_type: z.enum(["free", "freemium", "paid", "free_api", "paid_api"]).optional(),
+      },
+      handler: async ({ slug, ...args }) => unwrap(directorySubmissionPATCH(fakeRequest(authHeader, args), { params: Promise.resolve({ slug: String(slug) }) })),
     },
     {
       name: "list_form_element_types",

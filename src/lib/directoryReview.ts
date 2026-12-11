@@ -202,22 +202,27 @@ export async function reviewTool(
   const emitReviewed = (status: string) => emitToolReviewEvent(toolId, status, cleanNote).catch(() => {});
 
   if (action === "approve") {
+    if (tool.status === "published" || (tool.status === "approved_unpaid" && !tool.paid_at)) {
+      return { ok: true, email: "already" };
+    }
     // A paid listing that already paid during the submit flow publishes
     // straight away. Only one that has not paid goes to 'approved_unpaid'
     // and gets the payment email.
     if (tool.listing_tier === "paid" && !tool.paid_at) {
-      await pool.query(
-        "UPDATE directory_tools SET status = 'approved_unpaid', review_note = NULL, reviewed_at = now(), updated_at = now() WHERE id = $1",
-        [toolId],
+      const updated = await pool.query(
+        "UPDATE directory_tools SET status = 'approved_unpaid', review_note = NULL, reviewed_at = now(), updated_at = now() WHERE id = $1 AND status = $2 AND paid_at IS NULL",
+        [toolId, tool.status],
       );
+      if (!updated.rowCount) return { ok: false, error: "Tool changed during review. Reload and try again." };
       await emitReviewed("approved_unpaid");
       const sent = await emailSubmitter(toolId, "tool-submission-approved-payment", { tool_name: tool.name, payment_url: toolUrls(tool).manage_url });
       return { ok: true, email: sent ? "sent" : "skipped" };
     }
-    await pool.query(
-      "UPDATE directory_tools SET status = 'published', review_note = NULL, reviewed_at = now(), updated_at = now() WHERE id = $1",
-      [toolId]
+    const updated = await pool.query(
+      "UPDATE directory_tools SET status = 'published', review_note = NULL, reviewed_at = now(), updated_at = now() WHERE id = $1 AND status = $2",
+      [toolId, tool.status]
     );
+    if (!updated.rowCount) return { ok: false, error: "Tool changed during review. Reload and try again." };
     await emitReviewed("published");
     return { ok: true, email: await sendApprovedEmail(toolId) };
   }

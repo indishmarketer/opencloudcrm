@@ -8,6 +8,8 @@
 export const API_SCOPES = [
   "directory:read",
   "directory:write",
+  "directory_admin:read",
+  "directory_admin:write",
   "blog:read",
   "blog:write",
   "pages:read",
@@ -37,6 +39,7 @@ export type GrantedScope = ApiScope | "*";
  * label here when a new resource's scopes are added above. */
 export const SCOPE_RESOURCE_LABELS: Record<string, string> = {
   directory: "Directory",
+  directory_admin: "Directory management and review",
   blog: "Blog",
   pages: "Pages",
   forms: "Forms",

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { authorizeRequest } from "@/lib/apiTokens";
 import { pool, withTransaction } from "@/lib/db";
 import { deleteFromR2 } from "@/lib/r2Upload";
 import { emailSubmitter, toolUrls } from "@/lib/directoryReview";
@@ -9,14 +9,14 @@ const FIELDS = ["name", "tagline", "description", "category_id", "pricing_type",
 /** Approve (apply the changes to the live tool) or decline an edit request,
  * then email the submitter. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getAdminSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await authorizeRequest(req, "directory_admin:write")).ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
   const editId = Number(id);
   if (!Number.isInteger(editId)) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
   const body = await req.json().catch(() => ({}));
-  const action = body.action;
+  const action = body?.action;
   if (action !== "approve" && action !== "reject") return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 3000) || null : null;
 

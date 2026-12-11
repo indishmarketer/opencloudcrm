@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { createDirectoryMcpTools } from "./directory.mjs";
 
 const MIME_BY_EXTENSION = {
   ".png": "image/png",
@@ -167,6 +168,21 @@ export function createTools(apiBase, token) {
     if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);
     return body;
   }
+
+  const directoryTools = createDirectoryMcpTools((operation, { id, ...args }) => {
+    const base = "/api/v1/directory/manage";
+    const body = JSON.stringify(args);
+    switch (operation) {
+      case "categories": return call("/api/directory/categories");
+      case "list": return call(`${base}/tools${args.status ? `?status=${encodeURIComponent(args.status)}` : ""}`);
+      case "create": return call(`${base}/tools`, { method: "POST", body });
+      case "update": return call(`${base}/tools/${id}`, { method: "PATCH", body });
+      case "review": return call(`${base}/tools/${id}/review`, { method: "POST", body });
+      case "edits": return call(`${base}/edits`);
+      case "review_edit": return call(`${base}/edits/${id}`, { method: "POST", body });
+      case "delete": return call(`${base}/tools/${id}?confirm=${args.confirm}`, { method: "DELETE" });
+    }
+  });
 
   const pageFields = {
     title: z.string().optional(),
@@ -743,6 +759,21 @@ export function createTools(apiBase, token) {
       },
       handler: async (args) => call("/api/v1/directory/tools", { method: "POST", body: JSON.stringify(args) }),
     },
+    {
+      name: "update_own_directory_submission",
+      description: "Update a pending listing submitted by this same token. Use update_directory_tool for admin edits to a listing made by someone else.",
+      inputSchema: {
+        slug: z.string(),
+        tagline: z.string().optional(),
+        description: z.string().optional(),
+        logo_url: z.url().optional(),
+        auto_logo: z.boolean().optional(),
+        screenshots: z.array(z.url()).max(6).optional(),
+        pricing_type: z.enum(["free", "freemium", "paid", "free_api", "paid_api"]).optional(),
+      },
+      handler: async ({ slug, ...args }) => call(`/api/v1/directory/tools/${encodeURIComponent(slug)}`, { method: "PATCH", body: JSON.stringify(args) }),
+    },
+    ...directoryTools,
     {
       name: "list_form_element_types",
       description: "The complete form-authoring vocabulary: every element type that renders, every property each one takes, every per-element style key (width, height, padding, spacing, typography, border, colours -- available on ALL element types, not just buttons), and the contact-mapping options that decide which answers become data on the contact record. Read this before building or restyling a form with create_form / update_form; anything outside this vocabulary is dropped on save.",

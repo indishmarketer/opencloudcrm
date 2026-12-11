@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { authorizeRequest } from "@/lib/apiTokens";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { slugify } from "@/lib/directory";
-import { TOOL_STATUSES } from "@/lib/directoryFields";
+import { PRICING_TYPES, TOOL_STATUSES } from "@/lib/directoryFields";
 import { cleanToolUrl } from "@/lib/directoryReview";
+import { prepareDirectoryAssets, releaseDirectoryAssets } from "@/lib/directoryAdminAssets";
 
-export async function GET() {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function GET(req: NextRequest) {
+  if (!(await authorizeRequest(req, "directory_admin:read")).ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const status = req.nextUrl.searchParams.get("status");
+  if (status && !(TOOL_STATUSES as readonly string[]).includes(status)) {
+    return NextResponse.json({ error: "Invalid status." }, { status: 400 });
+  }
 
   const result = await pool.query(
-    `SELECT t.id, t.slug, t.name, t.tagline, t.description, t.category_id, c.name AS category_name,
+    `SELECT t.id, t.slug, t.name, t.tagline, t.description, t.category_id, c.name AS category_name, c.slug AS category,
             t.subcategory, t.pricing_type, t.website_url, t.logo_url, t.screenshots, t.screenshot_alts, t.featured,
             t.status, t.source, t.created_at, t.review_note, t.approved_email_sent_at, u.email AS submitted_by_email,
             t.listing_tier, t.paid_at, t.backlink_verified_at, t.backlink_checked_at, t.backlink_error,
@@ -18,22 +22,25 @@ export async function GET() {
      FROM directory_tools t
      JOIN directory_categories c ON c.id = t.category_id
      LEFT JOIN users u ON u.id = t.submitted_by_user_id
+     WHERE ($1::text IS NULL OR t.status = $1)
      ORDER BY CASE WHEN t.status = 'pending' AND t.listing_tier = 'paid' THEN 0
                    WHEN t.status = 'pending' THEN 1 ELSE 2 END,
               CASE WHEN t.status = 'pending' THEN t.created_at END ASC,
-              t.created_at DESC`
+              t.created_at DESC`,
+    [status],
   );
   return NextResponse.json({ tools: result.rows });
 }
 
 export async function POST(req: NextRequest) {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authorizeRequest(req, "directory_admin:write");
+  if (!auth.ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const { name, tagline, description, category_id, subcategory, pricing_type, website_url, logo_url, screenshots, featured, status } = body;
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid tool." }, { status: 400 });
+  const { name, tagline, description, category_id, subcategory, pricing_type, website_url, featured, status } = body;
 
-  if (!name || typeof name !== "string") {
+  if (typeof name !== "string" || !name.trim() || name.length > 200) {
     return NextResponse.json({ error: "Name is required." }, { status: 400 });
   }
   if (!Number.isInteger(category_id)) {
@@ -43,35 +50,52 @@ export async function POST(req: NextRequest) {
   if (!cleanUrl) {
     return NextResponse.json({ error: "Enter a valid website or GitHub link starting with https://" }, { status: 400 });
   }
-  const allowedPricing = ["free", "freemium", "paid", "free_api", "paid_api"];
-  if (!allowedPricing.includes(pricing_type)) {
+  if (!(PRICING_TYPES as readonly string[]).includes(pricing_type)) {
     return NextResponse.json({ error: "Invalid pricing type." }, { status: 400 });
   }
+  if (!(await pool.query("SELECT 1 FROM directory_categories WHERE id = $1", [category_id])).rowCount) {
+    return NextResponse.json({ error: "That category no longer exists." }, { status: 400 });
+  }
 
-  const slug = slugify(name);
+  let assets;
+  try {
+    assets = auth.via === "token" ? await prepareDirectoryAssets(body) : {
+      logoUrl: body.logo_url, screenshots: body.screenshots, screenshotAlts: body.screenshot_alts, uploaded: [],
+    };
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid images." }, { status: 400 });
+  }
+  const screenshots: string[] = Array.isArray(assets.screenshots) ? assets.screenshots : [];
+  const alts = Object.fromEntries(screenshots.flatMap((url) => {
+    const alt = assets.screenshotAlts?.[url];
+    return typeof alt === "string" && alt.trim() ? [[url, alt.trim().slice(0, 200)]] : [];
+  }));
+  const slug = slugify(name.trim());
   try {
     const result = await pool.query(
       `INSERT INTO directory_tools
-        (slug, name, tagline, description, category_id, subcategory, pricing_type, website_url, logo_url, screenshots, featured, status, source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'manual')
-       RETURNING id, slug`,
+        (slug, name, tagline, description, category_id, subcategory, pricing_type, website_url, logo_url, screenshots, featured, status, screenshot_alts, source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'manual')
+       RETURNING id, slug, status`,
       [
         slug,
-        name,
+        name.trim(),
         tagline || null,
         description || null,
         category_id,
         subcategory || null,
         pricing_type,
         cleanUrl,
-        logo_url || null,
-        Array.isArray(screenshots) ? screenshots : [],
+        assets.logoUrl || null,
+        screenshots,
         !!featured,
         (TOOL_STATUSES as readonly string[]).includes(status) ? status : "draft",
+        JSON.stringify(alts),
       ]
     );
     return NextResponse.json({ tool: result.rows[0] });
   } catch (err) {
+    await releaseDirectoryAssets(assets.uploaded);
     if (isUniqueViolation(err)) {
       return NextResponse.json({ error: "A tool with that name already exists." }, { status: 400 });
     }

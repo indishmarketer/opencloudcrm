@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { authorizeRequest } from "@/lib/apiTokens";
 import { pool } from "@/lib/db";
 import { deleteFromR2 } from "@/lib/r2Upload";
-import { TOOL_STATUSES } from "@/lib/directoryFields";
+import { PRICING_TYPES, TOOL_STATUSES } from "@/lib/directoryFields";
 import { cleanToolUrl, emitToolReviewEvent } from "@/lib/directoryReview";
+import { prepareDirectoryAssets, releaseDirectoryAssets } from "@/lib/directoryAdminAssets";
 
 /** Keeps alt text only for screenshots the tool actually has. */
 function cleanAlts(input: unknown, screenshots: string[]): string | null {
@@ -16,22 +17,22 @@ function cleanAlts(input: unknown, screenshots: string[]): string | null {
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authorizeRequest(req, "directory_admin:write");
+  if (!auth.ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
   const toolId = Number(id);
   if (!Number.isInteger(toolId)) return NextResponse.json({ error: "Invalid tool." }, { status: 400 });
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid tool." }, { status: 400 });
   const {
     name, tagline, description, category_id, subcategory, pricing_type,
-    website_url, logo_url, screenshots, featured, status, screenshot_alts,
+    website_url, featured, status,
   } = body;
 
   if (pricing_type !== undefined) {
-    const allowedPricing = ["free", "freemium", "paid", "free_api", "paid_api"];
-    if (!allowedPricing.includes(pricing_type)) {
+    if (!(PRICING_TYPES as readonly string[]).includes(pricing_type)) {
       return NextResponse.json({ error: "Invalid pricing type." }, { status: 400 });
     }
   }
@@ -43,10 +44,40 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Enter a valid website or GitHub link starting with https://" }, { status: 400 });
   }
 
-  const before = await pool.query("SELECT logo_url, screenshots, status FROM directory_tools WHERE id = $1", [toolId]);
-  const previous = before.rows[0];
+  if (name !== undefined && (typeof name !== "string" || !name.trim() || name.length > 200)) {
+    return NextResponse.json({ error: "Enter a tool name of up to 200 characters." }, { status: 400 });
+  }
+  for (const [value, max] of [[tagline, 300], [description, 10_000], [subcategory, 100]] as const) {
+    if (value != null && (typeof value !== "string" || value.length > max)) {
+      return NextResponse.json({ error: "A listing field is invalid or too long." }, { status: 400 });
+    }
+  }
+  if (category_id !== undefined && (!Number.isInteger(category_id)
+    || !(await pool.query("SELECT 1 FROM directory_categories WHERE id = $1", [category_id])).rowCount)) {
+    return NextResponse.json({ error: "That category no longer exists." }, { status: 400 });
+  }
 
-  await pool.query(
+  const before = await pool.query("SELECT logo_url, screenshots, screenshot_alts, status, source, updated_at::text AS version FROM directory_tools WHERE id = $1", [toolId]);
+  const previous = before.rows[0];
+  if (!previous) return NextResponse.json({ error: "Tool not found." }, { status: 404 });
+  if (auth.via === "token" && previous.source !== "manual" && previous.status !== "published" && status === "published") {
+    return NextResponse.json({ error: "Use the directory review action to approve and publish a submission." }, { status: 400 });
+  }
+
+  let assets;
+  try {
+    assets = auth.via === "token" ? await prepareDirectoryAssets(body) : {
+      logoUrl: body.logo_url, screenshots: body.screenshots, screenshotAlts: body.screenshot_alts, uploaded: [],
+    };
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid images." }, { status: 400 });
+  }
+  const { logoUrl, screenshots, screenshotAlts, uploaded } = assets;
+  const nextAlts = cleanAlts(
+    screenshotAlts ?? (Array.isArray(screenshots) ? previous.screenshot_alts : undefined),
+    Array.isArray(screenshots) ? screenshots : previous.screenshots || [],
+  );
+  const result = await pool.query(
     `UPDATE directory_tools SET
       name = COALESCE($1, name),
       tagline = COALESCE($2, tagline),
@@ -61,30 +92,39 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       status = COALESCE($11, status),
       screenshot_alts = COALESCE($13, screenshot_alts),
       updated_at = now()
-     WHERE id = $12`,
+     WHERE id = $12 AND updated_at = $14::timestamptz
+     RETURNING id, slug, status, logo_url, screenshots, screenshot_alts`,
     [
-      name ?? null,
+      typeof name === "string" ? name.trim() : null,
       tagline ?? null,
       description ?? null,
       Number.isInteger(category_id) ? category_id : null,
       subcategory ?? null,
       pricing_type ?? null,
       website_url !== undefined ? cleanToolUrl(website_url) : null,
-      logo_url ?? null,
+      logoUrl ?? null,
       Array.isArray(screenshots) ? screenshots : null,
       typeof featured === "boolean" ? featured : null,
       status ?? null,
       toolId,
-      cleanAlts(screenshot_alts, Array.isArray(screenshots) ? screenshots : previous?.screenshots || []),
+      nextAlts,
+      previous.version,
     ]
-  );
+  ).catch(async (error) => {
+    await releaseDirectoryAssets(uploaded);
+    throw error;
+  });
+  if (!result.rowCount) {
+    await releaseDirectoryAssets(uploaded);
+    return NextResponse.json({ error: "Tool changed during the edit. Reload and try again." }, { status: 409 });
+  }
 
   // Clean up whatever R2 assets this edit just dropped -- an old logo
   // that got replaced, or screenshots removed from the array -- so
   // nothing orphans in storage once the DB no longer references it.
   if (previous) {
     const droppedAssets: string[] = [];
-    if (logo_url && previous.logo_url && previous.logo_url !== logo_url) {
+    if (logoUrl !== undefined && previous.logo_url && previous.logo_url !== logoUrl) {
       droppedAssets.push(previous.logo_url);
     }
     if (Array.isArray(screenshots)) {
@@ -92,7 +132,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         if (!screenshots.includes(s)) droppedAssets.push(s);
       }
     }
-    await Promise.all(droppedAssets.map((url) => deleteFromR2(url)));
+    await releaseDirectoryAssets(droppedAssets);
   }
 
   // Publishing from the edit form starts the same review workflow as Approve.
@@ -100,12 +140,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     await emitToolReviewEvent(toolId, "published").catch(() => {});
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, tool: result.rows[0] });
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await authorizeRequest(req, "directory_admin:write");
+  if (!auth.ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (auth.via === "token" && req.nextUrl.searchParams.get("confirm") !== "true") {
+    return NextResponse.json({ error: "Explicitly confirm deletion." }, { status: 400 });
+  }
 
   const { id } = await params;
   const toolId = Number(id);
