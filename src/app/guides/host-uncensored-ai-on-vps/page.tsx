@@ -24,6 +24,13 @@ function Reference({ href, children }: { href: string; children: React.ReactNode
   return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 }
 
+function HostingActions() {
+  return <div className={styles.hostingActions} aria-label="VPS hosting options">
+    <a className={styles.referral} href={hosting.hostinger} target="_blank" rel="sponsored nofollow noopener noreferrer">Get a Hostinger VPS</a>
+    <a className={styles.referral} href={hosting.vultr} target="_blank" rel="sponsored nofollow noopener noreferrer">Get a Vultr VPS</a>
+  </div>;
+}
+
 function Screenshot({ file, alt, children, width = 1521, height = 667, priority = false }: {
   file: string; alt: string; children: React.ReactNode; width?: number; height?: number; priority?: boolean;
 }) {
@@ -58,7 +65,22 @@ export default function UncensoredAiVpsGuide() {
     </Screenshot>
     <p>I deployed an uncensored AI model on a VPS for personal use. I use it to draft content for my website and help me write code. I wanted to choose the model and manage the setup myself.</p>
     <p>In this tutorial, I’ll walk you through that setup. You can use Qwen, DeepSeek or one of the Gemma models below. Start with a model that fits your server, then follow the installation steps.</p>
-    <p>There are two parts to this: create a VPS, then install the model. Choose <a href="#hostinger">Hostinger</a> or <a href="#vultr">Vultr</a> below. After that, follow the <a href="#manual-setup">manual setup</a> or use the <a href="#ai-agent">AI-agent instructions</a>.</p>
+    <div className={styles.contents}>
+      <nav aria-labelledby="guide-contents-title">
+        <h2 id="guide-contents-title">In this guide</h2>
+        <ol>
+          <li><a href="#server-size">Choose a model and check the server requirements</a></li>
+          <li><a href="#hostinger">Set up your VPS on Hostinger</a></li>
+          <li><a href="#vultr">Set up your VPS on Vultr</a></li>
+          <li><a href="#manual-setup">Install and run the model yourself</a></li>
+          <li><a href="#ai-agent">Let an AI agent handle the setup</a></li>
+          <li><a href="#troubleshooting">Fix common setup problems</a></li>
+          <li><a href="#questions">Common questions</a></li>
+        </ol>
+      </nav>
+      <HostingActions />
+      <p className={styles.referralNote}>Referral links. I may earn a commission at no extra cost to you. The Hostinger link opens the 32 GB plan for the Gemma 12B example. Check the requirements below before buying.</p>
+    </div>
 
     <section id="server-size">
       <h2>Choose the model before buying the server</h2>
@@ -71,10 +93,11 @@ export default function UncensoredAiVpsGuide() {
       </ul>
       <p>These are planning budgets, not measured minimums. The model needs memory beyond its download size. Replies can be slow on a VPS, especially with long prompts. Start with one conversation and a short context.</p>
       <p>The Hostinger referral link below opens its 32 GB plan for the Gemma 12B example. Choose a different plan or provider for the larger setups. Always check the resources, billing period, total cost and renewal price.</p>
+      <HostingActions />
     </section>
 
     <section id="hostinger">
-      <h2>1. Set up a VPS on Hostinger</h2>
+      <h2>1. Set up a VPS on <a href={hosting.hostinger} target="_blank" rel="sponsored nofollow noopener noreferrer">Hostinger</a></h2>
       <p>Choose this section if you use Hostinger. Once your server is ready, skip the Vultr section and continue to the model installation.</p>
       <ol>
         <li>Choose a VPS with enough memory for your model. For the first Gemma 12B example, use the 32 GB plan.</li>
@@ -92,7 +115,7 @@ export default function UncensoredAiVpsGuide() {
     </section>
 
     <section id="vultr">
-      <h2>2. Set up a VPS on Vultr</h2>
+      <h2>2. Set up a VPS on <a href={hosting.vultr} target="_blank" rel="sponsored nofollow noopener noreferrer">Vultr</a></h2>
       <p>Use this section instead if you choose Vultr. You only need one provider.</p>
       <ol>
         <li>In the Vultr dashboard, choose <strong>Deploy</strong> to create a new server.</li>
@@ -163,6 +186,8 @@ export default function UncensoredAiVpsGuide() {
       <h3>Copy this prompt into your agent</h3>
       <p>Choose the model, then copy the prompt. It tells the agent to check the server, use the correct files, and report what actually worked. You still approve any server purchase or changes to an existing service.</p>
       <GuideModelSetup mode="agent" />
+      <p>Get a VPS with the resources your model needs, then use the prompt above to work through the installation.</p>
+      <HostingActions />
     </section>
 
     <section id="troubleshooting">
