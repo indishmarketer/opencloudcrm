@@ -38,7 +38,7 @@ export const RESERVED_PATH_PREFIXES = [
   // gone: both still answer 410 from retiredFeatures, so a page created at
   // either path would be unreachable and look broken to whoever made it.
   "/_next", "/.well-known", "/account", "/api", "/apply-to-write", "/author", "/blog", "/book", "/community",
-  "/console", "/contact", "/courses", "/f", "/forgot-password", "/guide", "/login", "/newsletter", "/new-newsletter", "/oauth", "/preview",
+  "/console", "/contact", "/courses", "/f", "/forgot-password", "/guide", "/guides", "/login", "/newsletter", "/new-newsletter", "/oauth", "/preview",
   "/privacy-policy", "/refund-policy", "/reset-password",
   "/reviews", "/signup", "/terms", "/tools", "/unsubscribe", "/verify", "/verify-email", "/webinars",
   "/sitemap.xml", "/robots.txt", "/llms.txt", "/favicon.ico", "/icon.png", "/apple-icon.png", "/icon.tsx", "/apple-icon.tsx", "/badges", "/images", "/console-assets",

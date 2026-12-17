@@ -24,6 +24,7 @@ export type PublicSitePage = SearchResult & {
  * listPublishedPageEntries() instead.
  */
 export const PUBLIC_SITE_PAGES: PublicSitePage[] = [
+  { type: "page", title: "How to host uncensored AI on a VPS", desc: "A step-by-step CPU setup with Ubuntu, Docker and a downloadable Gemma model, including private browser access and troubleshooting.", url: "/guides/host-uncensored-ai-on-vps", changeFrequency: "monthly", priority: 0.7 },
   { type: "page", title: "Courses", desc: "Practical courses for marketers and business owners.", url: "/courses", changeFrequency: "monthly", priority: 0.8 },
   { type: "page", title: "Reviews", desc: `Client stories and reviews of ${SITE_NAME}.`, url: "/reviews", changeFrequency: "monthly", priority: 0.7 },
   { type: "page", title: "Blog", desc: "Guides, reviews, and practical marketing insights.", url: "/blog", changeFrequency: "daily", priority: 0.9 },

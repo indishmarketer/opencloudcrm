@@ -36,7 +36,7 @@ export type ShortLinkWithStats = ShortLink & {
 const RESERVED_SLUGS = new Set<string>([
   // Real app routes (src/app/*)
   "account", "api", "apply-to-write", "author", "blog", "book", "console",
-  "contact", "courses", "f", "fonts", "forgot-password", "login",
+  "contact", "courses", "f", "fonts", "forgot-password", "guides", "login",
   "new-newsletter", "newsletter", "oauth", "preview", "privacy-policy",
   "refund-policy", "reset-password", "reviews", "signup", "terms", "tools",
   "unsubscribe", "verify-email", "verify",
