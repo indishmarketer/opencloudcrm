@@ -11,9 +11,15 @@ const SUBSCRIBED_KEY = "im_newsletter_subscribed";
 
 export default function BlogNewsletterPopup({
   postSlug,
+  delayMs = 6000,
+  timerOnly = false,
+  context = "blog",
 }: {
   postTitle?: string;
   postSlug?: string;
+  delayMs?: number;
+  timerOnly?: boolean;
+  context?: "blog" | "guide";
 }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"form" | "otp" | "done">("form");
@@ -45,10 +51,9 @@ export default function BlogNewsletterPopup({
       return;
     }
 
-    // 1. Time-based trigger: 6 seconds of reading
     timerRef.current = setTimeout(() => {
       triggerOpen();
-    }, 6000);
+    }, delayMs);
 
     // 2. Scroll-depth trigger: 30% scroll through the article
     function onScroll() {
@@ -66,15 +71,17 @@ export default function BlogNewsletterPopup({
       }
     }
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("mouseleave", onMouseLeave);
+    if (!timerOnly) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      document.addEventListener("mouseleave", onMouseLeave);
+    }
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("mouseleave", onMouseLeave);
     };
-  }, [triggerOpen]);
+  }, [triggerOpen, delayMs, timerOnly]);
 
   // Lock body scroll while open
   useEffect(() => {
@@ -134,7 +141,7 @@ export default function BlogNewsletterPopup({
         body: JSON.stringify({
           name: name.trim(),
           email: finalEmail,
-          source: postSlug ? `blog-popup:${postSlug}` : "blog-popup",
+          source: postSlug ? `${context}-popup:${postSlug}` : `${context}-popup`,
           turnstileToken,
         }),
       });
@@ -161,6 +168,7 @@ export default function BlogNewsletterPopup({
       className="fixed inset-0 z-[120] flex items-end justify-center bg-black/60 p-4 sm:items-center backdrop-blur-sm transition-all"
       role="dialog"
       aria-modal="true"
+      aria-label={context === "guide" ? "Get practical AI guides" : "Newsletter signup"}
       onClick={handleDismiss}
     >
       <div
@@ -184,10 +192,10 @@ export default function BlogNewsletterPopup({
         {step === "form" && (
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              Enjoying this read?
+              {context === "guide" ? "Get practical AI guides" : "Enjoying this read?"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
-              Get real marketing automations, open-source playbooks, and unfiltered case studies delivered straight to your inbox every week. Free, zero spam.
+              {context === "guide" ? "Get more guides on self-hosting, AI tools and useful automations. Subscribe for free." : "Get real marketing automations, open-source playbooks, and unfiltered case studies delivered straight to your inbox every week. Free, zero spam."}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -243,7 +251,7 @@ export default function BlogNewsletterPopup({
               </button>
 
               <p className="text-center text-[11px] text-ink-soft">
-                Join 5,000+ marketers. One-click unsubscribe anytime.
+                {context === "guide" ? "Unsubscribe anytime." : "Join 5,000+ marketers. One-click unsubscribe anytime."}
               </p>
             </form>
           </div>
