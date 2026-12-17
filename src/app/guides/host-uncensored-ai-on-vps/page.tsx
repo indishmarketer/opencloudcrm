@@ -56,8 +56,8 @@ export default function UncensoredAiVpsGuide() {
     <Screenshot file="gemma-gguf.jpg" alt="Gemma 4 12B Heretic GGUF files on Hugging Face, including the 8.54 GB Q4_K_M download" priority>
       The actual model files on <Reference href={sources.modelFiles}>Hugging Face</Reference>. The Q4_K_M file is the starting example in this guide.
     </Screenshot>
-    <p>I publish content about adult dating and cam sites. When I asked Claude for a video script on that topic, it refused. I tried Gemini too, and it did not produce the script either.</p>
-    <p>That led me to look at models I could run myself. An uncensored model usually refuses fewer requests, but it can still get things wrong. Hosting one gives you control over the setup. It does not make every answer reliable.</p>
+    <p>I deployed an uncensored AI model on a VPS for personal use. I use it to draft content for my website and help me write code. I wanted to choose the model and manage the setup myself.</p>
+    <p>In this tutorial, I’ll walk you through that setup. You can use Qwen, DeepSeek or one of the Gemma models below. Start with a model that fits your server, then follow the installation steps.</p>
     <p>There are two parts to this: create a VPS, then install the model. Choose <a href="#hostinger">Hostinger</a> or <a href="#vultr">Vultr</a> below. After that, follow the <a href="#manual-setup">manual setup</a> or use the <a href="#ai-agent">AI-agent instructions</a>.</p>
 
     <section id="server-size">
