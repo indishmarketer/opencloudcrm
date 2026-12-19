@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminSessionEmail } from "@/lib/auth";
 import { requestOrigin } from "@/lib/requestOrigin";
 import { getLinkById, updateLink, deleteLink, getLinkAnalytics, validateLinkInput } from "@/lib/shortLinks";
+import { setLinkCategories } from "@/lib/linkCategories";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -41,6 +42,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     label: typeof body.label === "string" ? body.label.trim() : existing.label,
     active: body.active === undefined ? existing.active : body.active !== false,
   });
+  if (Array.isArray(body.categoryIds)) {
+    await setLinkCategories(id, body.categoryIds.map(Number));
+  }
   return NextResponse.json({ link, short_url: `${requestOrigin(req)}/${link!.slug}` });
 }
 

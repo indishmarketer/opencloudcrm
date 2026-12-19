@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { getLinkById, updateLink, deleteLink, getLinkAnalytics, validateLinkInput, serializeLink } from "@/lib/shortLinks";
+import { getCategoriesForLink, setLinkCategories } from "@/lib/linkCategories";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -12,7 +13,8 @@ export async function GET(req: NextRequest, { params }: Params) {
   const id = Number((await params).id);
   const link = await getLinkById(id);
   if (!link) return NextResponse.json({ error: "Short link not found." }, { status: 404 });
-  return NextResponse.json({ link: serializeLink(link, SITE_URL), analytics: await getLinkAnalytics(id) });
+  const [analytics, categories] = await Promise.all([getLinkAnalytics(id), getCategoriesForLink(id)]);
+  return NextResponse.json({ link: serializeLink(link, SITE_URL), analytics, categories });
 }
 
 export async function PATCH(req: NextRequest, { params }: Params) {
@@ -36,6 +38,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     label: typeof body.label === "string" ? body.label.trim() : existing.label,
     active: body.active === undefined ? existing.active : body.active !== false,
   });
+  if (Array.isArray(body.categoryIds)) {
+    await setLinkCategories(id, body.categoryIds.map(Number));
+  }
   return NextResponse.json({ link: serializeLink(link!, SITE_URL) });
 }
 

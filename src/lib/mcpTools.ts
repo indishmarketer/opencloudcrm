@@ -49,6 +49,9 @@ import { GET as ctaBlocksListGET, POST as ctaBlockCreatePOST } from "@/app/api/v
 import { GET as ctaBlockGetGET, PATCH as ctaBlockUpdatePATCH, DELETE as ctaBlockDeleteDELETE } from "@/app/api/v1/cta-blocks/[id]/route";
 import { GET as linksListGET, POST as linkCreatePOST } from "@/app/api/v1/links/route";
 import { GET as linkGetGET, PATCH as linkUpdatePATCH, DELETE as linkDeleteDELETE } from "@/app/api/v1/links/[id]/route";
+import { GET as linkCategoriesListGET, POST as linkCategoryCreatePOST } from "@/app/api/v1/links/categories/route";
+import { GET as linkCategoryGetGET, PATCH as linkCategoryUpdatePATCH, DELETE as linkCategoryDeleteDELETE } from "@/app/api/v1/links/categories/[id]/route";
+import { POST as linkSetCategoriesPOST } from "@/app/api/v1/links/[id]/categories/route";
 
 /** Tool definitions for the REMOTE MCP transport (src/app/api/mcp/route.ts).
  * This runs inside the same Next.js server process as the /api/v1/* route
@@ -629,13 +632,13 @@ export function createMcpTools(authHeader: string): ToolDef[] {
     },
     {
       name: "list_links",
-      description: "List short links (the link shortener). Each is a slug at the site root (e.g. /higgsfield) that 302-redirects to an external destination -- affiliate links especially -- with click counts (total and last 28 days) and manual conversion counts. Use get_link for the per-link country/source breakdown.",
+      description: "List short links (the link shortener). Each is a slug at the site root (e.g. /higgsfield) that 302-redirects to an external destination -- affiliate links especially -- with click counts (total and last 28 days), manual conversion counts, and the categories (folders) it's filed under. Use get_link for the per-link country/source breakdown, or list_link_categories to browse by folder instead.",
       inputSchema: {},
       handler: async () => unwrap(linksListGET(fakeRequest(authHeader))),
     },
     {
       name: "get_link",
-      description: "Get one short link by id, with its full 28-day analytics: total and 28-day clicks, breakdown by country and by source/platform, clicks per day, and the manual conversion log.",
+      description: "Get one short link by id, with its full 28-day analytics (total and 28-day clicks, breakdown by country and by source/platform, clicks per day, the manual conversion log) and the categories it's filed under.",
       inputSchema: { id: z.union([z.string(), z.number()]) },
       handler: async ({ id }) => unwrap(linkGetGET(fakeRequest(authHeader), idParams(id))),
     },
@@ -647,18 +650,20 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         destination_url: z.string().describe("The full destination/affiliate URL to redirect to, including any ?ref=... query string."),
         label: z.string().optional().describe("Internal label/note, not shown to visitors."),
         active: z.boolean().optional().describe("Whether the link redirects. Defaults to true."),
+        categoryIds: z.array(z.number().int().positive()).optional().describe("Category (folder) ids to file this link under, from list_link_categories. A link can sit in any number of categories, including none."),
       },
       handler: async (args) => unwrap(linkCreatePOST(fakeRequest(authHeader, args))),
     },
     {
       name: "update_link",
-      description: "Update a short link by id (get_link first; omitted fields keep their current value). Set active:false to pause a link without deleting its click history.",
+      description: "Update a short link by id (get_link first; omitted fields keep their current value). Set active:false to pause a link without deleting its click history. Passing categoryIds replaces its whole category set -- pass every id it should keep, not just new ones.",
       inputSchema: {
         id: z.union([z.string(), z.number()]),
         slug: z.string().optional(),
         destination_url: z.string().optional(),
         label: z.string().optional(),
         active: z.boolean().optional(),
+        categoryIds: z.array(z.number().int().positive()).optional().describe("Full replacement list of category ids. Omit to leave categories unchanged; pass [] to clear them all."),
       },
       handler: async ({ id, ...updates }) => unwrap(linkUpdatePATCH(fakeRequest(authHeader, updates), idParams(id))),
     },
@@ -667,6 +672,46 @@ export function createMcpTools(authHeader: string): ToolDef[] {
       description: "Permanently delete a short link by id, along with its click and conversion history. The slug stops redirecting and becomes available again.",
       inputSchema: { id: z.union([z.string(), z.number()]) },
       handler: async ({ id }) => unwrap(linkDeleteDELETE(fakeRequest(authHeader), idParams(id))),
+    },
+    {
+      name: "list_link_categories",
+      description: "List the link shortener's categories (folders): a name plus how many links sit in it and their combined click counts. A link can sit in any number of categories.",
+      inputSchema: {},
+      handler: async () => unwrap(linkCategoriesListGET(fakeRequest(authHeader))),
+    },
+    {
+      name: "create_link_category",
+      description: "Create a new link category (folder), e.g. \"VPS affiliate links\" or \"YouTube videos\". Names must be unique (case-insensitive).",
+      inputSchema: { name: z.string().describe("The category name.") },
+      handler: async (args) => unwrap(linkCategoryCreatePOST(fakeRequest(authHeader, args))),
+    },
+    {
+      name: "get_link_category",
+      description: "Get one link category by id: every link filed under it (with its own click/conversion counts) plus the category's combined 28-day analytics (clicks by country, by source, per day, and the combined conversion log across every link in it).",
+      inputSchema: { id: z.union([z.string(), z.number()]) },
+      handler: async ({ id }) => unwrap(linkCategoryGetGET(fakeRequest(authHeader), idParams(id))),
+    },
+    {
+      name: "update_link_category",
+      description: "Rename a link category by id.",
+      inputSchema: { id: z.union([z.string(), z.number()]), name: z.string() },
+      handler: async ({ id, ...updates }) => unwrap(linkCategoryUpdatePATCH(fakeRequest(authHeader, updates), idParams(id))),
+    },
+    {
+      name: "delete_link_category",
+      description: "Delete a link category by id. The links filed under it are not deleted, only the folder itself.",
+      inputSchema: { id: z.union([z.string(), z.number()]) },
+      handler: async ({ id }) => unwrap(linkCategoryDeleteDELETE(fakeRequest(authHeader), idParams(id))),
+    },
+    {
+      name: "set_link_categories",
+      description: "Move/file a short link into one or more categories, replacing its whole current category set in one call (get_link first to see its current categories if you want to add to them rather than replace). Pass an empty array to remove it from every category.",
+      inputSchema: {
+        id: z.union([z.string(), z.number()]).describe("The short link's id, from list_links or create_link."),
+        categoryIds: z.array(z.number().int().positive()).describe("Full replacement list of category ids, from list_link_categories."),
+      },
+      handler: async ({ id, ...body }) =>
+        unwrap(linkSetCategoriesPOST(fakeRequest(authHeader, body), { params: Promise.resolve({ id: String(id) }) })),
     },
     {
       name: "list_email_templates",

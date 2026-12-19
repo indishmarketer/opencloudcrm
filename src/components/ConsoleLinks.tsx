@@ -7,6 +7,8 @@ import ConsoleModal from "@/components/ConsoleModal";
 import BrandSelect from "@/components/BrandSelect";
 import { formatDay } from "@/lib/formatDate";
 
+type CategoryRef = { id: number; name: string };
+
 type LinkRow = {
   id: number;
   slug: string;
@@ -19,6 +21,15 @@ type LinkRow = {
   clicks_28d: number;
   conversions: number;
   last_clicked_at: string | null;
+  categories: CategoryRef[];
+};
+
+type CategoryRow = {
+  id: number;
+  name: string;
+  link_count: number;
+  total_clicks: number;
+  clicks_28d: number;
 };
 
 type LinkAnalytics = {
@@ -81,6 +92,12 @@ function IconTrash() {
 function IconCopy() {
   return <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M9 9h10v10H9zM5 15V5h10" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
+function IconFolderMove() {
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M3 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8.5A1.5 1.5 0 0 1 20.5 10v8a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 18V7.5Z" strokeLinecap="round" strokeLinejoin="round" /><path d="M12 12.5v4M10 14.5h4" strokeLinecap="round" /></svg>;
+}
+function IconFolder() {
+  return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M3 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8.5A1.5 1.5 0 0 1 20.5 10v8a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 18V7.5Z" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
 
 function iconBtn(extra = "") {
   return `grid h-8 w-8 place-items-center rounded-full border border-line text-ink-soft transition-colors hover:border-ink hover:text-ink ${extra}`;
@@ -91,23 +108,37 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
   const router = useRouter();
   const sp = useSearchParams();
   const [links, setLinks] = useState<LinkRow[] | null>(null);
+  const [categories, setCategories] = useState<CategoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [base, setBase] = useState(siteUrl.replace(/\/$/, ""));
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<LinkRow | null>(null);
+  const [movingLink, setMovingLink] = useState<LinkRow | null>(null);
+  // Bumped on every mutation so a category's own detail view (which fetches
+  // its links independently) remounts and refetches -- otherwise moving a
+  // link into/out of the open category from elsewhere (the list's quick
+  // action, the edit modal) would leave the detail view showing stale data.
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Tab and the analytics link filter live in the URL, so the browser Back
-  // button steps back through them (open a link's analytics -> Back returns
-  // to the Links list) instead of leaving the page entirely.
-  const tab: "links" | "analytics" = sp.get("tab") === "analytics" ? "analytics" : "links";
+  // Tab, the analytics link filter, and the open category all live in the
+  // URL, so the browser Back button steps back through them (open a link's
+  // analytics -> Back returns to the Links list) instead of leaving the
+  // page entirely.
+  const tab: "links" | "categories" | "analytics" =
+    sp.get("tab") === "analytics" ? "analytics" : sp.get("tab") === "categories" ? "categories" : "links";
   const focusLink = sp.get("link") || "all";
+  const openCategory = sp.get("category") || null;
 
-  const go = useCallback((next: { tab?: "links" | "analytics"; link?: string }, push = true) => {
+  const go = useCallback((next: { tab?: "links" | "categories" | "analytics"; link?: string; category?: string | null }, push = true) => {
     const params = new URLSearchParams(sp.toString());
     if (next.tab !== undefined) params.set("tab", next.tab);
     if (next.link !== undefined) {
       if (next.link === "all") params.delete("link");
       else params.set("link", next.link);
+    }
+    if (next.category !== undefined) {
+      if (next.category === null) params.delete("category");
+      else params.set("category", next.category);
     }
     const qs = params.toString();
     const url = qs ? `/console/links?${qs}` : "/console/links";
@@ -124,12 +155,19 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
     if (!res.ok) { setError("Could not load links."); return; }
     const data = await res.json();
     setLinks(data.links as LinkRow[]);
+    setRefreshKey((k) => k + 1);
+  }, []);
+
+  const loadCategories = useCallback(async () => {
+    const res = await fetch("/api/console/links/categories");
+    if (res.ok) setCategories((await res.json()).categories as CategoryRow[]);
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets the resulting state itself once the fetch resolves; this just kicks it off
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load()/loadCategories() set state once their fetch resolves; this just kicks them off
     load();
-  }, [load]);
+    loadCategories();
+  }, [load, loadCategories]);
 
   return (
     <div>
@@ -137,15 +175,15 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
         <div className="flex gap-1 text-sm" role="tablist">
-          {(["links", "analytics"] as const).map((t) => (
+          {(["links", "categories", "analytics"] as const).map((t) => (
             <button
               key={t}
               role="tab"
               aria-selected={tab === t}
-              onClick={() => go({ tab: t, link: "all" })}
+              onClick={() => go({ tab: t, link: "all", category: null })}
               className={`-mb-px border-b-2 px-4 py-2 font-medium transition-colors ${tab === t ? "border-ink text-ink" : "border-transparent text-ink-soft hover:text-ink"}`}
             >
-              {t === "links" ? "Links" : "Analytics"}
+              {t === "links" ? "Links" : t === "categories" ? "Categories" : "Analytics"}
             </button>
           ))}
         </div>
@@ -162,7 +200,22 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
             onCreate={() => setCreating(true)}
             onEdit={(l) => setEditing(l)}
             onAnalytics={(id) => go({ tab: "analytics", link: String(id) })}
+            onMoveCategory={(l) => setMovingLink(l)}
+            onOpenCategory={(id) => go({ tab: "categories", category: String(id) })}
             onChanged={load}
+            confirm={confirm}
+          />
+        ) : tab === "categories" ? (
+          <CategoriesTab
+            categories={categories}
+            openCategory={openCategory}
+            refreshKey={refreshKey}
+            base={base}
+            onOpen={(id) => go({ category: id === null ? null : String(id) }, false)}
+            onChanged={() => { loadCategories(); load(); }}
+            onEditLink={(l) => setEditing(l)}
+            onAnalyticsLink={(id) => go({ tab: "analytics", link: String(id) })}
+            onMoveCategory={(l) => setMovingLink(l)}
             confirm={confirm}
           />
         ) : (
@@ -180,16 +233,27 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
       {creating && (
         <LinkFormModal
           base={base}
+          categories={categories}
           onClose={() => setCreating(false)}
-          onSaved={() => { setCreating(false); go({ tab: "links", link: "all" }, false); load(); }}
+          onSaved={() => { setCreating(false); go({ tab: "links", link: "all", category: null }, false); load(); loadCategories(); }}
         />
       )}
       {editing && (
         <LinkFormModal
           base={base}
           link={editing}
+          categories={categories}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); load(); }}
+          onSaved={() => { setEditing(null); load(); loadCategories(); }}
+        />
+      )}
+      {movingLink && (
+        <MoveToCategoryModal
+          link={movingLink}
+          categories={categories}
+          onClose={() => setMovingLink(null)}
+          onSaved={() => { setMovingLink(null); load(); loadCategories(); }}
+          onCategoryCreated={loadCategories}
         />
       )}
     </div>
@@ -199,12 +263,14 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
 /* ---- Links tab ---------------------------------------------------------- */
 const PAGE_SIZES = [10, 25, 50];
 
-function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onChanged, confirm }: {
+function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
   links: LinkRow[] | null;
   base: string;
   onCreate: () => void;
   onEdit: (l: LinkRow) => void;
   onAnalytics: (id: number) => void;
+  onMoveCategory: (l: LinkRow) => void;
+  onOpenCategory?: (id: number) => void;
   onChanged: () => void;
   confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
 }) {
@@ -256,7 +322,7 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onChanged, confi
             {rows.length === 0 ? (
               <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-ink-soft">No links match “{q}”.</td></tr>
             ) : rows.map((link) => (
-              <LinkRowView key={link.id} link={link} base={base} onEdit={onEdit} onAnalytics={onAnalytics} onChanged={onChanged} confirm={confirm} />
+              <LinkRowView key={link.id} link={link} base={base} onEdit={onEdit} onAnalytics={onAnalytics} onMoveCategory={onMoveCategory} onOpenCategory={onOpenCategory} onChanged={onChanged} confirm={confirm} />
             ))}
           </tbody>
         </table>
@@ -284,11 +350,13 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onChanged, confi
   );
 }
 
-function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
+function LinkRowView({ link, base, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
   link: LinkRow;
   base: string;
   onEdit: (l: LinkRow) => void;
   onAnalytics: (id: number) => void;
+  onMoveCategory: (l: LinkRow) => void;
+  onOpenCategory?: (id: number) => void;
   onChanged: () => void;
   confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
 }) {
@@ -326,6 +394,25 @@ function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
             </span>
           )}
         </div>
+        {link.categories.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {link.categories.map((c) =>
+              onOpenCategory ? (
+                <button
+                  key={c.id}
+                  onClick={() => onOpenCategory(c.id)}
+                  className="inline-flex items-center gap-1 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft transition-colors hover:text-ink [&>svg]:h-3 [&>svg]:w-3"
+                >
+                  <IconFolder /> {c.name}
+                </button>
+              ) : (
+                <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft [&>svg]:h-3 [&>svg]:w-3">
+                  <IconFolder /> {c.name}
+                </span>
+              ),
+            )}
+          </div>
+        )}
       </td>
       <td className="px-4 py-3">
         <div className="flex items-center gap-1.5">
@@ -344,6 +431,7 @@ function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
       <td className="px-4 py-3">
         <div className="flex items-center justify-end gap-2">
           <button onClick={() => onAnalytics(link.id)} title="Analytics" aria-label={`Analytics for ${link.label || link.slug}`} className={iconBtn()}><IconChart /></button>
+          <button onClick={() => onMoveCategory(link)} title="Move to category" aria-label={`Move ${link.label || link.slug} to a category`} className={iconBtn()}><IconFolderMove /></button>
           <button onClick={() => onEdit(link)} title="Edit" aria-label={`Edit ${link.label || link.slug}`} className={iconBtn()}><IconEdit /></button>
           <button onClick={remove} title="Delete" aria-label={`Delete ${link.label || link.slug}`} className={iconBtn("hover:border-red-600! hover:text-red-600!")}><IconTrash /></button>
         </div>
@@ -352,13 +440,95 @@ function LinkRowView({ link, base, onEdit, onAnalytics, onChanged, confirm }: {
   );
 }
 
+/* ---- Category picker (checkbox list + inline create), shared by the
+ * create/edit link form and the quick "move to category" action ---------- */
+function CategoryPicker({ categories, selected, onChange, onCategoryCreated }: {
+  categories: CategoryRow[] | null;
+  selected: number[];
+  onChange: (ids: number[]) => void;
+  onCategoryCreated?: () => void;
+}) {
+  const [localExtra, setLocalExtra] = useState<CategoryRow[]>([]);
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const list = [...(categories ?? []), ...localExtra];
+
+  function toggle(id: number) {
+    onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  }
+
+  async function createAndSelect() {
+    const name = newName.trim();
+    if (!name) return;
+    setCreating(true);
+    setErr(null);
+    try {
+      const res = await fetch("/api/console/links/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(data.error || "Could not create category."); return; }
+      // Shown and checked immediately -- the parent's category list only
+      // refetches once this form is saved, which would otherwise make a
+      // category just created here (and already ticked) vanish from view.
+      setLocalExtra((prev) => [...prev, { ...data.category, link_count: 0, total_clicks: 0, clicks_28d: 0 }]);
+      onChange([...selected, data.category.id]);
+      setNewName("");
+      onCategoryCreated?.();
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <div>
+      <span className="text-xs font-medium text-ink-soft">Categories</span>
+      <div className="mt-1 max-h-36 space-y-0.5 overflow-y-auto rounded-lg border border-line bg-paper p-2">
+        {list.length === 0 ? (
+          <p className="px-1 py-1 text-xs text-ink-soft">No categories yet. Create one below.</p>
+        ) : (
+          list.map((c) => (
+            <label key={c.id} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-paper-soft">
+              <input type="checkbox" checked={selected.includes(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 rounded border-line" />
+              <span>{c.name}</span>
+            </label>
+          ))
+        )}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <input
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); createAndSelect(); } }}
+          placeholder="New category name…"
+          className="flex-1 rounded-lg border border-line bg-paper px-3 py-1.5 text-sm outline-none focus:border-ink"
+        />
+        <button type="button" onClick={createAndSelect} disabled={creating || !newName.trim()} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-50">
+          {creating ? "Creating…" : "+ Create"}
+        </button>
+      </div>
+      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+    </div>
+  );
+}
+
 /* ---- Create / edit modal ------------------------------------------------ */
-function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: LinkRow; onClose: () => void; onSaved: () => void }) {
+function LinkFormModal({ base, link, categories, onClose, onSaved }: {
+  base: string;
+  link?: LinkRow;
+  categories: CategoryRow[] | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const editing = !!link;
   const [slug, setSlug] = useState(link?.slug ?? "");
   const [label, setLabel] = useState(link?.label ?? "");
   const [destination, setDestination] = useState(link?.destination_url ?? "");
   const [active, setActive] = useState(link?.active ?? true);
+  const [categoryIds, setCategoryIds] = useState<number[]>(link?.categories.map((c) => c.id) ?? []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -369,7 +539,7 @@ function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: 
       const res = await fetch(editing ? `/api/console/links/${link!.id}` : "/api/console/links", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, label, destination_url: destination, active }),
+        body: JSON.stringify({ slug, label, destination_url: destination, active, categoryIds }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setErr(data.error || "Could not save the link."); return; }
@@ -398,6 +568,7 @@ function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: 
           <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="https://any-external-site.com/page?ref=yourcode" className={`mt-1 ${inputClass}`} spellCheck={false} />
           <span className="mt-1 block text-xs text-ink-soft">Any external URL: an affiliate link, a YouTube video, anything. The full address after the <code className="rounded bg-ink/5 px-1">?</code> is kept intact.</span>
         </label>
+        <CategoryPicker categories={categories} selected={categoryIds} onChange={setCategoryIds} />
         <div className="rounded-lg border border-line bg-paper-soft/60 px-3 py-2 text-xs text-ink-soft">
           <strong className="font-medium text-ink">Tracking the source:</strong> most sites (Medium, Instagram, apps) hide where a click came from, so it shows as “Direct”. To record it for sure, add <code className="rounded bg-ink/5 px-1">?s=medium</code> to the end when you share the link{slug ? <> (e.g. <code className="rounded bg-ink/5 px-1">{base.replace(/^https?:\/\//, "")}/{slug}?s=medium</code>)</> : null}.
         </div>
@@ -416,6 +587,313 @@ function LinkFormModal({ base, link, onClose, onSaved }: { base: string; link?: 
         </div>
       </div>
     </ConsoleModal>
+  );
+}
+
+/* ---- Move-to-category modal (quick action from the links list) --------- */
+function MoveToCategoryModal({ link, categories, onClose, onSaved, onCategoryCreated }: {
+  link: LinkRow;
+  categories: CategoryRow[] | null;
+  onClose: () => void;
+  onSaved: () => void;
+  onCategoryCreated: () => void;
+}) {
+  const [categoryIds, setCategoryIds] = useState<number[]>(link.categories.map((c) => c.id));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch(`/api/console/links/${link.id}/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ categoryIds }),
+      });
+      if (!res.ok) { setErr("Could not update categories."); return; }
+      onSaved();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ConsoleModal title={`Move "${link.label || `/${link.slug}`}" to category`} onClose={onClose} size="md">
+      <div className="space-y-4">
+        <CategoryPicker categories={categories} selected={categoryIds} onChange={setCategoryIds} onCategoryCreated={onCategoryCreated} />
+        <p className="text-xs text-ink-soft">A link can sit in any number of categories, or none.</p>
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <div className="flex gap-2 pt-1">
+          <button onClick={save} disabled={busy} className={primaryBtn}>{busy ? "Saving..." : "Save"}</button>
+          <button onClick={onClose} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium transition-colors hover:border-ink">Cancel</button>
+        </div>
+      </div>
+    </ConsoleModal>
+  );
+}
+
+/* ---- Categories tab ------------------------------------------------------ */
+function CategoriesTab({ categories, openCategory, refreshKey, base, onOpen, onChanged, onEditLink, onAnalyticsLink, onMoveCategory, confirm }: {
+  categories: CategoryRow[] | null;
+  openCategory: string | null;
+  refreshKey: number;
+  base: string;
+  onOpen: (id: number | null) => void;
+  onChanged: () => void;
+  onEditLink: (l: LinkRow) => void;
+  onAnalyticsLink: (id: number) => void;
+  onMoveCategory: (l: LinkRow) => void;
+  confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
+}) {
+  const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState<CategoryRow | null>(null);
+  const [newName, setNewName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function createCategory() {
+    const name = newName.trim();
+    if (!name) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch("/api/console/links/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(data.error || "Could not create category."); return; }
+      setNewName("");
+      setCreating(false);
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (openCategory) {
+    return (
+      <CategoryDetailView
+        key={`${openCategory}-${refreshKey}`}
+        categoryId={Number(openCategory)}
+        base={base}
+        onBack={() => onOpen(null)}
+        onChanged={onChanged}
+        onEditLink={onEditLink}
+        onAnalyticsLink={onAnalyticsLink}
+        onMoveCategory={onMoveCategory}
+        confirm={confirm}
+      />
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-soft">Folders for your links -- a link can sit in any number of categories.</p>
+        <button onClick={() => setCreating(true)} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink">
+          + New category
+        </button>
+      </div>
+
+      {creating && (
+        <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-line bg-paper-soft/60 p-3">
+          <label className="block flex-1">
+            <span className="text-xs text-ink-soft">Category name</span>
+            <input
+              autoFocus
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); createCategory(); } }}
+              placeholder="VPS affiliate links"
+              className={`mt-1 ${inputClass}`}
+            />
+          </label>
+          <button onClick={createCategory} disabled={busy || !newName.trim()} className={primaryBtn}>{busy ? "Creating…" : "Create"}</button>
+          <button onClick={() => { setCreating(false); setNewName(""); setErr(null); }} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink">Cancel</button>
+        </div>
+      )}
+      {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
+
+      <div className="mt-4">
+        {categories === null ? (
+          <p className="text-sm text-ink-soft">Loading...</p>
+        ) : categories.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-line bg-paper p-10 text-center shadow-sm">
+            <p className="text-sm text-ink-soft">No categories yet.</p>
+            <button onClick={() => setCreating(true)} className={`mt-4 ${primaryBtn}`}>+ Create your first category</button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
+            {categories.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <button onClick={() => onOpen(c.id)} className="flex min-w-0 items-center gap-2 text-left">
+                  <IconFolder />
+                  <span className="min-w-0">
+                    <span className="font-medium text-ink">{c.name}</span>
+                    <span className="ml-2 text-xs text-ink-soft">{c.link_count} link{c.link_count === 1 ? "" : "s"}</span>
+                  </span>
+                </button>
+                <div className="flex items-center gap-3">
+                  <span className="tabular-nums text-sm text-ink-soft">
+                    <span className="font-semibold text-ink">{c.clicks_28d}</span> in 28d / {c.total_clicks} all
+                  </span>
+                  <button onClick={() => setRenaming(c)} title="Rename" aria-label={`Rename ${c.name}`} className={iconBtn()}><IconEdit /></button>
+                  <button
+                    onClick={async () => {
+                      const ok = await confirm({ message: `Delete the category "${c.name}"? Its links are not deleted, only the folder.`, confirmLabel: "Delete" });
+                      if (!ok) return;
+                      await fetch(`/api/console/links/categories/${c.id}`, { method: "DELETE" });
+                      onChanged();
+                    }}
+                    title="Delete"
+                    aria-label={`Delete ${c.name}`}
+                    className={iconBtn("hover:border-red-600! hover:text-red-600!")}
+                  >
+                    <IconTrash />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {renaming && (
+        <CategoryRenameModal category={renaming} onClose={() => setRenaming(null)} onSaved={() => { setRenaming(null); onChanged(); }} />
+      )}
+    </div>
+  );
+}
+
+function CategoryRenameModal({ category, onClose, onSaved }: { category: CategoryRow; onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState(category.name);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch(`/api/console/links/categories/${category.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setErr(data.error || "Could not rename the category."); return; }
+      onSaved();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <ConsoleModal title="Rename category" onClose={onClose} size="md">
+      <div className="space-y-4">
+        <label className="block">
+          <span className="text-xs font-medium text-ink-soft">Category name</span>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className={`mt-1 ${inputClass}`} />
+        </label>
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        <div className="flex gap-2 pt-1">
+          <button onClick={save} disabled={busy || !name.trim()} className={primaryBtn}>{busy ? "Saving..." : "Save"}</button>
+          <button onClick={onClose} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium transition-colors hover:border-ink">Cancel</button>
+        </div>
+      </div>
+    </ConsoleModal>
+  );
+}
+
+function CategoryDetailView({ categoryId, base, onBack, onChanged, onEditLink, onAnalyticsLink, onMoveCategory, confirm }: {
+  categoryId: number;
+  base: string;
+  onBack: () => void;
+  onChanged: () => void;
+  onEditLink: (l: LinkRow) => void;
+  onAnalyticsLink: (id: number) => void;
+  onMoveCategory: (l: LinkRow) => void;
+  confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
+}) {
+  const [data, setData] = useState<{ category: CategoryRow; links: LinkRow[]; analytics: LinkAnalytics & { link_count: number } } | null>(null);
+  const [renaming, setRenaming] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/console/links/categories/${categoryId}`);
+    if (res.ok) setData(await res.json());
+  }, [categoryId]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- load() sets state after the fetch resolves; this just kicks it off
+    load();
+  }, [load]);
+
+  if (!data) return <p className="text-sm text-ink-soft">Loading...</p>;
+  const { category, links, analytics } = data;
+
+  return (
+    <div>
+      <button onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Categories
+      </button>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-display text-xl font-semibold"><IconFolder /> {category.name}</h2>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setRenaming(true)} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink">Rename</button>
+          <button
+            onClick={async () => {
+              const ok = await confirm({ message: `Delete the category "${category.name}"? Its links are not deleted, only the folder.`, confirmLabel: "Delete" });
+              if (!ok) return;
+              await fetch(`/api/console/links/categories/${category.id}`, { method: "DELETE" });
+              onBack();
+              onChanged();
+            }}
+            className="rounded-full border border-line px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:border-red-600"
+          >
+            Delete category
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 gap-3 sm:max-w-lg">
+        <BigStat label="Links" value={analytics.link_count} />
+        <BigStat label="Clicks (28 days)" value={analytics.clicks_28d} />
+        <BigStat label="Clicks (all time)" value={analytics.total_clicks} />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Donut title="Clicks by country (28 days)" rows={analytics.by_country.map((c) => ({ label: c.country, value: c.clicks }))} />
+        <Donut title="Clicks by source (28 days)" rows={analytics.by_source.map((s) => ({ label: s.source, value: s.clicks }))} />
+      </div>
+
+      <div className="mt-8">
+        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-soft">Links in this category</p>
+        <LinksTab
+          links={links}
+          base={base}
+          onCreate={() => {}}
+          onEdit={onEditLink}
+          onAnalytics={onAnalyticsLink}
+          onMoveCategory={(l) => onMoveCategory(l)}
+          onChanged={() => { load(); onChanged(); }}
+          confirm={confirm}
+        />
+      </div>
+
+      {renaming && (
+        <CategoryRenameModal
+          category={category}
+          onClose={() => setRenaming(false)}
+          onSaved={() => { setRenaming(false); load(); onChanged(); }}
+        />
+      )}
+    </div>
   );
 }
 
