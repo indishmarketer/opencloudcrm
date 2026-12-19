@@ -1,4 +1,5 @@
 import { SITE_NAME } from "@/config/brand";
+import { isServerDirectoryPreview } from "@/lib/serverDirectoryVisibility";
 
 export type SearchResult = {
   type: string;
@@ -24,12 +25,12 @@ export type PublicSitePage = SearchResult & {
  * listPublishedPageEntries() instead.
  */
 export const PUBLIC_SITE_PAGES: PublicSitePage[] = [
-  { type: "tool", title: "VPS & GPU Server Finder", desc: "Find and compare server offers by workload, hardware, region, and estimated cost.", url: "/servers", changeFrequency: "daily", priority: 0.8 },
-  { type: "tool", title: "Compare VPS Servers", desc: "Filter VPS plans by CPU, RAM, storage, management, and cost.", url: "/servers/vps", changeFrequency: "daily", priority: 0.7 },
-  { type: "tool", title: "Compare GPU Rentals", desc: "Compare GPU models, VRAM per GPU, billable hours, and pricing.", url: "/servers/gpu", changeFrequency: "daily", priority: 0.7 },
+  { type: "tool", title: "VPS & GPU Server Finder", desc: "Find and compare server offers by workload, hardware, region, and estimated cost.", url: "/servers", changeFrequency: "daily", priority: 0.8, noindex: true },
+  { type: "tool", title: "Compare VPS Servers", desc: "Filter VPS plans by CPU, RAM, storage, management, and cost.", url: "/servers/vps", changeFrequency: "daily", priority: 0.7, noindex: true },
+  { type: "tool", title: "Compare GPU Rentals", desc: "Compare GPU models, VRAM per GPU, billable hours, and pricing.", url: "/servers/gpu", changeFrequency: "daily", priority: 0.7, noindex: true },
   { type: "tool", title: "Help Me Choose a Server", desc: "Find a VPS or GPU rental with guided workload and budget questions.", url: "/servers/find", changeFrequency: "monthly", priority: 0.5, noindex: true },
   { type: "tool", title: "Compare Your Server Shortlist", desc: "Compare selected server offers using the same usage assumptions.", url: "/servers/compare", changeFrequency: "monthly", priority: 0.5, noindex: true },
-  { type: "page", title: "How Server Comparisons Work", desc: "Pricing assumptions, partner coverage, verification, and affiliate disclosure.", url: "/servers/methodology", changeFrequency: "monthly", priority: 0.5 },
+  { type: "page", title: "How Server Comparisons Work", desc: "Pricing assumptions, partner coverage, verification, and affiliate disclosure.", url: "/servers/methodology", changeFrequency: "monthly", priority: 0.5, noindex: true },
   { type: "page", title: "How to host uncensored AI on a VPS", desc: "Hostinger and Vultr video tutorials, CPU installation commands for four AI models, and a deployment prompt for your AI agent.", url: "/guides/host-uncensored-ai-on-vps", changeFrequency: "monthly", priority: 0.7 },
   { type: "page", title: "Courses", desc: "Practical courses for marketers and business owners.", url: "/courses", changeFrequency: "monthly", priority: 0.8 },
   { type: "page", title: "Reviews", desc: `Client stories and reviews of ${SITE_NAME}.`, url: "/reviews", changeFrequency: "monthly", priority: 0.7 },
@@ -76,6 +77,7 @@ function scoreResult(result: SearchResult, query: string) {
 export function rankSearchResults(results: SearchResult[], query: string, limit = 24): SearchResult[] {
   const seen = new Set<string>();
   return results
+    .filter((result) => !isServerDirectoryPreview(result.url))
     .map((result) => ({ result, score: scoreResult(result, query) }))
     .filter(({ score }) => score >= 0)
     .sort((a, b) => b.score - a.score || a.result.title.localeCompare(b.result.title))

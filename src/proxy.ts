@@ -4,6 +4,7 @@ import { jwtVerify } from "jose";
 import { getSessionSecret } from "@/lib/sessionSecret";
 import { buildCspDirectives, withRazorpayUnsafeEval, withOauthAuthorizeFormAction } from "@/config/csp";
 import { isRetiredPublicPath } from "@/lib/retiredFeatures";
+import { isServerDirectoryPreview } from "@/lib/serverDirectoryVisibility";
 
 const SESSION_COOKIE = "im_session";
 const ADMIN_COOKIE = "im_admin_session";
@@ -85,6 +86,7 @@ async function activeSlugs(): Promise<Set<string>> {
 }
 
 function withCsp(res: NextResponse, request: NextRequest): NextResponse {
+  if (isServerDirectoryPreview(request.nextUrl.pathname)) res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   const host = request.headers.get("host") || request.nextUrl.hostname;
   const siteWww = `https://www.${host}`;
   let directives = buildCspDirectives(assetOrigin(), siteWww);

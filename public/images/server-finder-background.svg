@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="520" viewBox="0 0 1440 520" fill="none">
+  <defs>
+    <radialGradient id="glow"><stop stop-color="#e6c987" stop-opacity=".3"/><stop offset="1" stop-color="#faf9f6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade"><stop stop-color="#c5b89d" stop-opacity=".38"/><stop offset="1" stop-color="#c5b89d" stop-opacity="0"/></linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" stroke="#bfb6a4" stroke-opacity=".1"/></pattern>
+  </defs>
+  <path fill="#faf9f6" d="M0 0h1440v520H0z"/>
+  <ellipse cx="720" cy="180" rx="650" ry="370" fill="url(#glow)"/>
+  <path fill="url(#grid)" d="M0 0h1440v520H0z"/>
+  <g stroke="url(#fade)" stroke-width="1.5">
+    <path d="M0 108h112l68 68h108m-288 50h78l84 84h150M0 380h144l72-72h102M1440 108h-112l-68 68h-108m288 50h-78l-84 84h-150m312 70h-144l-72-72h-102"/>
+    <rect x="104" y="154" width="56" height="56" rx="12" transform="rotate(-12 132 182)"/>
+    <rect x="1280" y="154" width="56" height="56" rx="12" transform="rotate(12 1308 182)"/>
+    <path d="M118 179h28m-28 7h20m1176-7h-28m28 7h-20"/>
+  </g>
+  <g fill="#c7b58e" fill-opacity=".4"><circle cx="288" cy="176" r="3"/><circle cx="312" cy="310" r="3"/><circle cx="1152" cy="176" r="3"/><circle cx="1128" cy="310" r="3"/></g>
+</svg>

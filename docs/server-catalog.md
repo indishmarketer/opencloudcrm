@@ -49,7 +49,9 @@ Do not mark billing complete while applicable charges remain unknown. Rates are 
 - `/servers/providers/[slug]` and `/servers/plans/[providerSlug]/[planSlug]`: published provider/plan details and regional prices.
 - `/servers/methodology`: partner coverage, eligibility, calculation rules, limitations, and affiliate disclosure.
 
-Search and comparison state lives in a validated, versioned URL fragment. Shared links resolve against current catalog data; they do not freeze a quote. Filter combinations are not separate indexed pages. Comparison and guided routes are marked noindex. Base/category/methodology pages are registered with site search and the sitemap; published provider and plan URLs are added dynamically. Default navigation includes Servers; existing saved navigation can be edited in the console to add a `/servers` link without replacing the owner's menu.
+Search and comparison state lives in a validated, versioned URL fragment. Shared links resolve against current catalog data; they do not freeze a quote.
+
+The entire `/servers` area is currently a direct-link preview while its design is reviewed. All related pages carry noindex metadata and an `X-Robots-Tag` exclusion header; robots.txt blocks the directory, the sitemap excludes it, and site search and default navigation do not promote it. `src/lib/serverDirectoryVisibility.ts` controls public discovery. Keep discovery disabled until the owner approves the design. The finder uses the existing website header, a shared illustrated background, a centered search, and filters that open on request.
 
 The public endpoints are `GET /api/servers/offers?filters=<JSON>` and `POST /api/servers/compare` with `{ ids, filters }`. They validate bounded inputs, return no-store responses, and reuse the application's database-backed rate limiter. Public projections exclude administrator identities, internal source notes, audit history, and affiliate destinations. `/servers/go/[offerId]` rechecks eligibility and redirects only to the stored approved affiliate destination; visitor-supplied destinations are ignored.
 

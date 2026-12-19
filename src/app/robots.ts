@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { getCrawlSettings } from "@/lib/siteCrawlSettings";
+import { isServerDirectoryPreview, SERVER_DIRECTORY_PUBLIC_DISCOVERY } from "@/lib/serverDirectoryVisibility";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   // getCrawlSettings never throws (readCrawlSettings falls back to no
@@ -10,7 +11,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", ...extra.robotsExtraAllow],
+      allow: ["/", ...extra.robotsExtraAllow.filter((path) => !isServerDirectoryPreview(path))],
       disallow: [
         "/console",
         "/console/",
@@ -20,6 +21,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/verify-email",
         "/forgot-password",
         "/api/",
+        ...(!SERVER_DIRECTORY_PUBLIC_DISCOVERY ? ["/servers", "/servers/"] : []),
         // The self-service reschedule/cancel page -- carries a signed,
         // per-booking token in the URL, only ever reached via a private
         // confirmation-email link. /book/[slug] itself (the actual

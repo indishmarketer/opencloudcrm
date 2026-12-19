@@ -41,7 +41,6 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
       // "resources" mega-menu fronted /resources and the prompt & skill
       // library, also retired. See isRetiredPublicPath.
       { type: "link", label: "Directory", href: "/tools" },
-      { type: "link", label: "Servers", href: "/servers" },
       {
         type: "dropdown",
         label: "Connect",
@@ -63,7 +62,7 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
   footer: {
     tagline: "",
     columns: [
-      { title: "Explore", links: [link("Tools directory", "/tools"), link("Server finder", "/servers")] },
+      { title: "Explore", links: [link("Tools directory", "/tools")] },
       {
         title: "Resources",
         links: [link("Courses", "/courses"), link("Blog", "/blog")],
