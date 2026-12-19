@@ -122,7 +122,7 @@ export async function proxy(request: NextRequest) {
   // confirmed active short link (so real routes/pages are never touched).
   if (
     (request.method === "GET" || request.method === "HEAD") &&
-    SLUG_CANDIDATE.test(request.nextUrl.pathname)
+    SLUG_CANDIDATE.test(request.nextUrl.pathname) && request.nextUrl.pathname.toLowerCase() !== "/servers"
   ) {
     try {
       const slug = request.nextUrl.pathname.slice(1).toLowerCase();

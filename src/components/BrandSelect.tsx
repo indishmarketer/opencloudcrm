@@ -38,6 +38,7 @@ export default function BrandSelect({
   searchable,
   searchPlaceholder,
   className,
+  ariaLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -56,6 +57,7 @@ export default function BrandSelect({
   searchable?: boolean;
   searchPlaceholder?: string;
   className?: string;
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -92,6 +94,7 @@ export default function BrandSelect({
       <button
         ref={trigger}
         type="button"
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}

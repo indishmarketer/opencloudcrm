@@ -40,7 +40,7 @@ export const RESERVED_PATH_PREFIXES = [
   "/_next", "/.well-known", "/account", "/api", "/apply-to-write", "/author", "/blog", "/book", "/community",
   "/console", "/contact", "/courses", "/f", "/forgot-password", "/guide", "/guides", "/login", "/newsletter", "/new-newsletter", "/oauth", "/preview",
   "/privacy-policy", "/refund-policy", "/reset-password",
-  "/reviews", "/signup", "/terms", "/tools", "/unsubscribe", "/verify", "/verify-email", "/webinars",
+  "/reviews", "/servers", "/signup", "/terms", "/tools", "/unsubscribe", "/verify", "/verify-email", "/webinars",
   "/sitemap.xml", "/robots.txt", "/llms.txt", "/favicon.ico", "/icon.png", "/apple-icon.png", "/icon.tsx", "/apple-icon.tsx", "/badges", "/images", "/console-assets",
 ];
 

@@ -28,6 +28,7 @@ while :; do
   if [ $((minute % 5)) -eq 0 ]; then
     call_job email-dispatch
     call_job webhook-dispatch
+    call_job server-pricing
   fi
 
   if [ $((minute % 1440)) -eq 0 ]; then

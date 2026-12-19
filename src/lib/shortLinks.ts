@@ -39,7 +39,7 @@ const RESERVED_SLUGS = new Set<string>([
   "contact", "courses", "f", "fonts", "forgot-password", "guides", "login",
   "new-newsletter", "newsletter", "oauth", "preview", "privacy-policy",
   "refund-policy", "reset-password", "reviews", "signup", "terms", "tools",
-  "unsubscribe", "verify-email", "verify",
+  "unsubscribe", "verify-email", "verify", "servers",
   // Metadata routes and icons
   "robots.txt", "sitemap.xml", "llms.txt", "favicon.ico", "icon",
   "apple-icon", "manifest.json", "default-favicon.png",

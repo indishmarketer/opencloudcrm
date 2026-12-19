@@ -63,7 +63,7 @@ Schedules use the deployment server's timezone.
 | Task | Frequency | Command | Timeout |
 | --- | --- | --- | --- |
 | Reminders | `* * * * *` | `sh /app/scripts/cron/run-once.sh minute` | 120 seconds |
-| Email and webhooks | `*/5 * * * *` | `sh /app/scripts/cron/run-once.sh five-minute` | 120 seconds |
+| Email, webhooks, and server pricing | `*/5 * * * *` | `sh /app/scripts/cron/run-once.sh five-minute` | 180 seconds |
 | Daily maintenance | `0 2 * * *` | `sh /app/scripts/cron/run-once.sh daily` | 1200 seconds |
 
 The daily task runs course follow-ups. It also runs database backup when

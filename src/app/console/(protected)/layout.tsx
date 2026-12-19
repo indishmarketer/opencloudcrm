@@ -38,6 +38,7 @@ const baseNavGroups = [
       { href: "/console/media", label: "Media Library" },
       { href: "/console/courses", label: "Courses" },
       { href: "/console/directory", label: "Tools directory" },
+      { href: "/console/servers", label: "Server finder" },
       { href: "/console/guide-files", label: "Free guide files" },
       { href: "/console/forms", label: "Forms and responses" },
     ],

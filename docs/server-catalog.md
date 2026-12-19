@@ -1,0 +1,77 @@
+# Server catalog administration
+
+The manual catalog is at `/console/servers`, available from **Content & Products → Server finder**. It feeds the public finder at `/servers`, with dedicated VPS/GPU pages, guided selection, scenario estimates, and comparisons. Scheduled JSON provider connections, mappings, review, and run history are at `/console/servers/imports`; see [pricing import setup](server-pricing-imports.md). CSV import is not implemented.
+
+## Installation
+
+Apply database migrations using the application's normal release process. For a configured development database:
+
+```sh
+npm run migrate:status
+npm run migrate
+```
+
+Migration `238_server_catalog.sql` adds independent provider, plan, regional-offer, price-observation, and audit tables. It does not alter tool listings or seed affiliate providers. The admin interface explains when the database migration has not been installed.
+
+Migration `239_server_pricing_imports.sql` adds scheduled connections, import jobs, mappings, review candidates, alert episodes, and import observation deadlines. Apply it before using pricing imports.
+
+## Manual workflow
+
+1. Add a provider. Enter a name; the slug is generated automatically. Leave the record as a draft if affiliate details are pending.
+2. Use **Add plan** beside the provider. Choose VPS or GPU and enter known hardware specifications. Unknown specifications can remain blank in drafts.
+3. Use **Add offer** beside a plan. Record the region, original currency, hourly/monthly base rate, and whether the base rate applies to the whole instance or each GPU.
+4. Expand additional charges for upfront payments, commitments, renewals, caps, setup fees, storage, transfer, IPv4, and backups. Blank amounts are unknown; enter zero only when a charge is confirmed free.
+5. Add the official pricing source. To verify the price, check the verification box and explain what you checked. The system records the current time and administrator identity.
+6. Use **History** to review activity and recorded billing observations. Edit the status to **Archived** to retire a record while retaining its history.
+
+Providers, plans, and offers can be edited independently. A saved plan cannot move between providers, and a saved offer cannot move between plans. Create another record when the underlying product relationship changes.
+
+## Publication and permissions
+
+- Drafts do not need affiliate approval or complete hardware information.
+- Only the owner can change affiliate approval or affiliate destinations. Other authenticated console administrators can maintain ordinary catalog fields.
+- Publishing a provider requires a website, affiliate URL, and approved relationship.
+- Publishing a plan requires a published provider and CPU, RAM, and storage specifications. GPU plans also require model, GPU count, and VRAM per GPU.
+- Publishing an offer requires a published parent plan/provider, a base price, and a fresh source observation (seven days for manual pricing, or the imported observation’s recorded deadline). Partial billing remains visibly labeled.
+- Public queries check offer and parent publication, affiliate approval, current price observations, availability, and freshness on every request. Drafts, archived records, unavailable offers, and expired prices stay out of public results and comparisons.
+
+Manual prices are fresh for seven days, stale through fourteen days, and expired afterward. Availability has its own observation timestamp and is never implied by price verification. Saving unchanged editorial details preserves the old verification timestamp. Changing a price or source creates an unverified observation unless it is explicitly reverified.
+
+Manual price changes or verification automatically pause automatic updates on that offer’s mapping. Other offers keep importing. Restore the mapping’s automatic-update opt-in explicitly after reviewing the manual change. Imports append price history; they never publish providers, plans, or offers, change affiliate destinations, or overwrite catalog hardware.
+
+Do not mark billing complete while applicable charges remain unknown. Rates are recorded exactly to six decimal places. Complex provider terms should be described in billing notes and kept partial; they cannot qualify as confirmed under-budget matches.
+
+## Public finder
+
+- `/servers`, `/servers/vps`, and `/servers/gpu`: published offers, deterministic phrase search, requirements, usage assumptions, and pagination.
+- `/servers/find`: three-step guided selection with editable starting requirements.
+- `/servers/compare`: up to four current eligible offers, one common scenario, billing breakdowns, and a differences-only view.
+- `/servers/providers/[slug]` and `/servers/plans/[providerSlug]/[planSlug]`: published provider/plan details and regional prices.
+- `/servers/methodology`: partner coverage, eligibility, calculation rules, limitations, and affiliate disclosure.
+
+Search and comparison state lives in a validated, versioned URL fragment. Shared links resolve against current catalog data; they do not freeze a quote. Filter combinations are not separate indexed pages. Comparison and guided routes are marked noindex. Base/category/methodology pages are registered with site search and the sitemap; published provider and plan URLs are added dynamically. Default navigation includes Servers; existing saved navigation can be edited in the console to add a `/servers` link without replacing the owner's menu.
+
+The public endpoints are `GET /api/servers/offers?filters=<JSON>` and `POST /api/servers/compare` with `{ ids, filters }`. They validate bounded inputs, return no-store responses, and reuse the application's database-backed rate limiter. Public projections exclude administrator identities, internal source notes, audit history, and affiliate destinations. `/servers/go/[offerId]` rechecks eligibility and redirects only to the stored approved affiliate destination; visitor-supplied destinations are ignored.
+
+The finder returns 25 offers per page. Matching and exact-decimal cost ordering run on the server; the browser receives only the current result page and catalog facets. The current catalog query reads eligible candidate offers on the server, so very large catalogs may require further SQL filtering/index tuning after measurement. No external search service, AI model, currency conversion, or automated scraping is used.
+
+## Recording costs for the calculator
+
+- Base rates and hourly compute caps use the selected per-instance/per-GPU scope. GPU count multiplies those rates once. Additional charge fields apply to the whole instance.
+- Include mandatory base charges in the base amount. The IPv4 and backup fields represent selectable extras.
+- The upfront amount is the base compute payment before setup and selected extras, using the same scope as the base rate. A monthly commitment with a known upfront payment is amortized across its recorded number of months. The calculator also shows the full upfront amount plus first-month selected extras and setup. Keep complex reservations partial.
+- Monthly estimates include one-time setup once. Recurring equivalents exclude setup. The hourly budget basis applies to compute alone, with extras separately identified; fixed monthly plans have no fabricated hourly equivalent. A monthly billing period alone does not establish payment timing: upfront payment remains unknown unless the corresponding committed base payment is recorded.
+- Extra storage is beyond the included plan capacity and is retained for a full month. Transfer uses the recorded included allowance and a simple per-GB overage rate. Tiered/direction-specific rates and billing/session minimums are not modeled; keep those offers partial and explain them in notes.
+- The default scenario assumes 730 billable hours; visitors can choose 1–744. Provider minimums, tax treatment, promotion eligibility, and checkout rounding still need verification. Different currencies remain separate and are never ranked by pretending their numeric amounts are equivalent.
+
+Fresh prices are eligible by default. Imported prices use the freshness and expiry policy captured with their observation. Visitors can explicitly include stale prices, which sort behind fresh prices and cannot qualify as confirmed budget matches. An availability observation lasts fifteen minutes before becoming unknown. The finder and comparison refresh while visible every minute; the server evaluates freshness again on each request.
+
+Concurrent edits return a conflict instead of overwriting newer work. Close the editor, reload the catalog, and reopen the record to review the current values before saving again.
+
+## Verification
+
+```sh
+node --experimental-strip-types --loader ./test/alias-loader.mjs --test test/serverSchemas.test.mjs test/serverCatalog.test.mjs test/serverFinder.test.mjs test/serverPublicCatalog.test.mjs
+```
+
+The database tests use an isolated in-memory PostgreSQL engine through the development-only PGlite dependency. They apply the actual migration and exercise manual CRUD, transaction rollback, publication checks, concurrency versions, exact price history, public data isolation, rate-limited API requests, and redirect eligibility without connecting to the application database. Pure tests cover calculator arithmetic, GPU scopes, commitments, unknown charges, freshness, requirements, deterministic phrase parsing, currencies, pagination, and shared-state validation.

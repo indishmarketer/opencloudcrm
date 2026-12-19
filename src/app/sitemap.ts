@@ -145,7 +145,21 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  const serverPlans = await safeRows<{ slug: string; provider_slug: string }>("server plans",
+    `SELECT p.slug, v.slug AS provider_slug FROM server_plans p
+     JOIN server_providers v ON v.id = p.provider_id
+     WHERE p.status = 'published' AND v.status = 'published' AND v.affiliate_approved = true AND v.affiliate_url IS NOT NULL`
+  );
+  const serverProviders = await safeRows<{ slug: string }>("server providers",
+    "SELECT slug FROM server_providers WHERE status = 'published' AND affiliate_approved = true AND affiliate_url IS NOT NULL"
+  );
+  const serverRoutes: MetadataRoute.Sitemap = [
+    ...serverPlans.map((p) => ({ url: `${BASE_URL}/servers/plans/${p.provider_slug}/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...serverProviders.map((p) => ({ url: `${BASE_URL}/servers/providers/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+  ];
+
   const allRoutes: MetadataRoute.Sitemap = [
+    ...serverRoutes,
     ...builderRoutes,
     ...staticRoutes,
     ...courseRoutes,

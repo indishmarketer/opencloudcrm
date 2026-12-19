@@ -63,6 +63,13 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M21 5.5h-7a2.5 2.5 0 0 0-2 2.4V20a2 2 0 0 1 2-1.6h7Z" />
     </>
   ),
+  "/console/servers": (
+    <>
+      <rect x="3" y="3" width="18" height="7" rx="2" />
+      <rect x="3" y="14" width="18" height="7" rx="2" />
+      <path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6" />
+    </>
+  ),
   "/console/directory": (
     <>
       <rect x="3" y="3.5" width="7.5" height="7.5" rx="1.5" />
