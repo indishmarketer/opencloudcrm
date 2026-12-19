@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { NextRequest } from "next/server";
+import { SENDER_VALUES } from "@/lib/emailSenders";
 import { GET as blogListGET, POST as blogCreatePOST } from "@/app/api/v1/blog/route";
 import { GET as blogGetGET, PATCH as blogUpdatePATCH } from "@/app/api/v1/blog/[slug]/route";
 import { GET as directoryListGET, POST as directorySubmitPOST } from "@/app/api/v1/directory/tools/route";
@@ -41,7 +42,7 @@ import {
 import { GET as formsListGET, POST as formCreatePOST } from "@/app/api/v1/forms/route";
 import { GET as formGetGET, PATCH as formUpdatePATCH, DELETE as formDeleteDELETE } from "@/app/api/v1/forms/[id]/route";
 import { GET as formSubmissionsGET } from "@/app/api/v1/forms/[id]/submissions/route";
-import { DELETE as formSubmissionDeleteDELETE } from "@/app/api/v1/forms/[id]/submissions/[submissionId]/route";
+import { DELETE as formSubmissionDeleteDELETE, POST as formSubmissionReplyPOST } from "@/app/api/v1/forms/[id]/submissions/[submissionId]/route";
 import { GET as formElementTypesGET } from "@/app/api/v1/forms/element-types/route";
 import { POST as placeFormOnPagePOST } from "@/app/api/v1/pages/[id]/place-form/route";
 import { GET as ctaBlocksListGET, POST as ctaBlockCreatePOST } from "@/app/api/v1/cta-blocks/route";
@@ -867,6 +868,22 @@ export function createMcpTools(authHeader: string): ToolDef[] {
       handler: async ({ id, submissionId }) =>
         unwrap(
           formSubmissionDeleteDELETE(fakeRequest(authHeader), {
+            params: Promise.resolve({ id: String(id), submissionId: String(submissionId) }),
+          }),
+        ),
+    },
+    {
+      name: "reply_to_form_submission",
+      description: "Reply to one recorded form response by email, sent from one of the site's own verified sending addresses. Recorded in that response's reply history alongside anything sent from the console.",
+      inputSchema: {
+        id: z.union([z.number().int().positive(), z.string()]).describe("Form ID or slug"),
+        submissionId: z.number().int().positive().describe("The submission id, from list_form_submissions"),
+        message: z.string().min(1).describe("The reply body (plain text; line breaks are preserved)"),
+        fromEmail: z.enum(SENDER_VALUES as [string, ...string[]]).describe("Which of the site's own sending addresses to reply from"),
+      },
+      handler: async ({ id, submissionId, ...args }) =>
+        unwrap(
+          formSubmissionReplyPOST(fakeRequest(authHeader, args), {
             params: Promise.resolve({ id: String(id), submissionId: String(submissionId) }),
           }),
         ),

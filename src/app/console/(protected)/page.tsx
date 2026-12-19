@@ -106,10 +106,12 @@ export default async function ConsoleHome() {
     // 13. Actionable Attention Queue
     pool.query(`
       SELECT
-        (SELECT COUNT(*)::int FROM contact_submissions WHERE replied_at IS NULL) AS unreplied_support,
+        (SELECT COUNT(*)::int FROM form_submissions s
+           JOIN forms f ON f.id = s.form_id AND f.system_role = 'contact'
+           WHERE NOT EXISTS (SELECT 1 FROM form_submission_replies r WHERE r.submission_id = s.id)) AS unreplied_messages,
         (SELECT COUNT(*)::int FROM review_submissions WHERE status = 'pending') AS pending_reviews,
         (SELECT COUNT(*)::int FROM payment_claims WHERE status = 'pending') AS pending_claims
-    `),
+    `).catch(() => ({ rows: [{ unreplied_messages: 0, pending_reviews: 0, pending_claims: 0 }] })),
     // 14. Attribution trend (last 30d)
     pool.query(`
       SELECT date_trunc('day', created_at) AS day, COUNT(*)::int AS value
@@ -161,7 +163,7 @@ export default async function ConsoleHome() {
   const guides = guidesQuery.rows[0] || { total_guides: 0, active_guides: 0 };
   const whatsapp = whatsappQuery.rows[0] || { sent: 0, delivered: 0 };
   const meetings = meetingsQuery.rows[0] || { total_meetings: 0, confirmed_meetings: 0, upcoming_meetings: 0 };
-  const attention = attentionQuery.rows[0] || { unreplied_support: 0, pending_reviews: 0, pending_claims: 0 };
+  const attention = attentionQuery.rows[0] || { unreplied_messages: 0, pending_reviews: 0, pending_claims: 0 };
 
   // Format trend data
   const rawLeads = attributionTrendQuery.rows.length > 0 ? attributionTrendQuery.rows : usersTrendQuery.rows;
@@ -176,7 +178,7 @@ export default async function ConsoleHome() {
   }));
 
   const hasPendingActions =
-    attention.unreplied_support > 0 ||
+    attention.unreplied_messages > 0 ||
     attention.pending_reviews > 0 ||
     attention.pending_claims > 0;
 
@@ -201,12 +203,12 @@ export default async function ConsoleHome() {
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-900 sm:p-5">
           <span className="font-semibold uppercase tracking-wider text-amber-800">Action required:</span>
           <div className="flex flex-wrap items-center gap-2">
-            {attention.unreplied_support > 0 && (
+            {attention.unreplied_messages > 0 && (
               <Link
-                href="/console/attention"
+                href="/console/forms"
                 className="rounded-full bg-white px-3 py-1 font-medium shadow-sm transition-colors hover:bg-amber-100"
               >
-                {attention.unreplied_support} support {attention.unreplied_support === 1 ? "ticket" : "tickets"} awaiting reply →
+                {attention.unreplied_messages} {attention.unreplied_messages === 1 ? "message" : "messages"} awaiting reply →
               </Link>
             )}
             {attention.pending_claims > 0 && (

@@ -284,3 +284,70 @@ export async function deleteFormSubmission(formId: number, submissionId: number)
   ]);
   return (result.rowCount ?? 0) > 0;
 }
+
+export async function getFormSubmissionById(formId: number, submissionId: number): Promise<FormSubmissionRow | null> {
+  const result = await pool.query<FormSubmissionRow>(
+    `SELECT s.id, s.field_values, s.page_url, s.created_at, s.contact_id,
+            c.email AS contact_email, c.name AS contact_name
+     FROM form_submissions s LEFT JOIN contacts c ON c.id = s.contact_id
+     WHERE s.id = $1 AND s.form_id = $2`,
+    [submissionId, formId],
+  );
+  return result.rows[0] || null;
+}
+
+/** The recipient and display name for a response, independent of whether
+ * its email/name fields were ever routed onto a contact record (a field's
+ * "add to contact" tick can be off, but a reply still needs somewhere to
+ * send to). Prefers the matched contact -- it may hold a name filled in
+ * from elsewhere -- then falls back to the raw submitted answers. */
+export function submissionReplyTarget(
+  form: FormDefinition,
+  submission: FormSubmissionRow,
+): { name: string; email: string } {
+  const emailField = form.fields.find((f) => f.type === "email");
+  const fullNameField = form.fields.find((f) => f.type === "full_name");
+  const firstNameField = form.fields.find((f) => f.type === "first_name");
+  const lastNameField = form.fields.find((f) => f.type === "last_name");
+
+  const email = submission.contact_email || (emailField ? submission.field_values[emailField.key] : "") || "";
+
+  let name = submission.contact_name || (fullNameField ? submission.field_values[fullNameField.key] : "") || "";
+  if (!name && (firstNameField || lastNameField)) {
+    name = [firstNameField && submission.field_values[firstNameField.key], lastNameField && submission.field_values[lastNameField.key]]
+      .filter(Boolean)
+      .join(" ");
+  }
+  return { name, email: email.trim() };
+}
+
+export type FormSubmissionReply = {
+  id: number;
+  submission_id: number;
+  admin_email: string;
+  from_email: string;
+  message: string;
+  sent_at: Date;
+};
+
+export async function listFormSubmissionReplies(submissionId: number): Promise<FormSubmissionReply[]> {
+  const result = await pool.query<FormSubmissionReply>(
+    "SELECT id, submission_id, admin_email, from_email, message, sent_at FROM form_submission_replies WHERE submission_id = $1 ORDER BY sent_at ASC",
+    [submissionId],
+  );
+  return result.rows;
+}
+
+export async function insertFormSubmissionReply(input: {
+  submissionId: number;
+  adminEmail: string;
+  fromEmail: string;
+  message: string;
+}): Promise<FormSubmissionReply> {
+  const result = await pool.query<FormSubmissionReply>(
+    `INSERT INTO form_submission_replies (submission_id, admin_email, from_email, message)
+     VALUES ($1, $2, $3, $4) RETURNING id, submission_id, admin_email, from_email, message, sent_at`,
+    [input.submissionId, input.adminEmail, input.fromEmail, input.message],
+  );
+  return result.rows[0];
+}

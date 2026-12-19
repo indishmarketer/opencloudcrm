@@ -39,7 +39,7 @@ const baseNavGroups = [
       { href: "/console/courses", label: "Courses" },
       { href: "/console/directory", label: "Tools directory" },
       { href: "/console/guide-files", label: "Free guide files" },
-      { href: "/console/forms", label: "Forms" },
+      { href: "/console/forms", label: "Forms and responses" },
     ],
   },
   {
@@ -48,7 +48,6 @@ const baseNavGroups = [
       { href: "/console/sales", label: "Sales" },
       { href: "/console/links", label: "Link shortener" },
       { href: "/console/meetings", label: "Meetings" },
-      { href: "/console/support", label: "Support" },
     ],
   },
   {

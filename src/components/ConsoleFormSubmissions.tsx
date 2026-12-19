@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -53,7 +53,6 @@ export default function ConsoleFormSubmissions({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<number | null>(null);
 
   // Columns come from the form's current field list, plus any key that only
   // exists in older responses -- a field renamed or removed since should not
@@ -185,63 +184,41 @@ export default function ConsoleFormSubmissions({
             </thead>
             <tbody className="divide-y divide-line">
               {filtered.map((row) => (
-                <Fragment key={row.id}>
-                  <tr>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-soft">{formatTime(row.created_at)}</td>
-                    <td className="px-4 py-3">
-                      {row.contact_id ? (
-                        <Link href={`/console/contacts/${row.contact_id}`} className="underline">
-                          {row.contact_name || row.contact_email}
-                        </Link>
-                      ) : (
-                        <span className="text-ink-soft">Anonymous</span>
-                      )}
+                <tr key={row.id}>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-soft">{formatTime(row.created_at)}</td>
+                  <td className="px-4 py-3">
+                    {row.contact_id ? (
+                      <Link href={`/console/contacts/${row.contact_id}`} className="underline">
+                        {row.contact_name || row.contact_email}
+                      </Link>
+                    ) : (
+                      <span className="text-ink-soft">Anonymous</span>
+                    )}
+                  </td>
+                  {columns.slice(0, 3).map((col) => (
+                    <td key={col.key} className="hidden max-w-[220px] truncate px-4 py-3 lg:table-cell">
+                      {row.field_values[col.key] || <span className="text-ink-soft">—</span>}
                     </td>
-                    {columns.slice(0, 3).map((col) => (
-                      <td key={col.key} className="hidden max-w-[220px] truncate px-4 py-3 lg:table-cell">
-                        {row.field_values[col.key] || <span className="text-ink-soft">—</span>}
-                      </td>
-                    ))}
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setExpanded(expanded === row.id ? null : row.id)}
-                          className="rounded-full border border-line px-3 py-1.5 text-xs font-medium transition-colors hover:border-ink"
-                        >
-                          {expanded === row.id ? "Hide" : "View all"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeSubmission(row)}
-                          disabled={busyId === row.id}
-                          className={pillDanger}
-                        >
-                          {busyId === row.id ? "Deleting…" : "Delete"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                  {expanded === row.id && (
-                    <tr className="bg-paper-soft/50">
-                      <td colSpan={columns.slice(0, 3).length + 3} className="px-4 py-4">
-                        <dl className="grid gap-3 sm:grid-cols-2">
-                          {columns.map((col) => (
-                            <div key={col.key}>
-                              <dt className="text-xs text-ink-soft">{col.label}</dt>
-                              <dd className="whitespace-pre-wrap text-sm">
-                                {row.field_values[col.key] || "—"}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                        {row.page_url && (
-                          <p className="mt-3 break-all text-xs text-ink-soft">Submitted from {row.page_url}</p>
-                        )}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+                  ))}
+                  <td className="px-4 py-3 text-right">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <Link
+                        href={`/console/forms/${formId}/submissions/${row.id}`}
+                        className="rounded-full border border-line px-3 py-1.5 text-xs font-medium transition-colors hover:border-ink"
+                      >
+                        View message
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => removeSubmission(row)}
+                        disabled={busyId === row.id}
+                        className={pillDanger}
+                      >
+                        {busyId === row.id ? "Deleting…" : "Delete"}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
               ))}
             </tbody>
           </table>

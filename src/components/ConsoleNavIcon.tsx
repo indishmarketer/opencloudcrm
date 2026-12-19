@@ -18,13 +18,6 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 11a3 3 0 0 0 0-6M18 20c0-2.2-.8-4-2-5" />
     </>
   ),
-  "/console/support": (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="3.5" />
-      <path d="m14.5 9.5 3-3M6.5 17.5l3-3M14.5 14.5l3 3M6.5 6.5l3 3" />
-    </>
-  ),
   "/console/email": (
     <>
       <rect x="2.5" y="5" width="19" height="14" rx="2" />

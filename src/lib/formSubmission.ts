@@ -8,6 +8,15 @@ import { escapeHtml } from "@/lib/escapeHtml";
 import { raiseInboxAlert } from "@/lib/systemAlerts";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { completeContactVerification, completeNewsletterVerification } from "@/lib/otpCompletion";
+import { SENDER_VALUES } from "@/lib/emailSenders";
+import { getReplyToEmail } from "@/lib/businessProfile";
+import {
+  getFormById,
+  getFormSubmissionById,
+  submissionReplyTarget,
+  insertFormSubmissionReply,
+  type FormSubmissionReply,
+} from "@/lib/forms";
 import {
   extractContactData,
   type FormDefinition,
@@ -237,4 +246,55 @@ export async function completeFormSubmission(input: {
   }).catch(() => {});
 
   return { submissionId, contactId };
+}
+
+export type ReplyToFormSubmissionResult =
+  | { ok: true; reply: FormSubmissionReply }
+  | { ok: false; status: number; error: string };
+
+/** Replies to one recorded response by email, from one of the site's own
+ * verified sending addresses. The one place this happens: the console
+ * reply route (session auth) and the v1 API route (token auth, exposed to
+ * MCP as reply_to_form_submission) both call straight through to this. */
+export async function replyToFormSubmission(input: {
+  formId: number;
+  submissionId: number;
+  adminEmail: string;
+  fromEmail: string;
+  message: string;
+}): Promise<ReplyToFormSubmissionResult> {
+  const message = input.message.trim();
+  if (!message) return { ok: false, status: 400, error: "Reply message is required." };
+  if (!SENDER_VALUES.includes(input.fromEmail)) {
+    return { ok: false, status: 400, error: "Pick one of the site's own sending addresses." };
+  }
+
+  const form = await getFormById(input.formId);
+  if (!form) return { ok: false, status: 404, error: "Form not found." };
+  const submission = await getFormSubmissionById(input.formId, input.submissionId);
+  if (!submission) return { ok: false, status: 404, error: "Response not found." };
+
+  const target = submissionReplyTarget(form, submission);
+  if (!target.email) return { ok: false, status: 409, error: "This response has no email address to reply to." };
+
+  const greeting = target.name ? `Hi ${escapeHtml(target.name)},` : "Hi,";
+  const html = `<p>${greeting}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`;
+  const sendResult = await sendEmail({
+    to: target.email,
+    subject: "Re: your message",
+    html,
+    from: input.fromEmail,
+    replyTo: await getReplyToEmail(),
+    category: "system",
+    trackOpens: false,
+  });
+  if (!sendResult.ok) return { ok: false, status: 502, error: "Failed to send reply email." };
+
+  const reply = await insertFormSubmissionReply({
+    submissionId: input.submissionId,
+    adminEmail: input.adminEmail,
+    fromEmail: input.fromEmail,
+    message,
+  });
+  return { ok: true, reply };
 }
