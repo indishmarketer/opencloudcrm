@@ -3,11 +3,13 @@
 import { useState } from "react";
 import EmailInput from "@/components/EmailInput";
 import Turnstile from "@/components/Turnstile";
+import UpdatesOptIn from "@/components/UpdatesOptIn";
 
 export default function ContactClient() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [updatesOptIn, setUpdatesOptIn] = useState(true);
   const [token, setToken] = useState("");
   const [step, setStep] = useState<"form" | "otp" | "done">("form");
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +33,7 @@ export default function ContactClient() {
         body: JSON.stringify({
           formId: 4,
           pageUrl: typeof window !== "undefined" ? window.location.href : "https://indishmarketer.com/contact",
-          fields: { name, email, message },
+          fields: { name, email, message, email_consent: updatesOptIn ? "true" : "false" },
           turnstileToken: token,
         }),
       });
@@ -71,7 +73,7 @@ export default function ContactClient() {
           step: "verify-otp",
           otpEmail: otpEmail || email,
           otpCode,
-          fields: { name, email, message },
+          fields: { name, email, message, email_consent: updatesOptIn ? "true" : "false" },
           turnstileToken: token,
           pageUrl: typeof window !== "undefined" ? window.location.href : "https://indishmarketer.com/contact",
         }),
@@ -215,6 +217,8 @@ export default function ContactClient() {
                 className="mt-1.5 w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition focus:border-accent"
               />
             </div>
+
+            <UpdatesOptIn checked={updatesOptIn} onChange={setUpdatesOptIn} />
 
             <div className="pt-1">
               <Turnstile onToken={setToken} />

@@ -39,6 +39,7 @@ const baseNavGroups = [
       { href: "/console/courses", label: "Courses" },
       { href: "/console/directory", label: "Tools directory" },
       { href: "/console/guide-files", label: "Free guide files" },
+      { href: "/console/forms", label: "Forms" },
     ],
   },
   {

@@ -230,6 +230,7 @@ function ElementIcon({ type, className = "h-5 w-5" }: { type: FormElementType; c
         </svg>
       );
     case "checkbox":
+    case "email_consent":
       return (
         <svg aria-hidden="true" viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="2" /><path d="m9 12 2 2 4-4" />
@@ -349,6 +350,15 @@ function createElement(type: FormElementType): FormCanvasElement {
       };
     case "checkbox":
       return { id, type, fieldLabel: "I agree to the terms and privacy policy", fieldKey: "consent", fieldRequired: true };
+    case "email_consent":
+      return {
+        id,
+        type,
+        fieldLabel: "Email me occasional updates, tips, and requests for feedback. You can unsubscribe anytime.",
+        fieldKey: "email_consent",
+        fieldDefaultValue: "true",
+        fieldRequired: false,
+      };
     case "country":
       return { id, type, fieldLabel: "Country", fieldKey: "country", fieldRequired: false };
     case "address":
@@ -931,9 +941,9 @@ function SortableElementItem({
                 </div>
               ))}
             </div>
-          ) : element.type === "checkbox" ? (
+          ) : element.type === "checkbox" || element.type === "email_consent" ? (
             <div className="flex items-center gap-2 pt-1">
-              <input type="checkbox" disabled className="h-4 w-4 rounded border-line accent-ink" />
+              <input type="checkbox" disabled defaultChecked={element.type === "email_consent"} className="h-4 w-4 rounded border-line accent-ink" />
               <span
                 className="text-sm text-ink-soft"
                 style={{

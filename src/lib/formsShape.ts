@@ -26,6 +26,7 @@ export type ContactTarget =
   | "phone"
   | "country"
   | "address"
+  | "marketing_consent"
   | "detail";
 
 export const CONTACT_TARGET_LABELS: Record<ContactTarget, string> = {
@@ -36,6 +37,7 @@ export const CONTACT_TARGET_LABELS: Record<ContactTarget, string> = {
   phone: "phone",
   country: "country",
   address: "address",
+  marketing_consent: "marketing email consent",
   detail: "extra contact detail",
 };
 
@@ -56,6 +58,8 @@ export function contactTargetFor(type: FormElementType | FormFieldType): Contact
       return "first_name";
     case "last_name":
       return "last_name";
+    case "email_consent":
+      return "marketing_consent";
     default:
       return "detail";
   }
@@ -81,6 +85,7 @@ export type FormFieldType =
   | "radio"
   | "multiselect"
   | "checkbox"
+  | "email_consent"
   | "country"
   | "address"
   | "number"
@@ -98,6 +103,7 @@ export const FORM_FIELD_TYPES: { value: FormFieldType; label: string }[] = [
   { value: "radio", label: "Single select" },
   { value: "multiselect", label: "Multi select" },
   { value: "checkbox", label: "Checkbox" },
+  { value: "email_consent", label: "Email updates consent" },
   { value: "country", label: "Country" },
   { value: "address", label: "Address" },
   { value: "number", label: "Number" },
@@ -123,6 +129,7 @@ export const FORM_ELEMENT_TYPES = [
   "radio",
   "multiselect",
   "checkbox",
+  "email_consent",
   "country",
   "address",
   "number",
@@ -158,6 +165,7 @@ export const FORM_ELEMENT_PALETTE: {
   { type: "radio", label: "Single select", category: "fields", description: "Radio choices where one can be chosen" },
   { type: "multiselect", label: "Multi select", category: "fields", description: "Checkbox choices for multiple picks" },
   { type: "checkbox", label: "Checkbox", category: "fields", description: "Single checkbox or consent toggle" },
+  { type: "email_consent", label: "Email updates consent", category: "fields", description: "Opts the contact into marketing email when ticked; wording matches the signup page" },
   { type: "country", label: "Country", category: "fields", description: "Searchable country selector with flags" },
   { type: "address", label: "Address", category: "fields", description: "Street or postal address" },
   { type: "number", label: "Number", category: "fields", description: "Numeric input" },
@@ -384,6 +392,10 @@ export type FormContactData = {
   phone: string | null;
   country: string | null;
   address: string | null;
+  /** True only when an "email_consent" element was present and ticked.
+   * Never implied by merely submitting the form -- see contacts.ts
+   * confirmContactSubscribed, which this is the one generic trigger for. */
+  marketingConsent: boolean;
   details: FormContactDetail[];
 };
 
@@ -399,6 +411,7 @@ export function extractContactData(fields: FormField[], values: SubmittedValues)
     phone: null,
     country: null,
     address: null,
+    marketingConsent: false,
     details: [],
   };
 
@@ -428,6 +441,9 @@ export function extractContactData(fields: FormField[], values: SubmittedValues)
         break;
       case "address":
         if (!data.address) data.address = value.slice(0, 500);
+        break;
+      case "marketing_consent":
+        if (value === "true") data.marketingConsent = true;
         break;
       case "detail":
         data.details.push({
@@ -465,6 +481,7 @@ export const FORM_AUTHORING_NOTES = [
   "A button's size comes from elementStyle.width / height; buttonAlign only positions a button that has no explicit width.",
   "addToContact is a yes/no per element. Where an answer lands is fixed by the element type, never chosen. Everything submitted is recorded in the form's responses either way.",
   "verifyEmail adds a 6-digit code plus a magic link before the submission is recorded. It needs a visible email element on the form.",
+  "email_consent is a checkbox that opts the contact into marketing email when ticked at submit time; it never implies consent just by the form being submitted.",
   "Submissions can start an automation: use the custom_form.submitted workflow trigger, with its formId set to a form's id to scope it to that form alone.",
 ];
 
@@ -481,6 +498,7 @@ export function isFieldElementType(type: FormElementType): boolean {
     "radio",
     "multiselect",
     "checkbox",
+    "email_consent",
     "country",
     "address",
     "number",

@@ -1082,7 +1082,7 @@ export default function SavedForm({
                       </option>
                     ))}
                   </select>
-                ) : el.type === "checkbox" ? (
+                ) : el.type === "checkbox" || el.type === "email_consent" ? (
                   <label
                     className="inline-flex items-center gap-2 text-sm font-medium"
                     style={labelStyle(design, el, designOverride)}
@@ -1209,7 +1209,7 @@ export default function SavedForm({
                           </option>
                         ))}
                       </select>
-                    ) : f.type === "checkbox" ? (
+                    ) : f.type === "checkbox" || f.type === "email_consent" ? (
                       <label className="inline-flex items-center gap-2 text-sm font-medium" htmlFor={id}>
                         <input
                           id={id}

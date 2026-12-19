@@ -1,5 +1,5 @@
 import { pool } from "@/lib/db";
-import { ensureContact, recordContactActivity } from "@/lib/contacts";
+import { ensureContact, recordContactActivity, confirmContactSubscribed } from "@/lib/contacts";
 import { getPageSource } from "@/lib/pageSources";
 import { sourcePath } from "@/lib/pageSourcesShape";
 import { normalizeCountry } from "@/lib/countries";
@@ -158,6 +158,13 @@ export async function completeFormSubmission(input: {
         pageUrl,
       },
     }).catch((err) => console.error("recording form activity failed (non-fatal):", err));
+  }
+
+  // The one generic trigger for marketing consent across every form: an
+  // "email_consent" element ticked at submit time. Works the same on any
+  // form, not just the seeded Contact/Newsletter ones.
+  if (contactId && email && contactData.marketingConsent) {
+    await confirmContactSubscribed(email).catch((err) => console.error("form consent opt-in failed (non-fatal):", err));
   }
 
   // The two built-in behaviours a form can still carry. They are no longer a
