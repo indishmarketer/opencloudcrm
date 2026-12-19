@@ -196,6 +196,7 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
         {tab === "links" ? (
           <LinksTab
             links={links}
+            categories={categories}
             base={base}
             onCreate={() => setCreating(true)}
             onEdit={(l) => setEditing(l)}
@@ -263,8 +264,13 @@ export default function ConsoleLinks({ siteUrl }: { siteUrl: string }) {
 /* ---- Links tab ---------------------------------------------------------- */
 const PAGE_SIZES = [10, 25, 50];
 
-function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
+function LinksTab({ links, categories, categoryContext, base, onCreate, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
   links: LinkRow[] | null;
+  categories: CategoryRow[] | null;
+  /** When shown inside a category's own detail view, the id of that
+   * category -- enables the extra "Remove from this category" bulk action,
+   * which doesn't make sense from the plain Links tab. */
+  categoryContext?: number;
   base: string;
   onCreate: () => void;
   onEdit: (l: LinkRow) => void;
@@ -277,6 +283,9 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onMoveCategory, 
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulkMoving, setBulkMoving] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   if (links === null) return <p className="text-sm text-ink-soft">Loading...</p>;
   if (links.length === 0) {
@@ -298,20 +307,131 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onMoveCategory, 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
   const rows = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const allFilteredSelected = filtered.length > 0 && filtered.every((l) => selected.has(l.id));
+  const selectedLinks = links.filter((l) => selected.has(l.id));
+
+  function toggleOne(id: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllFiltered() {
+    setSelected((prev) => {
+      if (allFilteredSelected) {
+        const next = new Set(prev);
+        for (const l of filtered) next.delete(l.id);
+        return next;
+      }
+      const next = new Set(prev);
+      for (const l of filtered) next.add(l.id);
+      return next;
+    });
+  }
+
+  async function bulkDelete() {
+    const ids = [...selected];
+    const ok = await confirm({
+      message: `Delete ${ids.length} short link${ids.length === 1 ? "" : "s"}? Their click history is deleted too and the slugs become free again.`,
+      confirmLabel: "Delete",
+    });
+    if (!ok) return;
+    setBulkBusy(true);
+    try {
+      await Promise.all(ids.map((id) => fetch(`/api/console/links/${id}`, { method: "DELETE" })));
+      setSelected(new Set());
+      onChanged();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function bulkRemoveFromCategory() {
+    if (categoryContext === undefined) return;
+    const ids = [...selected];
+    const ok = await confirm({
+      message: `Remove ${ids.length} link${ids.length === 1 ? "" : "s"} from this category? They are not deleted, only taken out of this folder.`,
+      confirmLabel: "Remove",
+    });
+    if (!ok) return;
+    setBulkBusy(true);
+    try {
+      await Promise.all(
+        selectedLinks.map((l) => {
+          const nextIds = l.categories.map((c) => c.id).filter((id) => id !== categoryContext);
+          return fetch(`/api/console/links/${l.id}/categories`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ categoryIds: nextIds }),
+          });
+        }),
+      );
+      setSelected(new Set());
+      onChanged();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function applyBulkMove(addCategoryIds: number[]) {
+    setBulkBusy(true);
+    try {
+      await Promise.all(
+        selectedLinks.map((l) => {
+          const nextIds = [...new Set([...l.categories.map((c) => c.id), ...addCategoryIds])];
+          return fetch(`/api/console/links/${l.id}/categories`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ categoryIds: nextIds }),
+          });
+        }),
+      );
+      setSelected(new Set());
+      setBulkMoving(false);
+      onChanged();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   return (
     <div>
-      <input
-        value={q}
-        onChange={(e) => { setQ(e.target.value); setPage(0); }}
-        placeholder="Search by name, short link or destination…"
-        className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:w-80"
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setPage(0); }}
+          placeholder="Search by name, short link or destination…"
+          className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:w-80"
+        />
+      </div>
+
+      {selected.size > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper-soft/70 px-3 py-2">
+          <span className="text-sm font-medium">{selected.size} selected</span>
+          <button onClick={() => setBulkMoving(true)} disabled={bulkBusy} className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium transition-colors hover:border-ink disabled:opacity-50">
+            Move to category
+          </button>
+          {categoryContext !== undefined && (
+            <button onClick={bulkRemoveFromCategory} disabled={bulkBusy} className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium transition-colors hover:border-ink disabled:opacity-50">
+              Remove from this category
+            </button>
+          )}
+          <button onClick={bulkDelete} disabled={bulkBusy} className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-600 disabled:opacity-50">
+            {bulkBusy ? "Working…" : "Delete"}
+          </button>
+          <button onClick={() => setSelected(new Set())} className="text-xs text-ink-soft hover:underline">Clear selection</button>
+        </div>
+      )}
 
       <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-paper shadow-sm">
         <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-line bg-paper-soft/60 text-left text-xs uppercase tracking-wide text-ink-soft">
+              <th className="w-10 px-4 py-2.5">
+                <input type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="Select all" className="h-4 w-4 rounded border-line" />
+              </th>
               <th className="px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Short link</th>
               <th className="px-4 py-2.5 font-medium">Clicks</th>
@@ -320,9 +440,21 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onMoveCategory, 
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-ink-soft">No links match “{q}”.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-ink-soft">No links match “{q}”.</td></tr>
             ) : rows.map((link) => (
-              <LinkRowView key={link.id} link={link} base={base} onEdit={onEdit} onAnalytics={onAnalytics} onMoveCategory={onMoveCategory} onOpenCategory={onOpenCategory} onChanged={onChanged} confirm={confirm} />
+              <LinkRowView
+                key={link.id}
+                link={link}
+                base={base}
+                selected={selected.has(link.id)}
+                onToggleSelect={() => toggleOne(link.id)}
+                onEdit={onEdit}
+                onAnalytics={onAnalytics}
+                onMoveCategory={onMoveCategory}
+                onOpenCategory={onOpenCategory}
+                onChanged={onChanged}
+                confirm={confirm}
+              />
             ))}
           </tbody>
         </table>
@@ -346,13 +478,52 @@ function LinksTab({ links, base, onCreate, onEdit, onAnalytics, onMoveCategory, 
           <button onClick={() => setPage(pageCount - 1)} disabled={currentPage >= pageCount - 1} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-40">Last</button>
         </div>
       </div>
+
+      {bulkMoving && (
+        <BulkMoveModal
+          count={selected.size}
+          categories={categories}
+          busy={bulkBusy}
+          onClose={() => setBulkMoving(false)}
+          onApply={applyBulkMove}
+        />
+      )}
     </div>
   );
 }
 
-function LinkRowView({ link, base, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
+/* ---- Bulk move-to-category modal (additive -- existing categories on
+ * each selected link are kept, the picked ones are added) ---------------- */
+function BulkMoveModal({ count, categories, busy, onClose, onApply }: {
+  count: number;
+  categories: CategoryRow[] | null;
+  busy: boolean;
+  onClose: () => void;
+  onApply: (categoryIds: number[]) => void;
+}) {
+  const [categoryIds, setCategoryIds] = useState<number[]>([]);
+
+  return (
+    <ConsoleModal title={`Move ${count} link${count === 1 ? "" : "s"} to category`} onClose={onClose} size="md">
+      <div className="space-y-4">
+        <CategoryPicker categories={categories} selected={categoryIds} onChange={setCategoryIds} />
+        <p className="text-xs text-ink-soft">Adds these links to the categories you pick. Any categories they&apos;re already in are kept.</p>
+        <div className="flex gap-2 pt-1">
+          <button onClick={() => onApply(categoryIds)} disabled={busy || categoryIds.length === 0} className={primaryBtn}>
+            {busy ? "Moving..." : "Move"}
+          </button>
+          <button onClick={onClose} className="rounded-full border border-line px-5 py-2.5 text-sm font-medium transition-colors hover:border-ink">Cancel</button>
+        </div>
+      </div>
+    </ConsoleModal>
+  );
+}
+
+function LinkRowView({ link, base, selected, onToggleSelect, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
   link: LinkRow;
   base: string;
+  selected: boolean;
+  onToggleSelect: () => void;
   onEdit: (l: LinkRow) => void;
   onAnalytics: (id: number) => void;
   onMoveCategory: (l: LinkRow) => void;
@@ -381,6 +552,15 @@ function LinkRowView({ link, base, onEdit, onAnalytics, onMoveCategory, onOpenCa
 
   return (
     <tr className="border-b border-line align-middle last:border-0">
+      <td className="px-4 py-3">
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onToggleSelect}
+          aria-label={`Select ${link.label || link.slug}`}
+          className="h-4 w-4 rounded border-line"
+        />
+      </td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium text-ink">{link.label || <span className="text-ink-soft">(no name)</span>}</span>
@@ -678,6 +858,7 @@ function CategoriesTab({ categories, openCategory, refreshKey, base, onOpen, onC
       <CategoryDetailView
         key={`${openCategory}-${refreshKey}`}
         categoryId={Number(openCategory)}
+        categories={categories}
         base={base}
         onBack={() => onOpen(null)}
         onChanged={onChanged}
@@ -807,8 +988,9 @@ function CategoryRenameModal({ category, onClose, onSaved }: { category: Categor
   );
 }
 
-function CategoryDetailView({ categoryId, base, onBack, onChanged, onEditLink, onAnalyticsLink, onMoveCategory, confirm }: {
+function CategoryDetailView({ categoryId, categories, base, onBack, onChanged, onEditLink, onAnalyticsLink, onMoveCategory, confirm }: {
   categoryId: number;
+  categories: CategoryRow[] | null;
   base: string;
   onBack: () => void;
   onChanged: () => void;
@@ -861,21 +1043,11 @@ function CategoryDetailView({ categoryId, base, onBack, onChanged, onEditLink, o
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-3 sm:max-w-lg">
-        <BigStat label="Links" value={analytics.link_count} />
-        <BigStat label="Clicks (28 days)" value={analytics.clicks_28d} />
-        <BigStat label="Clicks (all time)" value={analytics.total_clicks} />
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Donut title="Clicks by country (28 days)" rows={analytics.by_country.map((c) => ({ label: c.country, value: c.clicks }))} />
-        <Donut title="Clicks by source (28 days)" rows={analytics.by_source.map((s) => ({ label: s.source, value: s.clicks }))} />
-      </div>
-
-      <div className="mt-8">
-        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-soft">Links in this category</p>
+      <div className="mt-6">
         <LinksTab
           links={links}
+          categories={categories}
+          categoryContext={categoryId}
           base={base}
           onCreate={() => {}}
           onEdit={onEditLink}
@@ -884,6 +1056,20 @@ function CategoryDetailView({ categoryId, base, onBack, onChanged, onEditLink, o
           onChanged={() => { load(); onChanged(); }}
           confirm={confirm}
         />
+      </div>
+
+      <div className="mt-10">
+        <p className="mb-3 text-xs font-medium uppercase tracking-wide text-ink-soft">Category analytics</p>
+        <div className="grid grid-cols-3 gap-3 sm:max-w-lg">
+          <BigStat label="Links" value={analytics.link_count} />
+          <BigStat label="Clicks (28 days)" value={analytics.clicks_28d} />
+          <BigStat label="Clicks (all time)" value={analytics.total_clicks} />
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <Donut title="Clicks by country (28 days)" rows={analytics.by_country.map((c) => ({ label: c.country, value: c.clicks }))} />
+          <Donut title="Clicks by source (28 days)" rows={analytics.by_source.map((s) => ({ label: s.source, value: s.clicks }))} />
+        </div>
       </div>
 
       {renaming && (
