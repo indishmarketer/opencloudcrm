@@ -8,9 +8,16 @@ import NotLiveYet from "@/components/NotLiveYet";
 // build that ran while the database was unreachable.
 export const revalidate = 300;
 
+// Temporary site-verification tag, homepage only -- remove this `other`
+// block (and this comment) once the verification job it supports is done.
+const SITE_VERIFICATION_META = {
+  "impact-site-verification": "c8d6922e-e61c-4153-afe0-68d7e40edb61",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPublishedPage("/");
-  return page ? sitePageMetadata(page, "/") : { robots: { index: false, follow: false } };
+  const base: Metadata = page ? await sitePageMetadata(page, "/") : { robots: { index: false, follow: false } };
+  return { ...base, other: { ...base.other, ...SITE_VERIFICATION_META } };
 }
 
 export default async function Home() {
