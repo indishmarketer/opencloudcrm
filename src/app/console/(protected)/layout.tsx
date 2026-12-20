@@ -22,6 +22,8 @@ const baseNavGroups = [
     title: "CRM & Audience",
     links: [
       { href: "/console/contacts", label: "Contacts" },
+      { href: "/console/sales", label: "Sales" },
+      { href: "/console/meetings", label: "Meetings" },
     ],
   },
   {
@@ -37,18 +39,16 @@ const baseNavGroups = [
       { href: "/console/blog", label: "Blog" },
       { href: "/console/media", label: "Media Library" },
       { href: "/console/courses", label: "Courses" },
-      { href: "/console/directory", label: "Tools directory" },
-      { href: "/console/servers", label: "Server finder" },
       { href: "/console/guide-files", label: "Free guide files" },
       { href: "/console/forms", label: "Forms and responses" },
     ],
   },
   {
-    title: "Growth & Marketing",
+    title: "Internal Tools",
     links: [
-      { href: "/console/sales", label: "Sales" },
       { href: "/console/links", label: "Link shortener" },
-      { href: "/console/meetings", label: "Meetings" },
+      { href: "/console/directory", label: "Tools directory" },
+      { href: "/console/servers", label: "Server finder" },
     ],
   },
   {
