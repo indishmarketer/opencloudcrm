@@ -56,6 +56,10 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const catalog = await run("list_server_catalog");
   assert.equal(catalog.providers[0].url, data.url); assert.ok(!("website_url" in catalog.providers[0])); assert.ok(!("affiliate_url" in catalog.providers[0])); assert.equal(catalog.plans.length, 2);
   assert.equal(catalog.providers[0].reference_url, data.reference_url);
+  const edited = await run("save_server_plan", { id: plan.id, version: plan.version, data: { ...planData, description: "Updated through MCP" } });
+  assert.equal(edited.version, plan.version + 1);
+  assert.equal((await run("list_server_catalog")).plans.find((item) => item.id === plan.id).description, "Updated through MCP");
+  await assert.rejects(run("save_server_plan", { id: plan.id, version: plan.version, data: planData }), /changed/);
   const { findPublicServers, getAffiliateDestination } = await import("../src/lib/servers/publicCatalog.ts");
   for (const q of ["KVM2", "KVM 2", "kvm-2", "Business VPS"]) assert.deepEqual((await findPublicServers({ ...defaultFilters(), q })).results.map((r) => r.offer.id), [offer.id], q);
   assert.deepEqual((await findPublicServers({ ...defaultFilters(), q: "KVM20" })).results.map((r) => r.offer.id), [largeOffer.id]);
