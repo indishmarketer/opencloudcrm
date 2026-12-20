@@ -27,7 +27,7 @@ export async function getServerCatalog(): Promise<Catalog> {
       LEFT JOIN server_price_observations b ON b.id = o.current_price_id
       ORDER BY o.updated_at DESC, o.id DESC LIMIT 1000`),
   ]);
-  return { providers: providers.rows, plans: plans.rows, offers: offers.rows };
+  return { providers: providers.rows.map(({ website_url: _website, affiliate_url, ...provider }) => ({ ...provider, url: affiliate_url, logo_url: provider.logo_url ?? null })), plans: plans.rows, offers: offers.rows };
 }
 
 const TABLES = { providers: "server_providers", plans: "server_plans", offers: "server_offers" } as const;
@@ -71,10 +71,13 @@ export async function saveServerRecord(args: {
     let action = id === null ? "created" : "updated";
     if (entity === "providers") {
       const value = data as ProviderInput;
-      if (!isOwner && (value.affiliate_url !== (before?.affiliate_url ?? null) || value.affiliate_approved !== (before?.affiliate_approved ?? false))) {
+      if (!isOwner && (value.url !== (before?.affiliate_url ?? null) || value.affiliate_approved !== (before?.affiliate_approved ?? false))) {
         throw new CatalogError("Only the owner can change affiliate approval or destinations.", 403);
       }
-      after = await writeRow(client, entity, id, value);
+      const { url, ...fields } = value;
+      // Legacy columns mirror one destination during rolling upgrades.
+      // The console, API, and MCP expose only `url`.
+      after = await writeRow(client, entity, id, { ...fields, affiliate_url: url, website_url: url });
     } else if (entity === "plans") {
       const value = data as PlanInput;
       if (before && before.provider_id !== value.provider_id) throw new CatalogError("A plan's provider cannot be changed. Create a new plan instead.");

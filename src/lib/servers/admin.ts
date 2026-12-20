@@ -5,13 +5,25 @@ import { isConsoleOwner } from "@/lib/consoleAdmins";
 import { isUniqueViolation } from "@/lib/db";
 import { CatalogError } from "@/lib/servers/catalog";
 import { ENTITIES, type ServerEntity } from "@/lib/servers/schemas";
+import { validateToken } from "@/lib/apiTokens";
+import { pool } from "@/lib/db";
 
 export async function serverAdminRequest(req: Request, run: (actor: string, owner: boolean) => Promise<unknown>) {
-  const actor = await getAdminSessionEmail();
+  const bearer = req.headers.get("authorization")?.startsWith("Bearer ");
+  let actor: string | null = null;
+  let tokenActor = false;
+  if (bearer) {
+    const id = await validateToken(req, req.method === "GET" ? "servers:read" : "servers:write");
+    if (id !== false) {
+      const row = (await pool.query("SELECT created_by FROM api_tokens WHERE id = $1 AND revoked_at IS NULL", [id])).rows[0];
+      actor = row?.created_by ?? null;
+      tokenActor = true;
+    }
+  } else actor = await getAdminSessionEmail();
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (req.method !== "GET" && !isSameOriginPost(req)) return NextResponse.json({ error: "A same-origin request is required." }, { status: 403 });
+  if (!tokenActor && req.method !== "GET" && !isSameOriginPost(req)) return NextResponse.json({ error: "A same-origin request is required." }, { status: 403 });
   try {
-    return NextResponse.json(await run(actor, isConsoleOwner(actor)), { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json(await run(tokenActor ? `api-token:${actor}` : actor, isConsoleOwner(actor)), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof CatalogError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof ZodError) return NextResponse.json({ error: error.issues.map((issue) => `${issue.path.join(".") || "Record"}: ${issue.message}`).join("\n") }, { status: 400 });

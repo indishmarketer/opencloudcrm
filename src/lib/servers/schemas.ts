@@ -32,16 +32,17 @@ export const publicUrlSchema = nullable(text(2000).superRefine((value, ctx) => {
 }));
 
 export const providerSchema = z.object({
-  name, slug, website_url: publicUrlSchema, affiliate_url: publicUrlSchema,
+  name, slug, url: publicUrlSchema, logo_url: publicUrlSchema.default(null),
   affiliate_approved: z.boolean(), description: text(20000), status,
 }).strict().superRefine((value, ctx) => {
-  if (value.status === "published" && (!value.affiliate_approved || !value.affiliate_url || !value.website_url)) {
-    ctx.addIssue({ code: "custom", path: ["status"], message: "Publishing requires a website, an approved affiliate relationship, and an affiliate URL. Save as draft until ready." });
+  if (value.status === "published" && (!value.affiliate_approved || !value.url)) {
+    ctx.addIssue({ code: "custom", path: ["status"], message: "Publishing requires your destination URL and an approved affiliate relationship. Save as draft until ready." });
   }
 });
 
 export const planSchema = z.object({
   provider_id: numberInput(z.number().int().min(1).max(2147483647)), name, slug,
+  search_keywords: z.preprocess((value) => typeof value === "string" ? value.split(/[,\n]/).map((word) => word.trim()).filter(Boolean) : value, z.array(text(80).min(1)).max(30).default([])),
   category: z.enum(["vps", "gpu"]), description: text(20000),
   vcpu: integer, ram_gb: positive, storage_gb: positive,
   storage_type: z.enum(["unknown", "ssd", "nvme", "hdd"]),

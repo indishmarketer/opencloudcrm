@@ -15,10 +15,12 @@ Migration `238_server_catalog.sql` adds independent provider, plan, regional-off
 
 Migration `239_server_pricing_imports.sql` adds scheduled connections, import jobs, mappings, review candidates, alert episodes, and import observation deadlines. Apply it before using pricing imports.
 
+Migration `240_server_catalog_content.sql` adds provider logos, alternate plan search terms, and revision history for finder page content.
+
 ## Manual workflow
 
-1. Add a provider. Enter a name; the slug is generated automatically. Leave the record as a draft if affiliate details are pending.
-2. Use **Add plan** beside the provider. Choose VPS or GPU and enter known hardware specifications. Unknown specifications can remain blank in drafts.
+1. Add a provider. Enter a name and one **URL**: the exact referral, affiliate, or other HTTPS destination you want visitors to use. The slug is generated automatically. Choose an optional logo from the media library. Leave the record as a draft until approval is confirmed.
+2. Use **Add plan** beside the provider. A hosting company can have separate KVM 1, KVM 2, VPS, and GPU plans. Enter known hardware specifications and optional comma-separated alternate names such as `KVM2, KVM 2`. Unknown specifications can remain blank in drafts.
 3. Use **Add offer** beside a plan. Record the region, original currency, hourly/monthly base rate, and whether the base rate applies to the whole instance or each GPU.
 4. Expand additional charges for upfront payments, commitments, renewals, caps, setup fees, storage, transfer, IPv4, and backups. Blank amounts are unknown; enter zero only when a charge is confirmed free.
 5. Add the official pricing source. To verify the price, check the verification box and explain what you checked. The system records the current time and administrator identity.
@@ -30,7 +32,7 @@ Providers, plans, and offers can be edited independently. A saved plan cannot mo
 
 - Drafts do not need affiliate approval or complete hardware information.
 - Only the owner can change affiliate approval or affiliate destinations. Other authenticated console administrators can maintain ordinary catalog fields.
-- Publishing a provider requires a website, affiliate URL, and approved relationship.
+- Publishing a provider requires its chosen destination URL and an approved relationship. The destination is not inferred from a provider website or replaced by an importer.
 - Publishing a plan requires a published provider and CPU, RAM, and storage specifications. GPU plans also require model, GPU count, and VRAM per GPU.
 - Publishing an offer requires a published parent plan/provider, a base price, and a fresh source observation (seven days for manual pricing, or the imported observation’s recorded deadline). Partial billing remains visibly labeled.
 - Public queries check offer and parent publication, affiliate approval, current price observations, availability, and freshness on every request. Drafts, archived records, unavailable offers, and expired prices stay out of public results and comparisons.
@@ -52,6 +54,20 @@ Do not mark billing complete while applicable charges remain unknown. Rates are 
 Search and comparison state lives in a validated, versioned URL fragment. Shared links resolve against current catalog data; they do not freeze a quote.
 
 The entire `/servers` area is currently a direct-link preview while its design is reviewed. All related pages carry noindex metadata and an `X-Robots-Tag` exclusion header; robots.txt blocks the directory, the sitemap excludes it, and site search and default navigation do not promote it. `src/lib/serverDirectoryVisibility.ts` controls public discovery. Keep discovery disabled until the owner approves the design. The finder uses the existing website header, a shared illustrated background, a centered search, and filters that open on request.
+
+The hero uses a rounded cover aligned with the result area. **Help me choose** opens guided questions; the search accepts known plan names, provider names, alternate search terms and supported specifications. `KVM2`, `KVM 2`, and `kvm-2` match the same plan without also matching `KVM20`. Names do not imply hardware: each plan's recorded specifications still determine eligibility.
+
+## Page content and logos
+
+Open `/console/servers/content` to edit the heading, description, FAQs, and provider-logo visibility. Saves require the current version and keep revision history. Only actual uploaded logos from approved, published providers with eligible offers are shown. With enough logos the strip scrolls slowly, pauses on hover/focus, and honors reduced-motion preferences. Empty catalogs display no invented partner logos. Logo images are separate media assets, not additional visitor destination URLs.
+
+## MCP and API access
+
+Both `/api/mcp` (remote) and `scripts/mcp/stdio.mjs` (local) expose the same server tools. Use an existing full-access token or grant `servers:read` and `servers:write` in the API-token console. Read-only tokens cannot write. Only owner-issued tokens may change provider destinations, approval, pricing connections, or offer mappings. Token changes are attributed in audit history.
+
+Start with `server_catalog_schema` to read the current field definitions. Available tools are `list_server_catalog`, `save_server_provider`, `save_server_plan`, `save_server_offer`, `get_server_record_history`, `get_server_pricing_imports`, `save_server_pricing_connection`, `save_server_offer_mapping`, `queue_server_pricing_import`, `review_server_price`, `get_server_finder_content`, and `save_server_finder_content`. Writes use full records and current versions. Archive records using their status. Existing `list_media_images` and `upload_media_image` tools manage logo assets; set the resulting image URL as `logo_url`.
+
+The authenticated API mirrors these controls at `/api/v1/servers`: GET catalog; POST `/{providers|plans|offers}`; PUT `/{entity}/{id}`; GET `/{entity}/{id}` for history; GET/POST `/imports`; GET/PUT `/content`; GET `/schema`. The console uses the same handlers and validation. Provider input has one destination field, `url`; there are no separate website and affiliate destination inputs. Official pricing-source URLs remain evidence for price verification and do not replace the visitor destination.
 
 The public endpoints are `GET /api/servers/offers?filters=<JSON>` and `POST /api/servers/compare` with `{ ids, filters }`. They validate bounded inputs, return no-store responses, and reuse the application's database-backed rate limiter. Public projections exclude administrator identities, internal source notes, audit history, and affiliate destinations. `/servers/go/[offerId]` rechecks eligibility and redirects only to the stored approved affiliate destination; visitor-supplied destinations are ignored.
 

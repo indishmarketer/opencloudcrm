@@ -28,6 +28,8 @@ export const API_SCOPES = [
   "site:write",
   "links:read",
   "links:write",
+  "servers:read",
+  "servers:write",
 ] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 /** A scope as actually stored on a token/grant -- any single scope, or
@@ -49,6 +51,7 @@ export const SCOPE_RESOURCE_LABELS: Record<string, string> = {
   email: "Email templates",
   site: "Site settings",
   links: "Link shortener",
+  servers: "Server catalog, pricing, and finder content",
 };
 
 export const SCOPE_RESOURCES: { resource: string; label: string; read: ApiScope; write: ApiScope }[] = (() => {

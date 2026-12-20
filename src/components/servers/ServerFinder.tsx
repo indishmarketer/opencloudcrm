@@ -8,8 +8,10 @@ import { parseServerSearch } from "@/lib/servers/search";
 import { HardwareFilters, ScenarioControls, ServerSelect } from "@/components/servers/ServerControls";
 import ServerOfferCard from "@/components/servers/ServerOfferCard";
 import ServerGuide from "@/components/servers/ServerGuide";
+import ServerExtras from "@/components/servers/ServerExtras";
+import { DEFAULT_SERVER_CONTENT, type ServerFinderContent, type ProviderLogo } from "@/lib/servers/contentSchema";
 
-export default function ServerFinder({ initialData, initialCategory = "all", initialError = "", guided = false }: { initialData: FinderResponse; initialCategory?: FinderFilters["category"]; initialError?: string; guided?: boolean }) {
+export default function ServerFinder({ initialData, initialCategory = "all", initialError = "", guided = false, content = DEFAULT_SERVER_CONTENT, logos = [] }: { initialData: FinderResponse; initialCategory?: FinderFilters["category"]; initialError?: string; guided?: boolean; content?: ServerFinderContent; logos?: ProviderLogo[] }) {
   const [filters, setFilters] = useState(() => defaultFilters(initialCategory));
   const [draft, setDraft] = useState(() => defaultFilters(initialCategory));
   const [data, setData] = useState(initialData);
@@ -100,8 +102,8 @@ export default function ServerFinder({ initialData, initialCategory = "all", ini
 
   return <div>
     <section className="sf-hero">
-      <h1>{initialCategory === "gpu" ? "Find your next GPU server." : initialCategory === "vps" ? "Find your next VPS." : "Find the right server."}</h1>
-      <p className="sf-hero-copy">Compare VPS and GPU plans by price, hardware, and location.</p>
+      <h1>{initialCategory === "gpu" ? "Find your next GPU server." : initialCategory === "vps" ? "Find your next VPS." : content.hero_title}</h1>
+      <p className="sf-hero-copy">{content.hero_description}</p>
       <form onSubmit={search} className="sf-search-form" role="search" aria-label="Search servers">
         <Search size={22} aria-hidden="true" />
         <label htmlFor="server-search" className="sr-only">Describe the server you need</label>
@@ -109,7 +111,7 @@ export default function ServerFinder({ initialData, initialCategory = "all", ini
         <button type="submit" disabled={!ready} className="sf-button sf-button-primary">Search <ArrowRight size={17} aria-hidden="true" /></button>
       </form>
       <div className="sf-mode" aria-label="Server category">{([['all', 'All servers'], ['vps', 'VPS'], ['gpu', 'GPU']] as const).map(([key, label]) => <button type="button" key={key} aria-pressed={filters.category === key} onClick={() => switchCategory(key)} className={filters.category === key ? "sf-mode-active" : ""}>{label}</button>)}</div>
-      <p className="sf-guide-link">Not sure where to start? <button type="button" onClick={() => setShowGuide(true)}>Help me choose</button></p>
+      <button type="button" className="sf-button sf-button-light sf-guide-cta" onClick={() => setShowGuide(true)}>Help me choose <ArrowRight size={16} aria-hidden="true" /></button>
     </section>
 
     <section id="server-results" className="sf-workspace">
@@ -127,6 +129,7 @@ export default function ServerFinder({ initialData, initialCategory = "all", ini
     </section>
     {selected.length > 0 && <div className="sf-shortlist" aria-label="Comparison shortlist"><div><GitCompareArrows size={19} aria-hidden="true" /><strong>{selected.length} / 4 selected</strong><span>{selected.length < 2 ? "Choose one more to compare" : "Same usage. Clearer trade-offs."}</span></div><div className="sf-shortlist-items">{selected.map((id) => <button type="button" key={id} onClick={() => toggle(id)} aria-label={`Remove offer ${id} from comparison`}>{data.results.find((m) => m.offer.id === id)?.offer.plan.name ?? `Offer ${id}`}<X size={12} aria-hidden="true" /></button>)}</div><div><button type="button" onClick={() => { setSelected([]); window.history.replaceState(null, "", `${window.location.pathname}${encodeFinderState(filters)}`); }} className="sf-text-link">Clear</button>{selected.length >= 2 ? <Link href={`/servers/compare${encodeFinderState(filters, selected)}`} className="sf-button sf-button-primary">Compare offers <ArrowRight size={15} aria-hidden="true" /></Link> : <button type="button" disabled className="sf-button sf-button-primary">Compare offers</button>}</div></div>}
     {showGuide && <ServerGuide filters={filters} facets={data.facets} onClose={() => setShowGuide(false)} onApply={(next, explanation) => { setNotices([explanation]); if (update(next)) { setShowGuide(false); setQuery(""); document.getElementById("server-results")?.scrollIntoView({ behavior: "instant", block: "start" }); } }} />}
+    <ServerExtras content={content} logos={logos} />
     <noscript><p className="sf-notice">Interactive filtering and comparisons require JavaScript. Published plan details and pricing sources are linked above.</p></noscript>
   </div>;
 }

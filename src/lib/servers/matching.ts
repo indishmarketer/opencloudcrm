@@ -2,6 +2,10 @@ import { priceFreshness } from "@/lib/servers/schemas";
 import type { FinderFilters, FinderResponse, Match, PublicOffer } from "@/lib/servers/finder";
 import { estimateOffer, moneyUnits } from "@/lib/servers/pricing";
 
+export function searchWords(value: string): string[] {
+  return value.normalize("NFKC").toLowerCase().replace(/(\p{L})(\d)/gu, "$1 $2").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
+}
+
 export const EUROPE = new Set(["DE", "FI", "FR", "GB", "NL", "IE", "SE", "NO", "ES", "IT", "PL", "CH", "AT", "BE", "DK", "PT", "CZ", "RO", "IS", "EE", "LT", "LV", "HU", "GR", "BG", "HR", "SK", "SI", "LU", "MT", "CY"]);
 export function observedAvailability(offer: PublicOffer, now = Date.now()): PublicOffer["availability"] {
   if (offer.availability === "unavailable") return "unavailable";
@@ -28,8 +32,8 @@ function rejectReason(offer: PublicOffer, f: FinderFilters, now: number): string
   if (f.architecture !== "any" && p.architecture !== f.architecture) return "CPU architecture";
   if (f.storageType !== "any" && p.storage_type !== f.storageType) return "Storage type";
   if (f.cpuAllocation !== "any" && p.cpu_allocation !== f.cpuAllocation) return "CPU allocation";
-  const text = [offer.name, offer.region, offer.country_code, offer.provider.name, p.name, p.description, p.gpu_model].join(" ").toLowerCase();
-  if (!f.q.toLowerCase().split(/\s+/).filter(Boolean).every((token) => text.includes(token))) return "Search terms";
+  const words = new Set(searchWords([offer.name, offer.region, offer.country_code, offer.provider.name, offer.provider.slug, p.name, p.slug, p.description, p.gpu_model, ...(p.search_keywords ?? [])].join(" ")));
+  if (!searchWords(f.q).every((token) => words.has(token))) return "Search terms";
   return null;
 }
 

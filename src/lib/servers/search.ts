@@ -8,6 +8,7 @@ export function parseServerSearch(query: string, facets: Facets): { patch: Parti
   const consume = (pattern: RegExp, action: (match: RegExpMatchArray) => void) => {
     text = text.replace(pattern, (...args) => { action(args.slice(0, -2) as RegExpMatchArray); return " "; });
   };
+  consume(/\b(?:cheapest|lowest price)\b/g, () => { patch.sort = "cost"; });
   consume(/\b(?:under|below|up to|max)\s*(usd|eur|inr|\$|€|₹)?\s*(\d+(?:\.\d{1,6})?)\s*(?:\/|per\s*)?(month|mo|hour|hr)?\b/g, (m) => {
     if (!m[1] || !m[3]) { notices.push("Choose a currency and a monthly or hourly basis to apply that budget."); return; }
     patch.currency = ({ "$": "USD", "€": "EUR", "₹": "INR" } as Record<string, string>)[m[1]] ?? m[1].toUpperCase();
@@ -47,6 +48,6 @@ export function parseServerSearch(query: string, facets: Facets): { patch: Parti
     notices.push("Applied editable starting specifications for light n8n use. Workload size and maintenance still need checking."); text = text.replace(/\bn8n\b/, " ");
   }
   if (patch.category === "vps") { patch.minVram = 0; patch.minGpuCount = 0; patch.gpuModel = ""; }
-  text = text.replace(/\b(?:a|an|the|for|in|with|and|server|servers|hosting|host|please|find|me)\b/g, " ").replace(/\s+/g, " ").trim();
+  text = text.replace(/\b(?:i|a|an|the|for|in|with|and|server|servers|hosting|host|please|find|me|best|looking|need|want)\b/g, " ").replace(/\s+/g, " ").trim();
   return { patch, text, notices };
 }

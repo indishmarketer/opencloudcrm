@@ -12,11 +12,12 @@ const query = async (sql, params) => {
 // Exercise the application's transaction/query code against isolated PostgreSQL.
 globalThis._pgPool = { query, on() {}, async connect() { return { query, release() {} }; } };
 const { saveServerRecord, getServerCatalog, getServerHistory } = await import("../src/lib/servers/catalog.ts");
-before(async () => { await db.exec(await fs.readFile(new URL("../scripts/migrations/238_server_catalog.sql", import.meta.url), "utf8")); });
+before(async () => { await db.exec(await fs.readFile(new URL("../scripts/migrations/238_server_catalog.sql", import.meta.url), "utf8"));
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/240_server_catalog_content.sql", import.meta.url), "utf8")); });
 after(async () => { await db.close(); delete globalThis._pgPool; });
 
 const actor = "owner@example.com";
-const provider = providerSchema.parse({ name: "Example Cloud", slug: "example-cloud", website_url: "https://example.com", affiliate_url: "", affiliate_approved: false, description: "", status: "draft" });
+const provider = providerSchema.parse({ name: "Example Cloud", slug: "example-cloud", url: "", affiliate_approved: false, description: "", status: "draft" });
 const plan = (provider_id) => planSchema.parse({ provider_id, name: "Small VPS", slug: "small-vps", category: "vps", description: "", vcpu: 2, ram_gb: 8, storage_gb: 80, storage_type: "nvme", architecture: "x86_64", cpu_allocation: "shared", management: "self_managed", gpu_model: null, gpu_count: null, vram_gb: null, status: "draft" });
 const offer = (plan_id) => offerSchema.parse({ plan_id, name: "Frankfurt", region: "Frankfurt", country_code: "DE", rental_type: "on_demand", availability: "unknown", status: "draft", source_url: "https://example.com/prices", source_note: "Official page", verify_now: false, verification_note: "", pricing: { schema_version: 1, currency: "USD", amount: "0.123456", billing_unit: "hour", price_scope: "instance", renewal_amount: null, upfront_amount: null, commitment_months: null, monthly_cap: null, setup_fee: null, storage_gb_month: null, transfer_gb: null, ipv4_month: null, backup_month: null, included_transfer_gb: null, tax_basis: "unknown", completeness: "partial", notes: "" } });
 const save = (entity, data, id = null, version, isOwner = true) => saveServerRecord({ entity, data, id, version, actor, isOwner });
@@ -32,9 +33,9 @@ test("manual catalog lifecycle retains exact observations, protects publishing, 
   assert.equal(catalog.offers[0].verified_at, null);
   assert.equal((await getServerHistory("offers", o.id)).prices.length, 1);
 
-  await assert.rejects(save("providers", { ...provider, affiliate_approved: true, affiliate_url: "https://example.com/ref" }, p.id, 1, false), /Only the owner/);
+  await assert.rejects(save("providers", { ...provider, affiliate_approved: true, url: "https://example.com/ref" }, p.id, 1, false), /Only the owner/);
   await assert.rejects(save("plans", { ...plan(p.id), status: "published" }, s.id, 1), /Publish the provider/);
-  await save("providers", { ...provider, affiliate_approved: true, affiliate_url: "https://example.com/ref", status: "published" }, p.id, 1);
+  await save("providers", { ...provider, affiliate_approved: true, url: "https://example.com/ref", status: "published" }, p.id, 1);
   await assert.rejects(save("providers", provider, p.id, 1), /Someone changed/);
   await save("plans", { ...plan(p.id), status: "published" }, s.id, 1);
   await assert.rejects(save("offers", { ...offer(s.id), status: "published" }, o.id, 1), /verified within/);

@@ -44,6 +44,7 @@ export type PublicOffer = {
     vcpu: number | null; ram_gb: number | null; storage_gb: number | null;
     storage_type: string; architecture: string; cpu_allocation: string; management: string;
     gpu_model: string | null; gpu_count: number | null; vram_gb: number | null;
+    search_keywords?: string[];
   };
 };
 export type Estimate = {

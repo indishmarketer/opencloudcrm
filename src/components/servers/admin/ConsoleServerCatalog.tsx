@@ -70,7 +70,7 @@ export default function ConsoleServerCatalog() {
   function open(entity: ServerEntity, row: CatalogRow | null = null, parentId?: number) { setNotice(""); setEditor({ entity, row, parentId }); }
 
   return <div className="space-y-7">
-    <div><Link href="/console/servers/imports" className="inline-flex rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-accent">Pricing connections, imports & review →</Link></div>
+    <div className="flex flex-wrap gap-3"><Link href="/console/servers/imports" className="inline-flex rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-accent">Pricing connections, imports & review →</Link><Link href="/console/servers/content" className="inline-flex rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-accent">Page content, FAQs & logos →</Link></div>
     <header className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">Server catalog</p><h1 className="mt-2 font-display text-2xl font-semibold sm:text-3xl">Build your server finder</h1><p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">Add a provider, define its VPS or GPU plans, then record prices for each region. Start with drafts and complete affiliate details when you have them.</p></div><button type="button" onClick={() => void load()} disabled={loading} className={actionClass}>{loading ? "Loading…" : "Reload catalog"}</button></header>
 
     <div className="grid gap-3 sm:grid-cols-3">{[
@@ -104,7 +104,7 @@ export default function ConsoleServerCatalog() {
 }
 
 function ProviderSummary({ provider }: { provider: Provider }) {
-  return <><p className="mt-2 text-sm text-ink-soft">{provider.plan_count} plan{provider.plan_count === 1 ? "" : "s"} · {provider.affiliate_approved ? "Affiliate approved" : "Affiliate details pending"}</p>{provider.website_url && <a href={provider.website_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-xs text-ink-soft underline">{provider.website_url}</a>}</>;
+  return <><p className="mt-2 text-sm text-ink-soft">{provider.plan_count} plan{provider.plan_count === 1 ? "" : "s"} · {provider.affiliate_approved ? "Affiliate approved" : "Approval pending"}</p>{provider.url && <a href={provider.url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-xs text-ink-soft underline">{provider.url}</a>}</>;
 }
 
 function PlanSummary({ plan, catalog }: { plan: Plan; catalog: Catalog }) {

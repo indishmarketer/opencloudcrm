@@ -12,6 +12,13 @@ import { POST as directoryReviewPOST } from "@/app/api/v1/directory/manage/tools
 import { GET as directoryEditsGET } from "@/app/api/v1/directory/manage/edits/route";
 import { POST as directoryEditReviewPOST } from "@/app/api/v1/directory/manage/edits/[id]/route";
 import { createDirectoryMcpTools } from "../../scripts/mcp/directory.mjs";
+import { createServerMcpTools } from "../../scripts/mcp/servers.mjs";
+import { GET as serverCatalogGET } from "@/app/api/v1/servers/route";
+import { POST as serverRecordPOST } from "@/app/api/v1/servers/[entity]/route";
+import { GET as serverHistoryGET, PUT as serverRecordPUT } from "@/app/api/v1/servers/[entity]/[id]/route";
+import { GET as serverImportsGET, POST as serverImportsPOST } from "@/app/api/v1/servers/imports/route";
+import { GET as serverContentGET, PUT as serverContentPUT } from "@/app/api/v1/servers/content/route";
+import { GET as serverSchemaGET } from "@/app/api/v1/servers/schema/route";
 import { GET as pagesListGET, POST as pageCreatePOST } from "@/app/api/v1/pages/route";
 import { GET as pageGetGET, PATCH as pageUpdatePATCH, DELETE as pageDELETE } from "@/app/api/v1/pages/[id]/route";
 import { POST as pagePublishPOST } from "@/app/api/v1/pages/[id]/publish/route";
@@ -254,6 +261,23 @@ const idParams = (id: unknown) => ({ params: Promise.resolve({ id: String(id) })
 
 export function createMcpTools(authHeader: string): ToolDef[] {
   return [
+    ...createServerMcpTools((operation, args) => {
+      const request = (body?: unknown) => fakeRequest(authHeader, body);
+      switch (operation) {
+        case "schema": return unwrap(serverSchemaGET(request()));
+        case "catalog": return unwrap(serverCatalogGET(request()));
+        case "imports": return unwrap(serverImportsGET(request()));
+        case "command": return unwrap(serverImportsPOST(request(args)));
+        case "content": return unwrap(serverContentGET(request()));
+        case "save_content": return unwrap(serverContentPUT(request(args)));
+        case "history": return unwrap(serverHistoryGET(request(), { params: Promise.resolve({ entity: String(args.entity), id: String(args.id) }) }));
+        case "save": {
+          const record = args.data as Record<string, unknown>;
+          return args.id ? unwrap(serverRecordPUT(request({ ...record, version: args.version }), { params: Promise.resolve({ entity: String(args.entity), id: String(args.id) }) })) : unwrap(serverRecordPOST(request(record), { params: Promise.resolve({ entity: String(args.entity) }) }));
+        }
+        default: throw new Error("Unknown server operation.");
+      }
+    }),
     ...createDirectoryMcpTools((operation, { id, ...args }) => {
       const ctx = { params: Promise.resolve({ id: String(id) }) };
       switch (operation) {

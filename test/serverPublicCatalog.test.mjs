@@ -17,13 +17,14 @@ const { GET: redirectRoute } = await import("../src/app/servers/go/[id]/route.ts
 
 before(async () => {
   await db.exec(await fs.readFile(new URL("../scripts/migrations/238_server_catalog.sql", import.meta.url), "utf8"));
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/240_server_catalog_content.sql", import.meta.url), "utf8"));
   await db.exec("CREATE TABLE rate_limits (key TEXT PRIMARY KEY, window_start TIMESTAMPTZ NOT NULL, count INTEGER NOT NULL)");
 });
 after(async () => { await db.close(); delete globalThis._pgPool; });
 const save = (entity, data, id = null, version) => saveServerRecord({ entity, data, id, version, actor: "private-admin@example.com", isOwner: true });
 
 test("published manual catalog feeds public search without exposing private admin fields", async () => {
-  const provider = providerSchema.parse({ name: "Fixture Cloud", slug: "fixture-cloud", website_url: "https://example.com", affiliate_url: "https://example.com/ref?secret-affiliate=123", affiliate_approved: true, description: "Original provider details", status: "published" });
+  const provider = providerSchema.parse({ name: "Fixture Cloud", slug: "fixture-cloud", url: "https://example.com/ref?secret-affiliate=123", affiliate_approved: true, description: "Original provider details", status: "published" });
   const p = await save("providers", provider);
   const spec = { provider_id: p.id, name: "Small VPS", slug: "small-vps", category: "vps", description: "A simple application server", vcpu: 2, ram_gb: 8, storage_gb: 80, storage_type: "nvme", architecture: "x86_64", cpu_allocation: "shared", management: "self_managed", gpu_model: null, gpu_count: null, vram_gb: null, status: "published" };
   const plan = await save("plans", planSchema.parse(spec));
@@ -52,7 +53,7 @@ test("published manual catalog feeds public search without exposing private admi
   assert.equal(tooMany.status, 400);
   const redirect = await redirectRoute(new Request(`https://site.example/servers/go/${offer.id}?url=https://evil.example`), { params: Promise.resolve({ id: String(offer.id) }) });
   assert.equal(redirect.status, 302);
-  assert.equal(redirect.headers.get("location"), provider.affiliate_url);
+  assert.equal(redirect.headers.get("location"), provider.url);
 
   await db.query("UPDATE server_price_observations SET verified_at = now() - interval '8 days' WHERE offer_id = $1", [offer.id]);
   assert.equal((await findPublicServers(defaultFilters())).total, 0);

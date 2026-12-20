@@ -6,7 +6,7 @@ import {
 } from "../src/lib/servers/schemas.ts";
 
 export const providerDraft = {
-  name: "Example Cloud", slug: "example-cloud", website_url: "", affiliate_url: "",
+  name: "Example Cloud", slug: "example-cloud", url: "",
   affiliate_approved: false, description: "", status: "draft",
 };
 export const planDraft = {
@@ -27,7 +27,7 @@ export const offerDraft = {
 };
 
 test("drafts accept incomplete provider and hardware information without inventing values", () => {
-  assert.equal(providerSchema.parse(providerDraft).affiliate_url, null);
+  assert.equal(providerSchema.parse(providerDraft).url, null);
   const plan = planSchema.parse(planDraft);
   assert.equal(plan.vcpu, null);
   assert.equal(plan.ram_gb, null);

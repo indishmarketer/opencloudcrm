@@ -17,7 +17,8 @@ export async function getPublicOffers(ids?: number[]): Promise<PublicOffer[]> {
       jsonb_build_object('name', p.name, 'slug', p.slug, 'category', p.category, 'description', p.description,
         'vcpu', p.vcpu, 'ram_gb', p.ram_gb, 'storage_gb', p.storage_gb, 'storage_type', p.storage_type,
         'architecture', p.architecture, 'cpu_allocation', p.cpu_allocation, 'management', p.management,
-        'gpu_model', p.gpu_model, 'gpu_count', p.gpu_count, 'vram_gb', p.vram_gb) AS plan
+        'gpu_model', p.gpu_model, 'gpu_count', p.gpu_count, 'vram_gb', p.vram_gb,
+        'search_keywords', coalesce(to_jsonb(p)->'search_keywords','[]'::jsonb)) AS plan
       FROM server_offers o JOIN server_plans p ON p.id = o.plan_id
       JOIN server_providers v ON v.id = p.provider_id
       JOIN server_price_observations b ON b.id = o.current_price_id AND b.offer_id = o.id
@@ -69,8 +70,8 @@ export async function getAffiliateDestination(id: number): Promise<string | null
   return url.success ? url.data : null;
 }
 
-export const getPublicProvider = cache(async (slug: string): Promise<{ name: string; slug: string; description: string; website_url: string } | null> => {
-  const result = await pool.query(`SELECT name, slug, description, website_url FROM server_providers
+export const getPublicProvider = cache(async (slug: string): Promise<{ name: string; slug: string; description: string } | null> => {
+  const result = await pool.query(`SELECT name, slug, description FROM server_providers
     WHERE slug = $1 AND status = 'published' AND affiliate_approved = true AND affiliate_url IS NOT NULL`, [slug]);
   return result.rows[0] ?? null;
 });
