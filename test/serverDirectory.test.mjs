@@ -69,6 +69,9 @@ test('editorial directory, native constraints and protected AI search work toget
   const snapshot=await directorySnapshot();assert.throws(()=>validatedAiIds({ids:[999]},snapshot.products),/unknown product/);
   assert.equal(applyAiSelection({ids:[one.id],requirements:{min_ram:16}},snapshot.products,'16 gigs of memory').length,0);
   assert.equal(applyAiSelection({ids:[one.id],requirements:{}},snapshot.products,'16 gigs of memory').length,0,'An unknown numeric condition cannot be ignored');
+  assert.equal(applyAiSelection({ids:[one.id],requirements:{category:'vps'}},snapshot.products,'16 gigs of memory').length,0,'A category does not account for a numeric condition');
+  assert.equal(applyAiSelection({ids:[one.id],requirements:{min_ram:4}},snapshot.products,'4 gigs of memory and 500 disk').length,0,'Every unknown numeric condition must be accounted for');
+  assert.equal(applyAiSelection({ids:[one.id],requirements:{max_price:'7.50',currency:'USD',period:'month'}},snapshot.products,'under $7.50/month').length,1,'Numeric grounding preserves decimal prices');
   assert.equal(applyAiSelection({ids:[one.id],requirements:{max_price:'1',currency:'USD',period:'month'}},snapshot.products,'under $1/month').length,0);
   assert.equal(applyAiSelection({ids:[one.id],requirements:{currency:'EUR'}},snapshot.products,'EUR').length,0);
   await db.exec('DELETE FROM server_ai_cache;DELETE FROM server_ai_usage;DELETE FROM rate_limits;DELETE FROM server_ai_health');

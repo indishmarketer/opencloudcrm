@@ -7,7 +7,6 @@ import { getSearchSettings, searchReadiness, type SearchSettings } from "@/lib/s
 import { searchDirectory } from "@/lib/servers/directory";
 import type { DirectoryQuery, DirectoryProduct } from "@/lib/servers/directorySearch";
 import { z } from "zod";
-import { searchWords } from "@/lib/servers/matching";
 import { moneyUnits } from "@/lib/servers/pricing";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -23,9 +22,12 @@ export function applyAiSelection(value:unknown,candidates:DirectoryProduct[],que
   const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g,'');
   if(f.max_price&&(!f.currency||!f.period))return [];
   // An unknown numeric condition must be interpreted, not silently dropped.
-  let numericText=` ${searchWords(query).join(' ')} `;
-  for(const p of candidates)for(const term of [p.name,p.provider_name,p.gpu_model??'',...p.aliases]){const phrase=searchWords(term).join(' ');if(phrase)numericText=numericText.replace(` ${phrase} `,' ');}
-  if(/\d/.test(numericText)&&!Object.keys(f).length)return [];
+  const numericWords=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/(\p{L})(\d)/gu,'$1 $2').replace(/[^\p{L}\p{N}.]+/gu,' ').trim();
+  let numericText=` ${numericWords(query)} `;
+  for(const p of candidates)for(const term of [p.name,p.provider_name,p.gpu_model??'',...p.aliases]){const phrase=numericWords(term);if(phrase)numericText=numericText.replace(` ${phrase} `,' ');}
+  const requestedNumbers=numericText.match(/\d+(?:\.\d+)?/g)??[];
+  const interpretedNumbers=[f.min_ram,f.min_cpu,f.min_storage,f.min_vram,f.max_price===undefined?undefined:Number(f.max_price)].filter((n):n is number=>n!==undefined);
+  if(requestedNumbers.some(n=>!interpretedNumbers.some(value=>Number(n)===value||Number(n)*1000===value||Number(n)*1024===value)))return [];
   return selection.ids.flatMap(id=>{
     const p=candidates.find(p=>p.id===id);if(!p)return [];
     if([[p.ram_gb,f.min_ram],[p.vcpu,f.min_cpu],[p.storage_gb,f.min_storage],[p.vram_gb,f.min_vram]].some(([v,min])=>min!==undefined&&min!>0&&(v===null||v!<min!)))return [];
