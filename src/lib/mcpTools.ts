@@ -20,6 +20,8 @@ import { GET as serverImportsGET, POST as serverImportsPOST } from "@/app/api/v1
 import { GET as serverContentGET, PUT as serverContentPUT } from "@/app/api/v1/servers/content/route";
 import { GET as serverSchemaGET } from "@/app/api/v1/servers/schema/route";
 import { POST as serverLogoPOST } from "@/app/api/v1/servers/logo/route";
+import { GET as serverSearchSettingsGET, PUT as serverSearchSettingsPUT } from "@/app/api/v1/servers/search-settings/route";
+import { POST as serverSearchPreviewPOST } from "@/app/api/v1/servers/search-preview/route";
 import { GET as pagesListGET, POST as pageCreatePOST } from "@/app/api/v1/pages/route";
 import { GET as pageGetGET, PATCH as pageUpdatePATCH, DELETE as pageDELETE } from "@/app/api/v1/pages/[id]/route";
 import { POST as pagePublishPOST } from "@/app/api/v1/pages/[id]/publish/route";
@@ -265,6 +267,9 @@ export function createMcpTools(authHeader: string): ToolDef[] {
     ...createServerMcpTools((operation, args) => {
       const request = (body?: unknown) => fakeRequest(authHeader, body);
       switch (operation) {
+        case "search_settings": return unwrap(serverSearchSettingsGET(request()));
+        case "save_search_settings": return unwrap(serverSearchSettingsPUT(request(args)));
+        case "search_preview": return unwrap(serverSearchPreviewPOST(request(args)));
         case "fetch_logo": return unwrap(serverLogoPOST(request(args)));
         case "schema": return unwrap(serverSchemaGET(request()));
         case "catalog": return unwrap(serverCatalogGET(request()));

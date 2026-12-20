@@ -199,6 +199,9 @@ export function createTools(apiBase, token) {
     ...createServerMcpTools((operation, args) => {
       const root = "/api/v1/servers";
       switch (operation) {
+        case "search_settings": return call(`${root}/search-settings`);
+        case "save_search_settings": return call(`${root}/search-settings`, {method:"PUT",body:JSON.stringify(args)});
+        case "search_preview": return call(`${root}/search-preview`, {method:"POST",body:JSON.stringify(args)});
         case "fetch_logo": return call(`${root}/logo`, { method: "POST", body: JSON.stringify(args) });
         case "schema": return call(`${root}/schema`);
         case "catalog": return call(root);

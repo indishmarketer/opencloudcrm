@@ -17,7 +17,7 @@ const { ImportFailure } = await import("../src/lib/servers/adapters.ts");
 const { getPublicOffers } = await import("../src/lib/servers/publicCatalog.ts");
 const { POST: cron } = await import("../src/app/api/cron/server-pricing/route.ts");
 before(async () => {
-  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
+  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql", "242_server_directory_editorial.sql", "243_server_directory_ai.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
   await db.exec("CREATE TABLE system_alerts(id BIGSERIAL PRIMARY KEY, kind TEXT, dedupe_key TEXT UNIQUE, severity TEXT, title TEXT, detail TEXT, link TEXT, emailed_at TIMESTAMPTZ, resolved_at TIMESTAMPTZ, resolved_by TEXT)");
 });
 after(async () => { await db.close(); delete globalThis._pgPool; });
@@ -35,7 +35,7 @@ async function fixture(auto = false) {
   const sourceData = sourceSchema.parse({ provider_id: provider.id, name: `Feed ${n}`, adapter: "normalized_json", endpoint_url: "https://pricing.example.com/feed", pricing_url: "https://example.com/pricing", credential_env: "", auth_header: "bearer", adapter_config: {}, enabled: true, auto_apply: auto, notify_email: false, interval_minutes: 15, fresh_minutes: 30, expiry_minutes: 120, max_change_percent: 20 });
   const source = await savePriceSource(sourceData, actor, null);
   await saveImportLink({ source_id: source.id, external_id: `sku-${n}`, offer_id: offer.id, enabled: true, auto_update: auto }, actor);
-  const { provider_id: _provider, name: _name, slug: _slug, description: _description, status: _status, search_keywords: _keywords, ...hardware } = planData;
+  const { provider_id: _provider, name: _name, slug: _slug, description: _description, status: _status, search_keywords: _keywords, content: _content, ...hardware } = planData;
   const item = { external_id: `sku-${n}`, pricing: { ...base.pricing, amount: "11" }, identity: { ...hardware, region: "Frankfurt", country_code: "DE", rental_type: "on_demand" }, availability: "available" };
   return { source, sourceData, offer, offerData, item };
 }

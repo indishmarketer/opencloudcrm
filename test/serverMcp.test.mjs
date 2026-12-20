@@ -16,7 +16,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   globalThis._pgPool = { query, on() {}, async connect() { return { query, release() {} }; } };
   const oldFetch = globalThis.fetch;
   t.after(async () => { globalThis.fetch = oldFetch; delete globalThis._pgPool; if (oldOwner === undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL = oldOwner; await db.close(); });
-  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
+  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql", "242_server_directory_editorial.sql", "243_server_directory_ai.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
   await db.exec("CREATE TABLE site_settings(key TEXT PRIMARY KEY,value TEXT,updated_at TIMESTAMPTZ); CREATE TABLE api_tokens(id SERIAL PRIMARY KEY,token_hash TEXT,scopes TEXT[],created_by TEXT,revoked_at TIMESTAMPTZ,last_used_at TIMESTAMPTZ)");
   await db.exec("CREATE TABLE system_alerts(id BIGSERIAL PRIMARY KEY,kind TEXT,dedupe_key TEXT UNIQUE,severity TEXT,title TEXT,detail TEXT,link TEXT,emailed_at TIMESTAMPTZ,resolved_at TIMESTAMPTZ,resolved_by TEXT)");
   const tokens = { owner: "fixture-owner-token", reader: "fixture-read-token", writer: "fixture-other-admin-token" };
@@ -28,11 +28,15 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const schemaRoute = await import("../src/app/api/v1/servers/schema/route.ts");
   const importsRoute = await import("../src/app/api/v1/servers/imports/route.ts");
   const logoRoute = await import("../src/app/api/v1/servers/logo/route.ts");
+  const searchSettingsRoute = await import("../src/app/api/v1/servers/search-settings/route.ts");
+  const previewRoute = await import("../src/app/api/v1/servers/search-preview/route.ts");
   const route = async (url, init = {}) => {
     const request = new Request(url, init); const parts = new URL(url).pathname.split("/").filter(Boolean).slice(3);
     const ctx = { params: Promise.resolve({ entity: parts[0], id: parts[1] }) };
     if (!parts.length) return catalogRoute.GET(request);
     if (parts[0] === "schema") return schemaRoute.GET(request);
+    if (parts[0] === "search-settings") return request.method === "PUT" ? searchSettingsRoute.PUT(request) : searchSettingsRoute.GET(request);
+    if (parts[0] === "search-preview") return previewRoute.POST(request);
     if (parts[0] === "logo") return logoRoute.POST(request);
     if (parts[0] === "content") return request.method === "PUT" ? contentRoute.PUT(request) : contentRoute.GET(request);
     if (parts[0] === "imports") return request.method === "POST" ? importsRoute.POST(request) : importsRoute.GET(request);
@@ -56,6 +60,9 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const catalog = await run("list_server_catalog");
   assert.equal(catalog.providers[0].url, data.url); assert.ok(!("website_url" in catalog.providers[0])); assert.ok(!("affiliate_url" in catalog.providers[0])); assert.equal(catalog.plans.length, 2);
   assert.equal(catalog.providers[0].reference_url, data.reference_url);
+  assert.equal((await run("preview_server_directory_search", {q:"KVM2"})).total,1);
+  const searchSettings=await run("get_server_search_settings");assert.equal(searchSettings.settings.enabled,false);
+  await run("save_server_search_settings",{version:0,data:{...searchSettings.settings,daily_calls:50}});
   const edited = await run("save_server_plan", { id: plan.id, version: plan.version, data: { ...planData, description: "Updated through MCP" } });
   assert.equal(edited.version, plan.version + 1);
   assert.equal((await run("list_server_catalog")).plans.find((item) => item.id === plan.id).description, "Updated through MCP");
@@ -84,6 +91,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   assert.equal((await run("list_server_catalog", {}, readTools)).providers.length, 1);
   await assert.rejects(run("save_server_provider", { data }, readTools), /Unauthorized/);
   const writerTools = createTools("https://example.com", tokens.writer);
+  await assert.rejects(run("save_server_search_settings", {version:1,data:searchSettings.settings},writerTools),/Only the owner/);
   await assert.rejects(run("save_server_pricing_connection", { data: connectionData }, writerTools), /Only the owner/);
   await assert.rejects(run("save_server_provider", { id: provider.id, version: provider.version, data: { ...data, url: "https://different.example/ref" } }, writerTools), /Only the owner/);
   await db.query("UPDATE api_tokens SET revoked_at=now() WHERE token_hash=$1", [createHash("sha256").update(tokens.reader).digest("hex")]);

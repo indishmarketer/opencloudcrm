@@ -27,10 +27,7 @@ export async function getServerProviderLogos(): Promise<ProviderLogo[]> {
   try {
     const result = await pool.query(`SELECT name, slug, to_jsonb(v)->>'logo_url' AS logo_url FROM server_providers v
       WHERE status='published' AND affiliate_approved AND affiliate_url IS NOT NULL AND to_jsonb(v)->>'logo_url' IS NOT NULL
-      AND EXISTS (SELECT 1 FROM server_plans p JOIN server_offers o ON o.plan_id=p.id
-        JOIN server_price_observations b ON b.id=o.current_price_id AND b.offer_id=o.id
-        WHERE p.provider_id=v.id AND p.status='published' AND o.status='published' AND o.availability<>'unavailable'
-          AND b.verified_at<=now() AND coalesce((to_jsonb(b)->>'expires_at')::timestamptz,b.verified_at+interval '14 days')>=now())
+      AND EXISTS (SELECT 1 FROM server_plans p WHERE p.provider_id=v.id AND p.status='published')
       ORDER BY name,id LIMIT 30`);
     return result.rows.filter((row) => publicUrlSchema.safeParse(row.logo_url).success && row.logo_url);
   } catch { return []; }

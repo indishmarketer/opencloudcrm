@@ -37,11 +37,11 @@ test("drafts accept incomplete provider and hardware information without inventi
   assert.equal(offer.pricing.setup_fee, null);
 });
 
-test("publication requires affiliate details and complete hardware for the category", () => {
+test("publication requires affiliate details; editorial products preserve unknown hardware", () => {
   assert.equal(providerSchema.safeParse({ ...providerDraft, status: "published" }).success, false);
-  assert.equal(planSchema.safeParse({ ...planDraft, status: "published" }).success, false);
+  assert.equal(planSchema.safeParse({ ...planDraft, status: "published" }).success, true);
   assert.equal(planSchema.safeParse({ ...planDraft, vcpu: 2, ram_gb: 8, storage_gb: 80, status: "published" }).success, true);
-  assert.equal(planSchema.safeParse({ ...planDraft, category: "gpu", vcpu: 2, ram_gb: 8, storage_gb: 80, status: "published" }).success, false);
+  assert.equal(planSchema.safeParse({ ...planDraft, category: "gpu", vcpu: 2, ram_gb: 8, storage_gb: 80, status: "published" }).success, true);
   assert.equal(planSchema.safeParse({ ...planDraft, gpu_count: 1 }).success, false);
 });
 

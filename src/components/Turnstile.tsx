@@ -9,6 +9,7 @@ declare global {
         el: HTMLElement,
         opts: {
           sitekey: string;
+          action?: string;
           callback: (token: string) => void;
           "error-callback"?: () => void;
           "expired-callback"?: () => void;
@@ -28,8 +29,10 @@ declare global {
 export default function Turnstile({
   onToken,
   dark = false,
+  action,
 }: {
   onToken: (token: string) => void;
+  action?: string;
   /** True when this widget sits directly on a dark section background --
    * the status text (ink-soft/ink) is otherwise unreadable on dark. */
   dark?: boolean;
@@ -62,6 +65,7 @@ export default function Turnstile({
       rendered.current = true;
       window.turnstile.render(ref.current, {
         sitekey: siteKey!,
+        action,
         callback: (t) => {
           setState("ready");
           onToken(t);
@@ -93,7 +97,7 @@ export default function Turnstile({
         existing.addEventListener("load", render);
       }
     }
-  }, [siteKey, onToken]);
+  }, [siteKey, onToken, action]);
 
   if (!siteKey) return null;
   return (

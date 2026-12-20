@@ -5,6 +5,8 @@ import BrandSelect from "@/components/BrandSelect";
 import ConsoleModal from "@/components/ConsoleModal";
 import MediaLibraryPicker from "@/components/MediaLibraryPicker";
 import ServerProviderLogo from "@/components/servers/admin/ServerProviderLogo";
+import ServerEditorialEditor from "@/components/servers/admin/ServerEditorialEditor";
+import { editorialSchema, type Editorial } from "@/lib/servers/editorial";
 import { serverSlug, type Catalog, type ServerEntity, type Provider, type Plan, type Offer, type Pricing } from "@/lib/servers/schemas";
 
 export type CatalogRow = Provider | Plan | Offer;
@@ -62,21 +64,28 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
   const [error, setError] = useState("");
   const [logoPicker, setLogoPicker] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [content, setContent] = useState<Editorial>(() => {
+    const parsed=editorialSchema.parse(row && "content" in row ? row.content : {});
+    return {...parsed,summary:parsed.summary || (row && "description" in row ? row.description.slice(0,400) : "")};
+  });
   const set = (key: string, value: string | boolean) => setValues((current) => {
     const next = { ...current, [key]: value };
     if (key === "name" && entity !== "offers" && !row && (!current.slug || current.slug === serverSlug(String(current.name)))) next.slug = serverSlug(String(value));
-    if (key === "category" && value === "vps") { next.gpu_model = ""; next.gpu_count = ""; next.vram_gb = ""; }
+    if (key === "category" && value !== "gpu") { next.gpu_model = ""; next.gpu_count = ""; next.vram_gb = ""; }
     return next;
   });
   const field = (config: Field) => <EditorField key={config.key} field={config} value={String(values[config.key] ?? "")} set={(value) => set(config.key, value)} />;
   const group = (title: string, description: string, fields: Field[]) => <section className="space-y-4 border-t border-line pt-5">
     <div><h4 className="font-display font-semibold">{title}</h4><p className="mt-1 text-sm text-ink-soft">{description}</p></div>
-    <div className="grid gap-4 sm:grid-cols-2">{fields.map(field)}</div>
+    <div className="grid gap-4 sm:grid-cols-2">{fields.filter(f=>title!=="Server specifications" || !["architecture","cpu_allocation"].includes(f.key)).map(field)}</div>
+    {title === "Server specifications" && <details><summary className="cursor-pointer text-xs text-ink-soft">Advanced hardware details</summary><div className="mt-4 grid gap-4 sm:grid-cols-2">{fields.filter(f=>["architecture","cpu_allocation"].includes(f.key)).map(field)}</div></details>}
   </section>;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); if (logoBusy || saving) return; setSaving(true); setError("");
     const payload: Record<string, unknown> = {};
+    if (entity !== "offers") payload.content = content;
     for (const [key, value] of Object.entries(values)) if (!key.startsWith("price_")) payload[key] = value;
     if (entity === "offers") payload.pricing = Object.fromEntries(Object.keys(blankPricing).map((key) => [key, key === "schema_version" ? 1 : values[`price_${key}`]]));
     if (row) payload.version = row.version;
@@ -91,8 +100,8 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
     finally { setSaving(false); }
   }
 
-  const singular = entity === "providers" ? "provider" : entity === "plans" ? "plan" : "offer";
-  return <ConsoleModal title={`${row ? "Edit" : "Add"} ${singular}`} size="lg" onClose={() => { if (!saving && !logoPicker && !logoBusy) onClose(); }} closeOnEscape={!saving && !logoPicker && !logoBusy}>
+  const singular = entity === "providers" ? "provider" : entity === "plans" ? "product" : "offer";
+  return <ConsoleModal title={`${row ? "Edit" : "Add"} ${singular}`} size="lg" onClose={() => { if (!saving && !logoPicker && !logoBusy && !mediaOpen) onClose(); }} closeOnEscape={!saving && !logoPicker && !logoBusy && !mediaOpen}>
     <form onSubmit={submit} className="mt-5 space-y-6">
       <p className="rounded-xl bg-paper-soft p-3 text-sm text-ink-soft">Start with a draft. Fields marked * are required to save; you can complete specifications and affiliate details later. Archiving preserves history.</p>
       <fieldset disabled={saving || logoBusy} className="space-y-6">
@@ -102,7 +111,6 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
           {entity !== "offers" && field({ key: "slug", label: "URL slug", required: true, hint: "Generated from the name. Use lowercase letters, numbers, and hyphens." })}
           {entity === "plans" && field({ key: "provider_id", label: "Provider", disabled: !!row, options: catalog.providers.map((p) => ({ value: String(p.id), label: `${p.name} · ${p.status}` })), hint: "A saved plan stays with its original provider." })}
           {entity === "offers" && field({ key: "plan_id", label: "Plan", disabled: !!row, options: catalog.plans.map((p) => ({ value: String(p.id), label: `${p.provider_name} / ${p.name} · ${p.category.toUpperCase()}` })), hint: "A saved offer stays with its original plan." })}
-          {entity !== "offers" && field({ key: "description", label: "Description", area: true, hint: "Plain text. Explain intended uses, support, and limitations." })}
         </div>
 
         {entity === "providers" && <>
@@ -115,8 +123,8 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
 
         {entity === "plans" && <>
           {field({ key: "search_keywords", label: "Alternate names and search terms", hint: "Comma-separated. For example: KVM2, KVM 2, VPS KVM 2. Create separate plans for KVM 1 and KVM 2 under the same provider." })}
-          {group("Server specifications", "Leave unknown numbers blank. Published plans need CPU, RAM, and storage specifications.", [
-            { key: "category", label: "Server category", options: [{ value: "vps", label: "VPS" }, { value: "gpu", label: "GPU server" }] },
+          {group("Server specifications", "Leave unknown numbers blank. Unknown values remain labeled and will not qualify for strict hardware searches.", [
+            { key: "category", label: "Server category", options: [{ value: "vps", label: "VPS" }, { value: "gpu", label: "GPU server" }, { value: "cloud", label: "Cloud application hosting" }] },
             { key: "management", label: "Management", options: options(["unknown", "self_managed", "managed"]) },
             { key: "vcpu", label: "vCPU count", numeric: true }, { key: "ram_gb", label: "System RAM (GB)", numeric: true },
             { key: "storage_gb", label: "Included storage (GB)", numeric: true }, { key: "storage_type", label: "Storage type", options: options(["unknown", "nvme", "ssd", "hdd"]) },
@@ -166,10 +174,11 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
             {values.verify_now && field({ key: "verification_note", label: "What did you verify?", area: true, required: true, hint: "For example: checked Frankfurt hourly rate, currency, storage terms, and renewal conditions on the pricing page." })}
           </div>
         </>}
+        {entity !== "offers" && <ServerEditorialEditor value={content} onChange={setContent} product={entity === "plans"} onMedia={setMediaOpen} />}
       </fieldset>
       {entity === "offers" && <p className="text-xs leading-relaxed text-ink-soft">Changing or verifying a manual price pauses automatic updates for a linked offer. Re-enable its mapping in Pricing connections only when you want imports to take over again.</p>}
       {error && <p role="alert" className="whitespace-pre-line rounded-xl border border-red-500/30 bg-paper-soft p-3 text-sm text-red-700">{error}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="text-xs text-ink-soft">Only published records with approved parents and eligible prices appear in the public finder.</p><div className="flex gap-2"><button type="button" disabled={saving || logoBusy} onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={saving || logoBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-on disabled:opacity-50">{saving ? "Saving…" : `Save ${singular}`}</button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="text-xs text-ink-soft">Published products with approved providers appear in the directory. Pricing is optional.</p><div className="flex gap-2"><button type="button" disabled={saving || logoBusy} onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={saving || logoBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-on disabled:opacity-50">{saving ? "Saving…" : `Save ${singular}`}</button></div></div>
     </form>
     {logoPicker && <MediaLibraryPicker onSelect={(url) => { set("logo_url", url); setLogoPicker(false); }} onClose={() => setLogoPicker(false)} />}
   </ConsoleModal>;

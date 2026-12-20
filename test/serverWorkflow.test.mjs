@@ -13,7 +13,7 @@ test("manual catalog → scheduled import → review → public filters/comparis
   const query = async (sql, params) => { const r = await db.query(sql, params); return { rows: r.rows, rowCount: r.affectedRows || r.rows.length }; };
   globalThis._pgPool = { query, on() {}, async connect() { return { query, release() {} }; } };
   t.after(async () => { await db.close(); delete globalThis._pgPool; });
-  for (const migration of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${migration}`, import.meta.url), "utf8"));
+  for (const migration of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql", "242_server_directory_editorial.sql", "243_server_directory_ai.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${migration}`, import.meta.url), "utf8"));
   await db.exec("CREATE TABLE rate_limits (key TEXT PRIMARY KEY, window_start TIMESTAMPTZ NOT NULL, count INTEGER NOT NULL); CREATE TABLE system_alerts(id BIGSERIAL PRIMARY KEY, kind TEXT, dedupe_key TEXT UNIQUE, severity TEXT, title TEXT, detail TEXT, link TEXT, emailed_at TIMESTAMPTZ, resolved_at TIMESTAMPTZ, resolved_by TEXT)");
   const { saveServerRecord, getServerCatalog, getServerHistory } = await import("../src/lib/servers/catalog.ts");
   const { savePriceSource, saveImportLink, getImportDashboard } = await import("../src/lib/servers/importAdmin.ts");

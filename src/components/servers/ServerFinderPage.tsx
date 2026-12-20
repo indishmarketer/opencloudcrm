@@ -1,16 +1,11 @@
-import { defaultFilters, emptyResponse, type FinderFilters } from "@/lib/servers/finder";
-import { findPublicServers } from "@/lib/servers/publicCatalog";
-import ServerFinder from "@/components/servers/ServerFinder";
+import ServerDirectory from "@/components/servers/ServerDirectory";
+import { searchDirectory } from "@/lib/servers/directory";
+import { directoryQuerySchema, type DirectoryQuery, type DirectoryResult } from "@/lib/servers/directorySearch";
 import { getServerContent, getServerProviderLogos } from "@/lib/servers/content";
-
-export default async function ServerFinderPage({ category = "all", guided = false }: { category?: FinderFilters["category"]; guided?: boolean }) {
-  let initialData = emptyResponse();
-  let initialError = "";
-  try {
-    initialData = await findPublicServers(defaultFilters(category));
-  } catch {
-    initialError = "The catalog is temporarily unavailable. Please try again later.";
-  }
-  const [page, logos] = await Promise.all([getServerContent(), getServerProviderLogos()]);
-  return <ServerFinder initialData={initialData} initialCategory={category} guided={guided} initialError={initialError} content={page.content} logos={logos} />;
+export default async function ServerFinderPage({category='all',guided=false,query}:{category?:DirectoryQuery['category'];guided?:boolean;query?:DirectoryQuery}) {
+  const initialQuery=directoryQuerySchema.parse(query??{category});
+  let initial:DirectoryResult={products:[],total:0,page:1,suggestions:[],unresolved:false,version:'0',notice:''};
+  try{initial=(await searchDirectory(initialQuery)).result;}catch{initial.notice='The catalog is temporarily unavailable. Please try again shortly.';}
+  const [page,logos]=await Promise.all([getServerContent(),getServerProviderLogos()]);
+  return <ServerDirectory initial={initial} initialQuery={initialQuery} guided={guided} content={page.content} logos={logos}/>;
 }

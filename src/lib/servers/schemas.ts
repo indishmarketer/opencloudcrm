@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { editorialSchema } from "@/lib/servers/editorial";
 
 export const STATUSES = ["draft", "published", "archived"] as const;
 export const ENTITIES = ["providers", "plans", "offers"] as const;
@@ -33,7 +34,7 @@ export const publicUrlSchema = nullable(text(2000).superRefine((value, ctx) => {
 
 export const providerSchema = z.object({
   name, slug, url: publicUrlSchema, reference_url: publicUrlSchema.default(null), logo_url: publicUrlSchema.default(null),
-  affiliate_approved: z.boolean(), description: text(20000), status,
+  affiliate_approved: z.boolean(), description: text(20000), content: editorialSchema.default(() => editorialSchema.parse({})), status,
 }).strict().superRefine((value, ctx) => {
   if (value.status === "published" && (!value.affiliate_approved || !value.url)) {
     ctx.addIssue({ code: "custom", path: ["status"], message: "Publishing requires your destination URL and an approved affiliate relationship. Save as draft until ready." });
@@ -43,7 +44,7 @@ export const providerSchema = z.object({
 export const planSchema = z.object({
   provider_id: numberInput(z.number().int().min(1).max(2147483647)), name, slug,
   search_keywords: z.preprocess((value) => typeof value === "string" ? value.split(/[,\n]/).map((word) => word.trim()).filter(Boolean) : value, z.array(text(80).min(1)).max(30).default([])),
-  category: z.enum(["vps", "gpu"]), description: text(20000),
+  category: z.enum(["vps", "gpu", "cloud"]), description: text(20000), content: editorialSchema.default(() => editorialSchema.parse({})),
   vcpu: integer, ram_gb: positive, storage_gb: positive,
   storage_type: z.enum(["unknown", "ssd", "nvme", "hdd"]),
   architecture: z.enum(["unknown", "x86_64", "arm64"]),
@@ -51,16 +52,8 @@ export const planSchema = z.object({
   management: z.enum(["unknown", "self_managed", "managed"]),
   gpu_model: nullable(text(160).min(1)), gpu_count: nullable(numberInput(z.number().int().min(1).max(10000))), vram_gb: positive, status,
 }).strict().superRefine((value, ctx) => {
-  if (value.category === "vps" && (value.gpu_model !== null || value.gpu_count !== null || value.vram_gb !== null)) {
+  if (value.category !== "gpu" && (value.gpu_model !== null || value.gpu_count !== null || value.vram_gb !== null)) {
     ctx.addIssue({ code: "custom", path: ["category"], message: "VPS plans cannot include GPU specifications. Clear those fields or select GPU." });
-  }
-  if (value.status === "published") {
-    for (const key of ["vcpu", "ram_gb", "storage_gb"] as const) {
-      if (value[key] === null) ctx.addIssue({ code: "custom", path: [key], message: "Required before publishing." });
-    }
-    if (value.category === "gpu") for (const key of ["gpu_model", "gpu_count", "vram_gb"] as const) {
-      if (value[key] === null) ctx.addIssue({ code: "custom", path: [key], message: "Required for a published GPU plan." });
-    }
   }
 });
 

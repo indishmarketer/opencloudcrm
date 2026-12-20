@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { sanitizeBlogHtml } from "@/lib/sanitizeBlogHtml";
 import { pool, withTransaction } from "@/lib/db";
 import {
   priceFreshness, type Catalog, type ServerEntity, type ProviderInput,
@@ -75,6 +76,7 @@ export async function saveServerRecord(args: {
         throw new CatalogError("Only the owner can change affiliate approval or destinations.", 403);
       }
       const { url, ...fields } = value;
+      fields.content = { ...fields.content, article_html: sanitizeBlogHtml(fields.content.article_html) };
       // Legacy columns mirror one destination during rolling upgrades.
       // The console, API, and MCP expose only `url`.
       after = await writeRow(client, entity, id, { ...fields, affiliate_url: url, website_url: url });
@@ -88,7 +90,7 @@ export async function saveServerRecord(args: {
         const children = await client.query("SELECT 1 FROM server_offers WHERE plan_id = $1 LIMIT 1", [id]);
         if (children.rowCount) throw new CatalogError("A plan with offers cannot switch VPS/GPU category. Create a new plan instead.");
       }
-      after = await writeRow(client, entity, id, value);
+      after = await writeRow(client, entity, id, { ...value, content: { ...value.content, article_html: sanitizeBlogHtml(value.content.article_html) } });
     } else {
       const value = data as OfferInput;
       if (before && before.plan_id !== value.plan_id) throw new CatalogError("An offer's plan cannot be changed. Create a new offer instead.");
