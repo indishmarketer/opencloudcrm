@@ -94,7 +94,6 @@
 .sf-empty-actions { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 15px; margin-top: 9px; }
 .sf-exclusions { width: 100%; max-width: 460px; text-align: left; }
 .sf-exclusions li { display: flex; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); padding: 9px 0; font-size: 10px; color: var(--ink-soft); }
-.sf-loading { padding: 80px 24px; text-align: center; color: var(--ink-soft); font-size: 13px; }
 .sf-pagination { display: flex; justify-content: space-between; align-items: center; font-size: 10px; gap: 12px; margin: 22px 0; }
 .sf-disclosure { font-size: 10px; line-height: 1.9; color: var(--ink-soft); padding: 23px 0; }
 .sf-disclosure a { text-decoration: underline; text-underline-offset: 3px; }
