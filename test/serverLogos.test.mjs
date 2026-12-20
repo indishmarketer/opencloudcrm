@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import sharp from "sharp";
+import { S3Client } from "@aws-sdk/client-s3";
+import { fetchServerLogo, uploadServerLogo } from "../src/lib/servers/logos.ts";
+import { uploadMediaLibraryImage } from "../src/lib/r2Upload.ts";
+
+test("logo imports use actual image validation and store owned media, with website discovery as fallback", async (t) => {
+  const vars = { R2_S3_ENDPOINT: "https://storage.example.com", R2_ACCESS_KEY_ID: "fixture", R2_SECRET_ACCESS_KEY: "fixture", R2_BUCKET: "fixture", R2_PUBLIC_URL: "https://media.example.com" };
+  const previous = Object.fromEntries(Object.keys(vars).map((key) => [key, process.env[key]])); Object.assign(process.env, vars);
+  const original = S3Client.prototype.send; const uploaded = [];
+  S3Client.prototype.send = async function(command) { uploaded.push(command.input); return {}; };
+  t.after(() => { S3Client.prototype.send = original; for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
+  const png = await sharp({ create: { width: 64, height: 32, channels: 4, background: "#123456" } }).png().toBuffer();
+  const dependencies = { fetchImage: async () => ({ bytes: png, contentType: "image/png" }), discover: async () => { throw Error("Direct image must not use discovery"); }, upload: uploadMediaLibraryImage };
+  const result = await fetchServerLogo({ reference_url: "https://provider.example/logo.png", name: "Example Hosting" }, dependencies);
+  assert.match(result.url, /^https:\/\/media.example.com\/servers\/logos\/.+\.webp$/);
+  assert.equal(uploaded[0].ContentType, "image/webp"); assert.equal((await sharp(uploaded[0].Body).metadata()).format, "webp");
+  assert.ok(uploaded[0].Metadata.alt.includes("Example"));
+  let discovered;
+  await fetchServerLogo({ reference_url: "https://provider.example/about" }, { ...dependencies, fetchImage: async () => { throw Error("HTML"); }, discover: async (url) => { discovered = url; return png; } });
+  assert.equal(discovered, "https://provider.example/about"); assert.equal(uploaded.length, 2);
+  await assert.rejects(fetchServerLogo({ reference_url: "https://provider.example/huge.png" }, { ...dependencies, fetchImage: async () => { throw Error("Too large"); } }), /Could not load that image/);
+  await uploadServerLogo(new File([png], "my-logo.png", { type: "image/png" }), "Uploaded provider");
+  assert.equal(uploaded.length, 3);
+  await assert.rejects(uploadServerLogo(new File(["<html>fake image</html>"], "fake.png", { type: "image/png" }), "Provider"), /valid image/);
+  await assert.rejects(uploadServerLogo(new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", { type: "image/png" }), "Provider"), /under 5 MB/);
+  await assert.rejects(fetchServerLogo({ reference_url: "https://provider.example" }, { ...dependencies, fetchImage: async () => { throw Error("HTML"); }, discover: async () => null }), /No logo found/);
+  let fetched = false;
+  await assert.rejects(fetchServerLogo({ reference_url: "https://127.0.0.1/image.png" }, { ...dependencies, fetchImage: async () => { fetched = true; return { bytes: png, contentType: "image/png" }; } }), /public HTTPS/);
+  assert.equal(fetched, false); assert.equal(uploaded.length, 3);
+});

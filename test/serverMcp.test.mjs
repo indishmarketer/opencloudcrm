@@ -16,7 +16,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   globalThis._pgPool = { query, on() {}, async connect() { return { query, release() {} }; } };
   const oldFetch = globalThis.fetch;
   t.after(async () => { globalThis.fetch = oldFetch; delete globalThis._pgPool; if (oldOwner === undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL = oldOwner; await db.close(); });
-  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
+  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
   await db.exec("CREATE TABLE site_settings(key TEXT PRIMARY KEY,value TEXT,updated_at TIMESTAMPTZ); CREATE TABLE api_tokens(id SERIAL PRIMARY KEY,token_hash TEXT,scopes TEXT[],created_by TEXT,revoked_at TIMESTAMPTZ,last_used_at TIMESTAMPTZ)");
   await db.exec("CREATE TABLE system_alerts(id BIGSERIAL PRIMARY KEY,kind TEXT,dedupe_key TEXT UNIQUE,severity TEXT,title TEXT,detail TEXT,link TEXT,emailed_at TIMESTAMPTZ,resolved_at TIMESTAMPTZ,resolved_by TEXT)");
   const tokens = { owner: "fixture-owner-token", reader: "fixture-read-token", writer: "fixture-other-admin-token" };
@@ -27,11 +27,13 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const contentRoute = await import("../src/app/api/v1/servers/content/route.ts");
   const schemaRoute = await import("../src/app/api/v1/servers/schema/route.ts");
   const importsRoute = await import("../src/app/api/v1/servers/imports/route.ts");
+  const logoRoute = await import("../src/app/api/v1/servers/logo/route.ts");
   const route = async (url, init = {}) => {
     const request = new Request(url, init); const parts = new URL(url).pathname.split("/").filter(Boolean).slice(3);
     const ctx = { params: Promise.resolve({ entity: parts[0], id: parts[1] }) };
     if (!parts.length) return catalogRoute.GET(request);
     if (parts[0] === "schema") return schemaRoute.GET(request);
+    if (parts[0] === "logo") return logoRoute.POST(request);
     if (parts[0] === "content") return request.method === "PUT" ? contentRoute.PUT(request) : contentRoute.GET(request);
     if (parts[0] === "imports") return request.method === "POST" ? importsRoute.POST(request) : importsRoute.GET(request);
     return parts.length === 1 ? createRoute.POST(request, ctx) : request.method === "PUT" ? recordRoute.PUT(request, ctx) : recordRoute.GET(request, ctx);
@@ -42,7 +44,8 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const definitions = createServerMcpTools(async () => ({}));
   for (const tool of definitions) assert.ok(tools.some((item) => item.name === tool.name));
   const schema = await run("server_catalog_schema"); assert.ok(schema.schemas.providers.properties.url); assert.ok(!schema.schemas.providers.properties.website_url);
-  const data = { name: "Fixture Hosting", slug: "fixture-hosting", url: "https://example.com/ref?campaign=chosen", logo_url: "https://example.com/logo.svg", affiliate_approved: true, description: "One company with multiple VPS plans", status: "published" };
+  await assert.rejects(run("fetch_server_provider_logo", { reference_url: "https://127.0.0.1/logo.png" }), /public HTTPS/);
+  const data = { name: "Fixture Hosting", slug: "fixture-hosting", url: "https://example.com/ref?campaign=chosen", reference_url: "https://reference.example.com", logo_url: "https://example.com/logo.svg", affiliate_approved: true, description: "One company with multiple VPS plans", status: "published" };
   const provider = await run("save_server_provider", { data: JSON.stringify(data) });
   const planData = { ...makeOffer().plan, name: "KVM 2", slug: "kvm-2", provider_id: provider.id, search_keywords: ["Business VPS"], status: "published" };
   const plan = await run("save_server_plan", { data: planData });
@@ -52,6 +55,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const largeOffer = await run("save_server_offer", { data: { ...offerData, plan_id: largePlan.id } });
   const catalog = await run("list_server_catalog");
   assert.equal(catalog.providers[0].url, data.url); assert.ok(!("website_url" in catalog.providers[0])); assert.ok(!("affiliate_url" in catalog.providers[0])); assert.equal(catalog.plans.length, 2);
+  assert.equal(catalog.providers[0].reference_url, data.reference_url);
   const { findPublicServers, getAffiliateDestination } = await import("../src/lib/servers/publicCatalog.ts");
   for (const q of ["KVM2", "KVM 2", "kvm-2", "Business VPS"]) assert.deepEqual((await findPublicServers({ ...defaultFilters(), q })).results.map((r) => r.offer.id), [offer.id], q);
   assert.deepEqual((await findPublicServers({ ...defaultFilters(), q: "KVM20" })).results.map((r) => r.offer.id), [largeOffer.id]);
@@ -72,6 +76,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   await assert.rejects(run("review_server_price", { id: String(proposal.id), decision: "approve", note: "Preview must not apply" }), /Preview/);
   await run("review_server_price", { id: String(proposal.id), decision: "reject", note: "Inspected preview; keep manual price" });
   const readTools = createTools("https://example.com", tokens.reader);
+  await assert.rejects(run("fetch_server_provider_logo", { reference_url: "https://example.com" }, readTools), /Unauthorized/);
   assert.equal((await run("list_server_catalog", {}, readTools)).providers.length, 1);
   await assert.rejects(run("save_server_provider", { data }, readTools), /Unauthorized/);
   const writerTools = createTools("https://example.com", tokens.writer);

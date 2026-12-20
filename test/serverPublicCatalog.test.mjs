@@ -18,6 +18,7 @@ const { GET: redirectRoute } = await import("../src/app/servers/go/[id]/route.ts
 before(async () => {
   await db.exec(await fs.readFile(new URL("../scripts/migrations/238_server_catalog.sql", import.meta.url), "utf8"));
   await db.exec(await fs.readFile(new URL("../scripts/migrations/240_server_catalog_content.sql", import.meta.url), "utf8"));
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/241_server_provider_logo_reference.sql", import.meta.url), "utf8"));
   await db.exec("CREATE TABLE rate_limits (key TEXT PRIMARY KEY, window_start TIMESTAMPTZ NOT NULL, count INTEGER NOT NULL)");
 });
 after(async () => { await db.close(); delete globalThis._pgPool; });

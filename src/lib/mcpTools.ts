@@ -19,6 +19,7 @@ import { GET as serverHistoryGET, PUT as serverRecordPUT } from "@/app/api/v1/se
 import { GET as serverImportsGET, POST as serverImportsPOST } from "@/app/api/v1/servers/imports/route";
 import { GET as serverContentGET, PUT as serverContentPUT } from "@/app/api/v1/servers/content/route";
 import { GET as serverSchemaGET } from "@/app/api/v1/servers/schema/route";
+import { POST as serverLogoPOST } from "@/app/api/v1/servers/logo/route";
 import { GET as pagesListGET, POST as pageCreatePOST } from "@/app/api/v1/pages/route";
 import { GET as pageGetGET, PATCH as pageUpdatePATCH, DELETE as pageDELETE } from "@/app/api/v1/pages/[id]/route";
 import { POST as pagePublishPOST } from "@/app/api/v1/pages/[id]/publish/route";
@@ -264,6 +265,7 @@ export function createMcpTools(authHeader: string): ToolDef[] {
     ...createServerMcpTools((operation, args) => {
       const request = (body?: unknown) => fakeRequest(authHeader, body);
       switch (operation) {
+        case "fetch_logo": return unwrap(serverLogoPOST(request(args)));
         case "schema": return unwrap(serverSchemaGET(request()));
         case "catalog": return unwrap(serverCatalogGET(request()));
         case "imports": return unwrap(serverImportsGET(request()));

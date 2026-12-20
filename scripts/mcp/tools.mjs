@@ -199,6 +199,7 @@ export function createTools(apiBase, token) {
     ...createServerMcpTools((operation, args) => {
       const root = "/api/v1/servers";
       switch (operation) {
+        case "fetch_logo": return call(`${root}/logo`, { method: "POST", body: JSON.stringify(args) });
         case "schema": return call(`${root}/schema`);
         case "catalog": return call(root);
         case "imports": return call(`${root}/imports`);

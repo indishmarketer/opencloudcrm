@@ -13,7 +13,8 @@ const query = async (sql, params) => {
 globalThis._pgPool = { query, on() {}, async connect() { return { query, release() {} }; } };
 const { saveServerRecord, getServerCatalog, getServerHistory } = await import("../src/lib/servers/catalog.ts");
 before(async () => { await db.exec(await fs.readFile(new URL("../scripts/migrations/238_server_catalog.sql", import.meta.url), "utf8"));
-  await db.exec(await fs.readFile(new URL("../scripts/migrations/240_server_catalog_content.sql", import.meta.url), "utf8")); });
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/240_server_catalog_content.sql", import.meta.url), "utf8"));
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/241_server_provider_logo_reference.sql", import.meta.url), "utf8")); });
 after(async () => { await db.close(); delete globalThis._pgPool; });
 
 const actor = "owner@example.com";

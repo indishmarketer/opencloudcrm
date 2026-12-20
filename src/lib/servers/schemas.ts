@@ -32,7 +32,7 @@ export const publicUrlSchema = nullable(text(2000).superRefine((value, ctx) => {
 }));
 
 export const providerSchema = z.object({
-  name, slug, url: publicUrlSchema, logo_url: publicUrlSchema.default(null),
+  name, slug, url: publicUrlSchema, reference_url: publicUrlSchema.default(null), logo_url: publicUrlSchema.default(null),
   affiliate_approved: z.boolean(), description: text(20000), status,
 }).strict().superRefine((value, ctx) => {
   if (value.status === "published" && (!value.affiliate_approved || !value.url)) {

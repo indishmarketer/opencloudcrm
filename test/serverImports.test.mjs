@@ -17,7 +17,7 @@ const { ImportFailure } = await import("../src/lib/servers/adapters.ts");
 const { getPublicOffers } = await import("../src/lib/servers/publicCatalog.ts");
 const { POST: cron } = await import("../src/app/api/cron/server-pricing/route.ts");
 before(async () => {
-  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
+  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
   await db.exec("CREATE TABLE system_alerts(id BIGSERIAL PRIMARY KEY, kind TEXT, dedupe_key TEXT UNIQUE, severity TEXT, title TEXT, detail TEXT, link TEXT, emailed_at TIMESTAMPTZ, resolved_at TIMESTAMPTZ, resolved_by TEXT)");
 });
 after(async () => { await db.close(); delete globalThis._pgPool; });

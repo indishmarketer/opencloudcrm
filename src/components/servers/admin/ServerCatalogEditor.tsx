@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import BrandSelect from "@/components/BrandSelect";
 import ConsoleModal from "@/components/ConsoleModal";
 import MediaLibraryPicker from "@/components/MediaLibraryPicker";
-import SafeImage from "@/components/SafeImage";
+import ServerProviderLogo from "@/components/servers/admin/ServerProviderLogo";
 import { serverSlug, type Catalog, type ServerEntity, type Provider, type Plan, type Offer, type Pricing } from "@/lib/servers/schemas";
 
 export type CatalogRow = Provider | Plan | Offer;
@@ -33,7 +33,7 @@ const blankPricing: Pricing = {
 
 function initialValues(entity: ServerEntity, row: CatalogRow | null, parentId?: number): Values {
   const defaults: Record<string, unknown> = entity === "providers" ? {
-    name: "", slug: "", url: "", logo_url: "", affiliate_approved: false, description: "", status: "draft",
+    name: "", slug: "", url: "", reference_url: "", logo_url: "", affiliate_approved: false, description: "", status: "draft",
   } : entity === "plans" ? {
     provider_id: parentId ?? "", name: "", slug: "", category: "vps", description: "", search_keywords: "", vcpu: "", ram_gb: "", storage_gb: "",
     storage_type: "unknown", architecture: "unknown", cpu_allocation: "unknown", management: "unknown",
@@ -61,6 +61,7 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [logoPicker, setLogoPicker] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   const set = (key: string, value: string | boolean) => setValues((current) => {
     const next = { ...current, [key]: value };
     if (key === "name" && entity !== "offers" && !row && (!current.slug || current.slug === serverSlug(String(current.name)))) next.slug = serverSlug(String(value));
@@ -74,7 +75,7 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
   </section>;
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setSaving(true); setError("");
+    e.preventDefault(); if (logoBusy || saving) return; setSaving(true); setError("");
     const payload: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(values)) if (!key.startsWith("price_")) payload[key] = value;
     if (entity === "offers") payload.pricing = Object.fromEntries(Object.keys(blankPricing).map((key) => [key, key === "schema_version" ? 1 : values[`price_${key}`]]));
@@ -91,10 +92,10 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
   }
 
   const singular = entity === "providers" ? "provider" : entity === "plans" ? "plan" : "offer";
-  return <ConsoleModal title={`${row ? "Edit" : "Add"} ${singular}`} size="lg" onClose={() => { if (!saving && !logoPicker) onClose(); }} closeOnEscape={!saving && !logoPicker}>
+  return <ConsoleModal title={`${row ? "Edit" : "Add"} ${singular}`} size="lg" onClose={() => { if (!saving && !logoPicker && !logoBusy) onClose(); }} closeOnEscape={!saving && !logoPicker && !logoBusy}>
     <form onSubmit={submit} className="mt-5 space-y-6">
       <p className="rounded-xl bg-paper-soft p-3 text-sm text-ink-soft">Start with a draft. Fields marked * are required to save; you can complete specifications and affiliate details later. Archiving preserves history.</p>
-      <fieldset disabled={saving} className="space-y-6">
+      <fieldset disabled={saving || logoBusy} className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
           {field({ key: "name", label: "Name", required: true })}
           {field({ key: "status", label: "Status", options: options(["draft", "published", "archived"]) })}
@@ -108,7 +109,7 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
           {group("Destination", "One URL for visitor clicks. Use your referral link, affiliate link, or another destination you choose.", [
             { key: "url", label: "URL", disabled: !isOwner, hint: isOwner ? "Your complete HTTPS destination, including any referral parameters." : "Only the owner can change the destination." },
           ])}
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-4">{values.logo_url && <SafeImage src={String(values.logo_url)} alt={`${String(values.name || "Provider")} logo`} width={72} height={40} className="max-h-10 w-auto object-contain" />}<div><p className="mb-2 text-sm font-medium">Provider logo</p><button type="button" onClick={() => setLogoPicker(true)} className="rounded-lg border border-line px-3 py-2 text-xs">Choose logo from media library</button>{values.logo_url && <button type="button" onClick={() => set("logo_url", "")} className="ml-3 text-xs underline">Remove logo</button>}</div></div>
+          <ServerProviderLogo name={String(values.name)} url={String(values.logo_url)} referenceUrl={String(values.reference_url)} onReference={(value) => set("reference_url", value)} onLogo={(url) => set("logo_url", url)} onBrowse={() => setLogoPicker(true)} onBusy={setLogoBusy} />
           <label className="flex items-start gap-3 rounded-xl border border-line p-4 text-sm"><input type="checkbox" checked={Boolean(values.affiliate_approved)} disabled={!isOwner} onChange={(e) => set("affiliate_approved", e.target.checked)} className="mt-1" /><span>Affiliate relationship approved<span className="mt-1 block text-xs text-ink-soft">Confirm only after the provider approves your participation. Drafts do not need approval.</span></span></label>
         </>}
 
@@ -168,7 +169,7 @@ export default function ServerCatalogEditor({ entity, row, parentId, catalog, is
       </fieldset>
       {entity === "offers" && <p className="text-xs leading-relaxed text-ink-soft">Changing or verifying a manual price pauses automatic updates for a linked offer. Re-enable its mapping in Pricing connections only when you want imports to take over again.</p>}
       {error && <p role="alert" className="whitespace-pre-line rounded-xl border border-red-500/30 bg-paper-soft p-3 text-sm text-red-700">{error}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="text-xs text-ink-soft">Only published records with approved parents and eligible prices appear in the public finder.</p><div className="flex gap-2"><button type="button" disabled={saving} onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={saving} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-on disabled:opacity-50">{saving ? "Saving…" : `Save ${singular}`}</button></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><p className="text-xs text-ink-soft">Only published records with approved parents and eligible prices appear in the public finder.</p><div className="flex gap-2"><button type="button" disabled={saving || logoBusy} onClick={onClose} className="rounded-lg border border-line px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={saving || logoBusy} className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-on disabled:opacity-50">{saving ? "Saving…" : `Save ${singular}`}</button></div></div>
     </form>
     {logoPicker && <MediaLibraryPicker onSelect={(url) => { set("logo_url", url); setLogoPicker(false); }} onClose={() => setLogoPicker(false)} />}
   </ConsoleModal>;
