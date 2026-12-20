@@ -205,8 +205,6 @@ export function createTools(apiBase, token) {
         case "fetch_logo": return call(`${root}/logo`, { method: "POST", body: JSON.stringify(args) });
         case "schema": return call(`${root}/schema`);
         case "catalog": return call(root);
-        case "imports": return call(`${root}/imports`);
-        case "command": return call(`${root}/imports`, { method: "POST", body: JSON.stringify(args) });
         case "content": return call(`${root}/content`);
         case "save_content": return call(`${root}/content`, { method: "PUT", body: JSON.stringify(args) });
         case "history": return call(`${root}/${args.entity}/${args.id}`);

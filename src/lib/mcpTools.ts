@@ -16,7 +16,6 @@ import { createServerMcpTools } from "../../scripts/mcp/servers.mjs";
 import { GET as serverCatalogGET } from "@/app/api/v1/servers/route";
 import { POST as serverRecordPOST } from "@/app/api/v1/servers/[entity]/route";
 import { GET as serverHistoryGET, PUT as serverRecordPUT } from "@/app/api/v1/servers/[entity]/[id]/route";
-import { GET as serverImportsGET, POST as serverImportsPOST } from "@/app/api/v1/servers/imports/route";
 import { GET as serverContentGET, PUT as serverContentPUT } from "@/app/api/v1/servers/content/route";
 import { GET as serverSchemaGET } from "@/app/api/v1/servers/schema/route";
 import { POST as serverLogoPOST } from "@/app/api/v1/servers/logo/route";
@@ -273,8 +272,6 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         case "fetch_logo": return unwrap(serverLogoPOST(request(args)));
         case "schema": return unwrap(serverSchemaGET(request()));
         case "catalog": return unwrap(serverCatalogGET(request()));
-        case "imports": return unwrap(serverImportsGET(request()));
-        case "command": return unwrap(serverImportsPOST(request(args)));
         case "content": return unwrap(serverContentGET(request()));
         case "save_content": return unwrap(serverContentPUT(request(args)));
         case "history": return unwrap(serverHistoryGET(request(), { params: Promise.resolve({ entity: String(args.entity), id: String(args.id) }) }));

@@ -1,6 +1,19 @@
 import { pool } from "@/lib/db";
 import { editorialSchema } from "@/lib/servers/editorial";
 import { directoryQuerySchema, nativeDirectorySearch, productDocumentSchema, type DirectoryProduct, type DirectoryQuery } from "@/lib/servers/directorySearch";
+import type { ProductCategory } from "@/lib/servers/editorial";
+
+export type DirectoryProvider={id:number;name:string;slug:string;summary:string;logo_url:string|null;categories:ProductCategory[];product_count:number};
+export async function directoryProviders():Promise<DirectoryProvider[]> {
+  const result=await pool.query(`SELECT v.id,v.name,v.slug,v.logo_url,
+    left(coalesce(nullif(v.content->>'summary',''),v.description),240) AS summary,
+    coalesce(array_agg(DISTINCT p.category) FILTER (WHERE p.id IS NOT NULL),'{}') AS categories,
+    count(p.id)::int AS product_count
+    FROM server_providers v LEFT JOIN server_plans p ON p.provider_id=v.id AND p.status='published'
+    WHERE v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL
+    GROUP BY v.id ORDER BY v.name,v.id LIMIT 1000`);
+  return result.rows;
+}
 
 export async function directorySnapshot(): Promise<{ products: DirectoryProduct[]; version: string }> {
   const result = await pool.query(`SELECT d.document, x.version::text AS catalog_version FROM server_directory_version x

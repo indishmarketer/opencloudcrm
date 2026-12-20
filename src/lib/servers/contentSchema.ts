@@ -3,12 +3,14 @@ import { z } from "zod";
 export const serverContentSchema = z.object({
   hero_title: z.string().trim().min(1).max(120), hero_description: z.string().trim().min(1).max(400),
   show_provider_logos: z.boolean(),
+  sections: z.array(z.object({heading:z.string().trim().min(1).max(160),body:z.string().trim().min(1).max(6000)}).strict()).max(8).default([]),
   faqs: z.array(z.object({ question: z.string().trim().min(1).max(200), answer: z.string().trim().min(1).max(2000) }).strict()).max(12),
 }).strict();
 export type ServerFinderContent = z.infer<typeof serverContentSchema>;
 export type ProviderLogo = { name: string; slug: string; logo_url: string };
 export const DEFAULT_SERVER_CONTENT: ServerFinderContent = {
   hero_title: "Find the right server.", hero_description: "Explore VPS, GPU and cloud hosting for your next app, automation or AI project.", show_provider_logos: true,
+  sections: [],
   faqs: [
     { question: "I’m new to servers. Where should I start?", answer: "Choose Help me choose. Answer a few questions about what you want to run, your budget, and the support you need. The finder suggests editable starting requirements, then shows matching plans." },
     { question: "What is the difference between a VPS and a GPU server?", answer: "A VPS gives you CPU, memory, and storage for websites, apps, databases, and automations. A GPU server adds accelerated hardware for compatible workloads such as AI models and image generation. An app using an external AI API may only need a VPS." },

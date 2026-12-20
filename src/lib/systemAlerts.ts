@@ -2,7 +2,6 @@ import { pool } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/escapeHtml";
 import { SITE_URL, SITE_HOSTNAME, emailAt } from "@/lib/liveSiteUrl";
-import { sweepServerImportAlerts } from "@/lib/servers/importAlerts";
 
 export type AlertSeverity = "info" | "warning" | "critical";
 
@@ -79,11 +78,6 @@ export async function raiseInboxAlert(alert: {
  * every cron tick: dedupe keys include the failure count, so an alert is
  * only raised again when something new fails. */
 export async function sweepFailureAlerts(): Promise<void> {
-  // An independent monitor can detect a stopped pricing job. Fresh installs may
-  // reach this before the optional catalog migrations have been applied.
-  await sweepServerImportAlerts().catch((error) => {
-    if (error?.code !== "42P01") console.error("Server pricing health sweep failed");
-  });
   const flows = await pool.query<{ id: number; name: string; failed: number }>(
     `SELECT f.id, f.name, count(*)::int AS failed
      FROM email_flow_scheduled s

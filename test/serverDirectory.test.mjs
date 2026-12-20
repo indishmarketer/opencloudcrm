@@ -12,10 +12,10 @@ test('editorial directory, native constraints and protected AI search work toget
   const oldFetch=globalThis.fetch;const vars={SERVER_SEARCH_GEMINI_KEY:'fixture',SERVER_SEARCH_OPENROUTER_KEY:'fixture',TURNSTILE_SECRET_KEY:'fixture',TURNSTILE_SITE_KEY:'fixture',SERVER_SEARCH_TRUSTED_PROXY:'true'};
   const oldEnv=Object.fromEntries(Object.keys(vars).map(k=>[k,process.env[k]]));Object.assign(process.env,vars);
   t.after(async()=>{globalThis.fetch=oldFetch;delete globalThis._pgPool;for(const[k,v]of Object.entries(oldEnv)){if(v===undefined)delete process.env[k];else process.env[k]=v;}await db.close();});
-  for(const name of ['238_server_catalog.sql','239_server_pricing_imports.sql','240_server_catalog_content.sql','241_server_provider_logo_reference.sql','242_server_directory_editorial.sql','243_server_directory_ai.sql'])await db.exec(await fs.readFile(new URL(`../scripts/migrations/${name}`,import.meta.url),'utf8'));
+  for(const name of ['238_server_catalog.sql','239_server_pricing_imports.sql','240_server_catalog_content.sql','241_server_provider_logo_reference.sql','242_server_directory_editorial.sql','243_server_directory_ai.sql','244_retire_server_pricing_imports.sql'])await db.exec(await fs.readFile(new URL(`../scripts/migrations/${name}`,import.meta.url),'utf8'));
   await db.exec('CREATE TABLE site_settings(key TEXT PRIMARY KEY,value TEXT,updated_at TIMESTAMPTZ);CREATE TABLE rate_limits(key TEXT PRIMARY KEY,window_start TIMESTAMPTZ NOT NULL,count INTEGER NOT NULL)');
   const {saveServerRecord}=await import('../src/lib/servers/catalog.ts');
-  const {directorySnapshot,searchDirectory,directoryProduct,directoryDestination}=await import('../src/lib/servers/directory.ts');
+  const {directorySnapshot,searchDirectory,directoryProduct,directoryDestination,directoryProviders}=await import('../src/lib/servers/directory.ts');
   const {assistedDirectorySearch,validatedAiIds,applyAiSelection}=await import('../src/lib/servers/aiSearch.ts');
   const {saveSearchSettings}=await import('../src/lib/servers/aiSettings.ts');
   const {SITE_URL}=await import('../src/lib/liveSiteUrl.ts');
@@ -23,10 +23,15 @@ test('editorial directory, native constraints and protected AI search work toget
   const providerData=providerSchema.parse({name:'Hostinger',slug:'hostinger',url:'https://provider.example/ref',reference_url:'https://provider.example',logo_url:'https://media.example/logo.png',description:'Provider summary',affiliate_approved:true,status:'published'});
   const provider=await save('providers',providerData);
   const planData=planSchema.parse({provider_id:provider.id,name:'KVM 1',slug:'kvm-1',category:'vps',description:'Basic product',search_keywords:['KVM1'],vcpu:1,ram_gb:4,storage_gb:50,storage_type:'nvme',architecture:'unknown',cpu_allocation:'unknown',management:'self_managed',gpu_model:null,gpu_count:null,vram_gb:null,status:'published',content:{...emptyEditorial(),summary:'For small apps',tags:['CRM'],article_html:'<p>Useful content</p><script>bad()</script>'}});
-  const one=await save('plans',planData);const two=await save('plans',{...planData,name:'KVM 2',slug:'kvm-2',search_keywords:['KVM2'],vcpu:2,ram_gb:8,storage_gb:100});
+  const one=await save('plans',planData);const _two=await save('plans',{...planData,name:'KVM 2',slug:'kvm-2',search_keywords:['KVM2'],vcpu:2,ram_gb:8,storage_gb:100});
   const ten=await save('plans',{...planData,name:'KVM 10',slug:'kvm-10',search_keywords:[]});
   const other=await save('providers',{...providerData,name:'Other Cloud',slug:'other-cloud'});
   const otherOne=await save('plans',{...planData,provider_id:other.id});
+  const providers=await directoryProviders();
+  assert.deepEqual(providers.map(p=>p.name),['Hostinger','Other Cloud']);
+  assert.equal(providers.find(p=>p.id===provider.id).product_count,3);
+  assert.deepEqual(providers.find(p=>p.id===provider.id).categories,['vps']);
+  assert.equal('affiliate_url' in providers[0],false);
   await save('plans',{...planData,name:'Secret',slug:'secret',status:'draft'});
   const q=(s='',category='all')=>directoryQuerySchema.parse({q:s,category});
   assert.equal((await directorySnapshot()).products.length,4,'No offer or price required to browse');
@@ -86,5 +91,6 @@ test('editorial directory, native constraints and protected AI search work toget
   assert.equal(await directoryDestination(one.id),null);assert.equal((await directorySnapshot()).products.some(p=>p.id===one.id),false);
   await save('providers',{...providerData,status:'draft'},provider.id,provider.version);assert.equal((await directorySnapshot()).products.length,1,'Provider unpublication removes all child search documents');
   assert.equal((await searchDirectory(q('Hostinger'))).result.products.length,0);
+  assert.equal((await directoryProviders()).some(p=>p.id===provider.id),false,'Unpublished providers disappear from provider browsing');
   assert.ok(changed.version>one.version);
 });

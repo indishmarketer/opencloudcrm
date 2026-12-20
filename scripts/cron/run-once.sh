@@ -25,10 +25,6 @@ case "${1:-}" in
   five-minute)
     call_job email-dispatch
     call_job webhook-dispatch
-    call_job server-pricing
-    ;;
-  server-pricing)
-    call_job server-pricing
     ;;
   daily)
     call_job course-nudge 300
@@ -36,7 +32,7 @@ case "${1:-}" in
     if [ "${CALCOM_ENABLED:-false}" = "true" ]; then call_job meeting-reconciliation 180; fi
     ;;
   *)
-    echo "Usage: sh /app/scripts/cron/run-once.sh {minute|five-minute|server-pricing|daily}" >&2
+    echo "Usage: sh /app/scripts/cron/run-once.sh {minute|five-minute|daily}" >&2
     exit 2
     ;;
 esac
