@@ -51,7 +51,7 @@ export async function callSearchModel(provider: "gemini"|"openrouter", model: st
   const headers:Record<string,string>={'Content-Type':'application/json'};
   if(provider==='gemini') headers['x-goog-api-key']=process.env.SERVER_SEARCH_GEMINI_KEY!;
   else headers.Authorization=`Bearer ${process.env.SERVER_SEARCH_OPENROUTER_KEY}`;
-  const body=provider==='gemini' ? {contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:512,responseMimeType:'application/json'}} : {model,messages:[{role:'user',content:prompt}],max_tokens:512,temperature:0,provider:{allow_fallbacks:false},plugins:[]};
+  const body=provider==='gemini' ? {contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:512,responseMimeType:'application/json',thinkingConfig:{thinkingBudget:0}}} : {model,messages:[{role:'user',content:prompt}],max_tokens:512,temperature:0,provider:{allow_fallbacks:false},plugins:[]};
   const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal});
   if(!r.ok) { if([402,403,429,503].includes(r.status)) await pool.query("INSERT INTO server_ai_health(provider,cooldown_until) VALUES($1,now()+interval '5 minutes') ON CONFLICT(provider) DO UPDATE SET cooldown_until=EXCLUDED.cooldown_until",[provider]); throw Error('Search provider unavailable'); }
   const reader=r.body?.getReader();
@@ -110,16 +110,16 @@ export async function assistedDirectorySearch(req: Request, query: DirectoryQuer
     for(const [bucket,limit,seconds] of [[`session-minute:${hash(session!)}:${Math.floor(Date.now()/60000)}`,3,120],[`session-day:${hash(session!)}:${new Date().toISOString().slice(0,10)}`,settings.session_daily,86400],[`network-day:${hash(ip)}:${new Date().toISOString().slice(0,10)}`,100,86400]] as const){
       const r=await c.query("INSERT INTO server_ai_usage(bucket,count,expires_at) VALUES($1,1,now()+$3*interval '1 second') ON CONFLICT(bucket) DO UPDATE SET count=server_ai_usage.count+1 WHERE server_ai_usage.count<$2 RETURNING count",[bucket,limit,seconds]); if(!r.rowCount) return false;
     }
-    await c.query("INSERT INTO server_ai_cache(key,status,expires_at) VALUES($1,'pending',now()+interval '15 seconds') ON CONFLICT(key) DO UPDATE SET status='pending',ids=NULL,expires_at=EXCLUDED.expires_at",[key]); return true;
+    await c.query("INSERT INTO server_ai_cache(key,status,expires_at) VALUES($1,'pending',now()+interval '20 seconds') ON CONFLICT(key) DO UPDATE SET status='pending',ids=NULL,expires_at=EXCLUDED.expires_at",[key]); return true;
   });
   if(!admitted) return {body:{...base,notice:'Search assistance has reached its current allowance. Try a product name or browse a category.'},cookie};
   const started=Date.now(); let selection:AiSelection={ids:[],requirements:{}};let succeeded=false;
   try {
     const providers = settings.primary==='gemini' ? ['gemini','openrouter'] as const : ['openrouter','gemini'] as const;
     for(const provider of providers){
-      if(!ready[provider] || Date.now()-started>=4500) continue;
+      if(!ready[provider] || Date.now()-started>=13000) continue;
       if(!(await reserveAttempt(settings,provider))) continue;
-      try { selection=await callSearchModel(provider,provider==='gemini'?settings.gemini_model:settings.openrouter_model,query.q,candidates,AbortSignal.timeout(Math.min(2500,5000-(Date.now()-started)))); succeeded=true;break; } catch { /* One bounded provider fallback; native search remains available. */ }
+      try { selection=await callSearchModel(provider,provider==='gemini'?settings.gemini_model:settings.openrouter_model,query.q,candidates,AbortSignal.timeout(Math.min(7000,13000-(Date.now()-started)))); succeeded=true;break; } catch { /* One bounded provider fallback; native search remains available. */ }
     }
     await pool.query("UPDATE server_ai_cache SET status='ready',ids=$2::jsonb,expires_at=now()+CASE WHEN $3 THEN interval '1 hour' ELSE interval '1 minute' END WHERE key=$1",[key,JSON.stringify(selection),succeeded]);
     // Reread current publication, prices and hard constraints after upstream latency.
