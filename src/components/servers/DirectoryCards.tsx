@@ -5,22 +5,33 @@ import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import { formatMoney } from "@/lib/servers/pricing";
 import { useServerShortlist } from "@/components/servers/ServerShortlist";
+/** Compact price only -- used in listing cards, the compare table's price cell, and the
+ * plan-page hero. Full terms live in ProductPricingNotes below, plainly, never collapsed:
+ * hiding them behind a disclosure broke the compare table (every cell needs to be readable
+ * at a glance, not clicked open one at a time). */
 export function ProductPrice({product}:{product:DirectoryProduct}) {
   const p=product.price;
   if(!p || p.amount===null)return <p className="sd-price sd-muted">Price not listed</p>;
+  const amount=Number(p.amount),renewal=p.renewal===null?null:Number(p.renewal);
+  const discountPct=renewal&&renewal>amount?Math.round((1-amount/renewal)*100):null;
+  return <div className="sd-price-row"><p className="sd-price">{formatMoney(p.amount,p.currency)}<span> / {p.period}</span></p>{discountPct!==null&&discountPct>0&&<span className="sd-offer-badge">Save {discountPct}%</span>}</div>;
+}
+/** The fine print (commitment, renewal, checked date, source, admin-written terms) for the
+ * plan detail page -- plain paragraphs in the page's regular detail area, not inside the
+ * hero summary card. */
+export function ProductPricingNotes({product}:{product:DirectoryProduct}) {
+  const p=product.price;
+  if(!p||p.amount===null)return null;
   const checked=Date.parse(p.checked_at??'');
-  const hasOffer=p.renewal!==null&&p.renewal!==p.amount;
-  const hasDetails=p.commitment_months!==null||p.upfront!==null||p.renewal!==null||p.terms||p.source_url;
-  return <div className="sd-price-block">
-    <div className="sd-price-row"><p className="sd-price">{formatMoney(p.amount,p.currency)}<span> / {p.period}</span></p>{hasOffer&&<span className="sd-offer-badge">Intro offer</span>}</div>
-    {hasDetails&&<details className="sd-price-details"><summary>Pricing details</summary>
-      {(p.commitment_months!==null||p.upfront!==null)&&<p className="sd-muted">{p.commitment_months!==null?`${p.commitment_months}-month commitment`:''}{p.upfront!==null?`${p.commitment_months!==null?' · ':''}${formatMoney(p.upfront,p.currency)} upfront`:''}</p>}
-      {p.renewal!==null&&<p className="sd-muted">Renews at {formatMoney(p.renewal,p.currency)} / {p.period}</p>}
-      {p.terms&&<p className="sd-muted">{p.terms}</p>}
-      <p className="sd-muted">{Number.isFinite(checked)?`Checked ${new Date(checked).toISOString().slice(0,10)} · confirm current price`:'Price not verified'}</p>
-      {p.source_url&&<a href={p.source_url} target="_blank" rel="noopener noreferrer">Pricing reference ↗</a>}
-    </details>}
-  </div>;
+  const hasNotes=p.commitment_months!==null||p.upfront!==null||p.renewal!==null||p.terms||p.source_url||Number.isFinite(checked);
+  if(!hasNotes)return null;
+  return <section className="sd-pricing-notes"><h2>Pricing notes</h2>
+    {(p.commitment_months!==null||p.upfront!==null)&&<p>{p.commitment_months!==null?`${p.commitment_months}-month commitment`:''}{p.upfront!==null?`${p.commitment_months!==null?' · ':''}${formatMoney(p.upfront,p.currency)} upfront`:''}</p>}
+    {p.renewal!==null&&<p>Renews at {formatMoney(p.renewal,p.currency)} / {p.period}</p>}
+    {p.terms&&<p>{p.terms}</p>}
+    <p>{Number.isFinite(checked)?`Checked ${new Date(checked).toISOString().slice(0,10)} · confirm current price`:'Price not verified'}</p>
+    {p.source_url&&<a href={p.source_url} target="_blank" rel="noopener noreferrer">Pricing reference ↗</a>}
+  </section>;
 }
 export function ProductCompare({product}:{product:DirectoryProduct}) {
   const {ids,toggle}=useServerShortlist();

@@ -1,4 +1,5 @@
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
+import { formatMoney } from "@/lib/servers/pricing";
 
 export function comparisonIds(value: string) {
   return [...new Set(value.split(",").filter(id => /^[1-9]\d{0,9}$/.test(id)).map(Number))].filter(id=>id<=2147483647).slice(0,4);
@@ -13,6 +14,8 @@ export function comparisonRows(products: DirectoryProduct[]) {
     row("Storage",p=>p.storage_gb===null?"Not specified":`${p.storage_gb} GB ${p.storage_type.toUpperCase()}`),
     row("Management",p=>p.management.replaceAll("_"," ")),
   ];
+  if(products.some(p=>p.price?.renewal!==null&&p.price?.renewal!==undefined)) rows.push(row("Renews at",p=>p.price?.renewal!=null?`${formatMoney(p.price.renewal,p.price.currency)} / ${p.price.period}`:"Not specified"));
+  if(products.some(p=>p.price?.checked_at)) rows.push(row("Price checked",p=>{const t=Date.parse(p.price?.checked_at??"");return Number.isFinite(t)?new Date(t).toISOString().slice(0,10):"Not verified";}));
   if(products.some(p=>p.category==='gpu')) rows.push(row("GPU",p=>p.gpu_model?`${p.gpu_count??"?"} × ${p.gpu_model}`:"Not listed"),row("VRAM per GPU",p=>p.vram_gb===null?"Not listed":`${p.vram_gb} GB`));
   const labels=new Map<string,string>();
   for(const p of products) for(const f of p.facts) {const key=f.label.trim().toLowerCase();if(!labels.has(key))labels.set(key,f.label);}
