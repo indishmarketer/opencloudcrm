@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useConfirm } from "@/components/ConfirmDialog";
 import ConsoleModal from "@/components/ConsoleModal";
 import BrandSelect from "@/components/BrandSelect";
+import AnchoredPopover from "@/components/AnchoredPopover";
 import { formatDay } from "@/lib/formatDate";
 
 type CategoryRef = { id: number; name: string };
@@ -97,6 +98,9 @@ function IconFolderMove() {
 }
 function IconFolder() {
   return <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8}><path d="M3 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8.5A1.5 1.5 0 0 1 20.5 10v8a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 18V7.5Z" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+function IconChevronRight() {
+  return <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2}><path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
 function iconBtn(extra = "") {
@@ -281,6 +285,7 @@ function LinksTab({ links, categories, categoryContext, base, onCreate, onEdit, 
   confirm: (o: { message: string; confirmLabel?: string }) => Promise<boolean>;
 }) {
   const [q, setQ] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -298,12 +303,22 @@ function LinksTab({ links, categories, categoryContext, base, onCreate, onEdit, 
   }
 
   const needle = q.trim().toLowerCase();
-  const filtered = needle
-    ? links.filter((l) =>
-        l.label.toLowerCase().includes(needle) ||
-        l.slug.toLowerCase().includes(needle) ||
-        l.destination_url.toLowerCase().includes(needle))
-    : links;
+  const filtered = links.filter((l) => {
+    if (categoryContext === undefined && categoryFilter !== "all") {
+      if (categoryFilter === "uncategorized") {
+        if (l.categories.length > 0) return false;
+      } else {
+        const targetId = Number(categoryFilter);
+        if (!l.categories.some((c) => c.id === targetId)) return false;
+      }
+    }
+    if (!needle) return true;
+    return (
+      l.label.toLowerCase().includes(needle) ||
+      l.slug.toLowerCase().includes(needle) ||
+      l.destination_url.toLowerCase().includes(needle)
+    );
+  });
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount - 1);
   const rows = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
@@ -405,6 +420,19 @@ function LinksTab({ links, categories, categoryContext, base, onCreate, onEdit, 
           placeholder="Search by name, short link or destination…"
           className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:w-80"
         />
+        {categoryContext === undefined && categories && categories.length > 0 && (
+          <BrandSelect
+            value={categoryFilter}
+            onChange={(v) => { setCategoryFilter(v); setPage(0); }}
+            ariaLabel="Filter by category"
+            className="w-full sm:w-52"
+            options={[
+              { value: "all", label: "All categories" },
+              { value: "uncategorized", label: "Uncategorized" },
+              ...categories.map((c) => ({ value: String(c.id), label: `${c.name} (${c.link_count})` })),
+            ]}
+          />
+        )}
       </div>
 
       {selected.size > 0 && (
@@ -432,15 +460,19 @@ function LinksTab({ links, categories, categoryContext, base, onCreate, onEdit, 
               <th className="w-10 px-4 py-2.5">
                 <input type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="Select all" className="h-4 w-4 rounded border-line" />
               </th>
-              <th className="px-4 py-2.5 font-medium">Name</th>
+              <th className="w-[28%] max-w-[260px] px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Short link</th>
-              <th className="px-4 py-2.5 font-medium">Clicks</th>
-              <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+              <th className="w-px whitespace-nowrap px-4 py-2.5 font-medium">Clicks</th>
+              <th className="w-px whitespace-nowrap px-4 py-2.5 text-right font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-sm text-ink-soft">No links match “{q}”.</td></tr>
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-sm text-ink-soft">
+                  {needle ? `No links match “${q}”.` : "No links in this category."}
+                </td>
+              </tr>
             ) : rows.map((link) => (
               <LinkRowView
                 key={link.id}
@@ -519,6 +551,118 @@ function BulkMoveModal({ count, categories, busy, onClose, onApply }: {
   );
 }
 
+function StatusDot({ active }: { active: boolean }) {
+  const label = active ? "Active" : "Inactive";
+  return (
+    <span
+      role="status"
+      tabIndex={0}
+      aria-label={label}
+      className="group/dot relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+    >
+      <span
+        className={`h-2 w-2 rounded-full ${
+          active ? "bg-emerald-500 ring-2 ring-emerald-500/20" : "bg-ink-soft/40 ring-2 ring-ink/10"
+        }`}
+      />
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-0.5 text-[11px] font-medium text-paper opacity-0 shadow-sm transition-opacity duration-150 group-hover/dot:opacity-100 group-focus-visible/dot:opacity-100"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/** Keeps every link row at a single compact line for folders regardless of
+ * how many categories a link belongs to: shows the primary folder chip plus
+ * a "+N" button that opens an anchored popover listing all folders. */
+function CategorySummary({ link, onOpenCategory, onManageCategories }: {
+  link: LinkRow;
+  onOpenCategory?: (id: number) => void;
+  onManageCategories: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+
+  if (link.categories.length === 0) return null;
+
+  const first = link.categories[0];
+  const restCount = link.categories.length - 1;
+  const chipClass = "inline-flex max-w-[150px] items-center gap-1 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft transition-colors hover:bg-ink/10 hover:text-ink [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0";
+
+  return (
+    <div className="mt-1 flex items-center gap-1 whitespace-nowrap">
+      {onOpenCategory ? (
+        <button type="button" onClick={() => onOpenCategory(first.id)} title={first.name} className={chipClass}>
+          <IconFolder />
+          <span className="truncate">{first.name}</span>
+        </button>
+      ) : (
+        <span title={first.name} className="inline-flex max-w-[150px] items-center gap-1 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft [&>svg]:h-3 [&>svg]:w-3 [&>svg]:shrink-0">
+          <IconFolder />
+          <span className="truncate">{first.name}</span>
+        </span>
+      )}
+
+      {restCount > 0 && (
+        <>
+          <button
+            ref={trigger}
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label={`Show all ${link.categories.length} categories`}
+            title={link.categories.map((c) => c.name).join(", ")}
+            className="inline-flex shrink-0 items-center rounded-full bg-paper-soft px-1.5 py-0.5 text-[11px] font-medium text-ink-soft transition-colors hover:bg-ink/10 hover:text-ink"
+          >
+            +{restCount}
+          </button>
+          <AnchoredPopover anchor={trigger} open={open} onClose={close} width={220} align="start" className="p-2">
+            <p className="px-2 pb-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-soft">
+              Categories ({link.categories.length})
+            </p>
+            <div className="space-y-0.5">
+              {link.categories.map((c) =>
+                onOpenCategory ? (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => { close(); onOpenCategory(c.id); }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-ink transition-colors hover:bg-paper-soft [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-ink-soft"
+                  >
+                    <IconFolder />
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  </button>
+                ) : (
+                  <div
+                    key={c.id}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:shrink-0 [&>svg]:text-ink-soft"
+                  >
+                    <IconFolder />
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  </div>
+                ),
+              )}
+            </div>
+            <div className="mt-1.5 border-t border-line pt-1.5">
+              <button
+                type="button"
+                onClick={() => { close(); onManageCategories(); }}
+                className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-xs font-medium text-ink-soft transition-colors hover:bg-paper-soft hover:text-ink"
+              >
+                Manage categories…
+              </button>
+            </div>
+          </AnchoredPopover>
+        </>
+      )}
+    </div>
+  );
+}
+
 function LinkRowView({ link, base, selected, onToggleSelect, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
   link: LinkRow;
   base: string;
@@ -561,54 +705,38 @@ function LinkRowView({ link, base, selected, onToggleSelect, onEdit, onAnalytics
           className="h-4 w-4 rounded border-line"
         />
       </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-ink">{link.label || <span className="text-ink-soft">(no name)</span>}</span>
-          {link.active ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Active
+      <td className="max-w-[260px] px-4 py-3">
+        <div className="flex min-h-[40px] flex-col justify-center">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="min-w-0 truncate font-medium text-ink" title={link.label || undefined}>
+              {link.label || <span className="text-ink-soft">(no name)</span>}
             </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium text-ink-soft">
-              <span className="h-1.5 w-1.5 rounded-full bg-ink-soft/60" /> Inactive
-            </span>
-          )}
-        </div>
-        {link.categories.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {link.categories.map((c) =>
-              onOpenCategory ? (
-                <button
-                  key={c.id}
-                  onClick={() => onOpenCategory(c.id)}
-                  className="inline-flex items-center gap-1 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft transition-colors hover:text-ink [&>svg]:h-3 [&>svg]:w-3"
-                >
-                  <IconFolder /> {c.name}
-                </button>
-              ) : (
-                <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft [&>svg]:h-3 [&>svg]:w-3">
-                  <IconFolder /> {c.name}
-                </span>
-              ),
-            )}
+            <StatusDot active={link.active} />
           </div>
-        )}
+          <CategorySummary
+            link={link}
+            onOpenCategory={onOpenCategory}
+            onManageCategories={() => onMoveCategory(link)}
+          />
+        </div>
       </td>
       <td className="px-4 py-3">
-        <div className="flex items-center gap-1.5">
-          <a href={shortUrl} target="_blank" rel="noreferrer" className="truncate text-ink hover:underline">{shortDisplay}</a>
-          <button onClick={copy} title="Copy short link" aria-label="Copy short link" className="grid h-6 w-6 shrink-0 place-items-center rounded text-ink-soft hover:text-ink">
-            <IconCopy />
-          </button>
-          {copied && <span className="text-xs text-emerald-600">Copied</span>}
+        <div className="flex min-h-[40px] min-w-0 flex-col justify-center">
+          <div className="flex items-center gap-1.5">
+            <a href={shortUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate text-ink hover:underline">{shortDisplay}</a>
+            <button onClick={copy} title="Copy short link" aria-label="Copy short link" className="grid h-6 w-6 shrink-0 place-items-center rounded text-ink-soft hover:text-ink">
+              <IconCopy />
+            </button>
+            {copied && <span className="shrink-0 text-xs text-emerald-600">Copied</span>}
+          </div>
+          <div className="mt-0.5 max-w-md truncate text-xs text-ink-soft lg:max-w-lg" title={link.destination_url}>{link.destination_url}</div>
         </div>
-        <div className="mt-0.5 max-w-sm truncate text-xs text-ink-soft">{link.destination_url}</div>
       </td>
-      <td className="px-4 py-3 tabular-nums">
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums">
         <span className="font-semibold">{link.total_clicks}</span>
         <span className="ml-1 text-xs text-ink-soft">({link.clicks_28d} in 28d)</span>
       </td>
-      <td className="px-4 py-3">
+      <td className="whitespace-nowrap px-4 py-3">
         <div className="flex items-center justify-end gap-2">
           <button onClick={() => onAnalytics(link.id)} title="Analytics" aria-label={`Analytics for ${link.label || link.slug}`} className={iconBtn()}><IconChart /></button>
           <button onClick={() => onMoveCategory(link)} title="Move to category" aria-label={`Move ${link.label || link.slug} to a category`} className={iconBtn()}><IconFolderMove /></button>
@@ -861,6 +989,7 @@ function CategoriesTab({ categories, openCategory, refreshKey, base, onOpen, onC
         categories={categories}
         base={base}
         onBack={() => onOpen(null)}
+        onOpenCategory={(id) => onOpen(id)}
         onChanged={onChanged}
         onEditLink={onEditLink}
         onAnalyticsLink={onAnalyticsLink}
@@ -909,15 +1038,22 @@ function CategoriesTab({ categories, openCategory, refreshKey, base, onOpen, onC
         ) : (
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
             {categories.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <button onClick={() => onOpen(c.id)} className="flex min-w-0 items-center gap-2 text-left">
-                  <IconFolder />
-                  <span className="min-w-0">
-                    <span className="font-medium text-ink">{c.name}</span>
-                    <span className="ml-2 text-xs text-ink-soft">{c.link_count} link{c.link_count === 1 ? "" : "s"}</span>
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-paper-soft/40">
+                <button onClick={() => onOpen(c.id)} className="group flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-paper-soft text-ink-soft transition-colors group-hover:bg-ink/10 group-hover:text-ink">
+                    <IconFolder />
+                  </span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium text-ink">{c.name}</span>
+                    <span className="shrink-0 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft">
+                      {c.link_count} link{c.link_count === 1 ? "" : "s"}
+                    </span>
+                    <span className="shrink-0 text-ink-soft/60 opacity-0 transition-opacity group-hover:opacity-100">
+                      <IconChevronRight />
+                    </span>
                   </span>
                 </button>
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3">
                   <span className="tabular-nums text-sm text-ink-soft">
                     <span className="font-semibold text-ink">{c.clicks_28d}</span> in 28d / {c.total_clicks} all
                   </span>
@@ -988,11 +1124,12 @@ function CategoryRenameModal({ category, onClose, onSaved }: { category: Categor
   );
 }
 
-function CategoryDetailView({ categoryId, categories, base, onBack, onChanged, onEditLink, onAnalyticsLink, onMoveCategory, confirm }: {
+function CategoryDetailView({ categoryId, categories, base, onBack, onOpenCategory, onChanged, onEditLink, onAnalyticsLink, onMoveCategory, confirm }: {
   categoryId: number;
   categories: CategoryRow[] | null;
   base: string;
   onBack: () => void;
+  onOpenCategory: (id: number) => void;
   onChanged: () => void;
   onEditLink: (l: LinkRow) => void;
   onAnalyticsLink: (id: number) => void;
@@ -1053,6 +1190,7 @@ function CategoryDetailView({ categoryId, categories, base, onBack, onChanged, o
           onEdit={onEditLink}
           onAnalytics={onAnalyticsLink}
           onMoveCategory={(l) => onMoveCategory(l)}
+          onOpenCategory={onOpenCategory}
           onChanged={() => { load(); onChanged(); }}
           confirm={confirm}
         />
