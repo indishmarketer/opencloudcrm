@@ -346,8 +346,8 @@
 .sd-comparison th:first-child{min-width:155px}.sd-comparison td{min-width:230px}.sd-comparison .sf-button{white-space:nowrap}
 
 /* Price: compact headline + offer badge everywhere (listing cards, compare table, plan hero).
-   No fine print here -- it broke the compare table when it was collapsible. See
-   ProductPricingNotes / .sd-pricing-notes for the full terms, shown plainly on the plan page. */
+   No fine print here -- it broke the compare table when it was collapsible, and the detail
+   lives in the admin's own article content and the compare table's explicit rows instead. */
 .sd-price-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sd-offer-badge{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;background:#e5f5e9;color:#1c7a34;font-size:12px;font-weight:700;white-space:nowrap}
 
@@ -355,13 +355,6 @@
 .sd-detail-actions .sf-button.sd-cta-large{font-size:16px;font-weight:600;padding:17px 30px}
 .sd-detail-actions .sd-compare-check{font-size:14px;gap:8px}
 .sd-detail-actions .sd-compare-check input{width:17px;height:17px}
-
-/* Pricing notes: the commitment/renewal/checked-date/terms detail, plainly printed in the
-   page's regular detail area -- not a hero-card disclosure. */
-.sd-pricing-notes{max-width:820px;margin:8px auto 36px}
-.sd-pricing-notes h2{font-size:19px;margin-bottom:12px}
-.sd-pricing-notes p{font-size:14px;line-height:1.9;color:var(--ink-soft);margin:8px 0}
-.sd-pricing-notes a{font-size:14px;text-decoration:underline;display:inline-block;margin-top:6px}
 
 /* A second, unmissable call to action after the detail content, before "More products". */
 .sd-cta-repeat{text-align:center;border:1px solid var(--line);border-radius:18px;padding:40px 24px;margin:36px 0;background:var(--paper-soft)}

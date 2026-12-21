@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { directoryProduct, directorySnapshot } from "@/lib/servers/directory";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
 import DirectoryArticle from "@/components/servers/DirectoryArticle";
-import DirectoryCards, { ProductPrice, ProductPricingNotes, ProductCompare } from "@/components/servers/DirectoryCards";
+import DirectoryCards, { ProductPrice, ProductCompare } from "@/components/servers/DirectoryCards";
 import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
 import SpecGrid from "@/components/servers/SpecGrid";
 export const dynamic="force-dynamic";
@@ -28,7 +28,6 @@ export default async function PlanPage({params}:Props){
     <section className="sd-detail-price">{doc&&<ProductPrice product={doc}/>}<div className="sd-detail-actions"><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit provider →</Link>{doc&&<ProductCompare product={doc}/>}</div></section>
     <SpecGrid items={[...specs,...facts]}/>
     <DirectoryArticle content={p.content} description={p.description}/>
-    {doc&&<ProductPricingNotes product={doc}/>}
     <section className="sd-cta-repeat"><h2>Ready to get started?</h2><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit provider →</Link></section>
     <section className="sd-results"><h2>More {CATEGORY_LABELS[p.category as ProductCategory]} products</h2><DirectoryCards products={products.filter(v=>v.id!==p.id&&v.category===p.category).slice(0,3)}/></section>
     <p className="sd-disclosure">We may earn a commission through our links. Specifications do not establish measured performance or model compatibility. Confirm the price and terms before purchasing.</p>
