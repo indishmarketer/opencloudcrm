@@ -16,7 +16,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   globalThis._pgPool = { query, on() {}, async connect() { return { query, release() {} }; } };
   const oldFetch = globalThis.fetch;
   t.after(async () => { globalThis.fetch = oldFetch; delete globalThis._pgPool; if (oldOwner === undefined) delete process.env.ADMIN_EMAIL; else process.env.ADMIN_EMAIL = oldOwner; await db.close(); });
-  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql", "242_server_directory_editorial.sql", "243_server_directory_ai.sql", "244_retire_server_pricing_imports.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
+  for (const file of ["238_server_catalog.sql", "239_server_pricing_imports.sql", "240_server_catalog_content.sql", "241_server_provider_logo_reference.sql", "242_server_directory_editorial.sql", "243_server_directory_ai.sql", "244_retire_server_pricing_imports.sql", "245_server_product_destinations.sql"]) await db.exec(await fs.readFile(new URL(`../scripts/migrations/${file}`, import.meta.url), "utf8"));
   await db.exec("CREATE TABLE site_settings(key TEXT PRIMARY KEY,value TEXT,updated_at TIMESTAMPTZ); CREATE TABLE api_tokens(id SERIAL PRIMARY KEY,token_hash TEXT,scopes TEXT[],created_by TEXT,revoked_at TIMESTAMPTZ,last_used_at TIMESTAMPTZ)");
   await db.exec("CREATE TABLE system_alerts(id BIGSERIAL PRIMARY KEY,kind TEXT,dedupe_key TEXT UNIQUE,severity TEXT,title TEXT,detail TEXT,link TEXT,emailed_at TIMESTAMPTZ,resolved_at TIMESTAMPTZ,resolved_by TEXT)");
   const tokens = { owner: "fixture-owner-token", reader: "fixture-read-token", writer: "fixture-other-admin-token" };
@@ -45,11 +45,11 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const run = (name, args = {}, set = tools) => { const tool = set.find((item) => item.name === name); assert.ok(tool, name); return tool.handler(z.object(tool.inputSchema).parse(args)); };
   const definitions = createServerMcpTools(async () => ({}));
   for (const tool of definitions) assert.ok(tools.some((item) => item.name === tool.name));
-  const schema = await run("server_catalog_schema"); assert.ok(schema.schemas.providers.properties.url); assert.ok(!schema.schemas.providers.properties.website_url);
+  const schema = await run("server_catalog_schema"); assert.ok(schema.schemas.providers.properties.url); assert.ok(!schema.schemas.providers.properties.website_url); assert.ok(schema.schemas.plans.properties.url); assert.ok(schema.schemas.plans.properties.content.properties.facts);
   await assert.rejects(run("fetch_server_provider_logo", { reference_url: "https://127.0.0.1/logo.png" }), /public HTTPS/);
   const data = { name: "Fixture Hosting", slug: "fixture-hosting", url: "https://example.com/ref?campaign=chosen", reference_url: "https://reference.example.com", logo_url: "https://example.com/logo.svg", affiliate_approved: true, description: "One company with multiple VPS plans", status: "published" };
   const provider = await run("save_server_provider", { data: JSON.stringify(data) });
-  const planData = { ...makeOffer().plan, name: "KVM 2", slug: "kvm-2", provider_id: provider.id, search_keywords: ["Business VPS"], status: "published" };
+  const planData = { ...makeOffer().plan, url:"https://example.com/affiliate?product=kvm2&ref=full-link", name: "KVM 2", slug: "kvm-2", provider_id: provider.id, search_keywords: ["Business VPS"], status: "published", content:{facts:[{label:"Root access",value:"Included"}]} };
   const plan = await run("save_server_plan", { data: planData });
   const largePlan = await run("save_server_plan", { data: { ...planData, name: "KVM 20", slug: "kvm-20", search_keywords: [] } });
   const offerData = { plan_id: plan.id, name: "Frankfurt", region: "Frankfurt", country_code: "DE", rental_type: "on_demand", availability: "unknown", status: "published", pricing: makeOffer().pricing, source_url: "https://example.com/pricing", source_note: "", verify_now: true, verification_note: "Checked source and billing" };
@@ -68,7 +68,7 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   const { findPublicServers, getAffiliateDestination } = await import("../src/lib/servers/publicCatalog.ts");
   for (const q of ["KVM2", "KVM 2", "kvm-2", "Business VPS"]) assert.deepEqual((await findPublicServers({ ...defaultFilters(), q })).results.map((r) => r.offer.id), [offer.id], q);
   assert.deepEqual((await findPublicServers({ ...defaultFilters(), q: "KVM20" })).results.map((r) => r.offer.id), [largeOffer.id]);
-  assert.equal(await getAffiliateDestination(offer.id), data.url);
+  assert.equal(await getAffiliateDestination(offer.id), planData.url);
   const { getServerProviderLogos } = await import("../src/lib/servers/content.ts"); assert.equal((await getServerProviderLogos())[0].logo_url, data.logo_url);
   const content = await run("get_server_finder_content"); assert.equal(content.version, 0);
   const saved = await run("save_server_finder_content", { version: 0, data: { ...DEFAULT_SERVER_CONTENT, hero_title: "Choose your hosting" } }); assert.equal(saved.version, 1);
@@ -80,6 +80,10 @@ test("server MCP uses the scoped v1 API for catalog, plan searches, logos and pa
   assert.equal((await run("list_server_catalog", {}, readTools)).providers.length, 1);
   await assert.rejects(run("save_server_provider", { data }, readTools), /Unauthorized/);
   const writerTools = createTools("https://example.com", tokens.writer);
+  const {directoryDestination,directorySnapshot}=await import("../src/lib/servers/directory.ts");
+  assert.equal(await directoryDestination(plan.id),planData.url);
+  assert.equal((await directorySnapshot()).products.find(p=>p.id===plan.id).facts[0].value,"Included");
+  await assert.rejects(run("save_server_plan",{id:plan.id,version:edited.version,data:{...planData,url:"https://wrong.example/ref"}},writerTools),/Only the owner/);
   await assert.rejects(run("save_server_search_settings", {version:1,data:searchSettings.settings},writerTools),/Only the owner/);
   await assert.rejects(run("save_server_provider", { id: provider.id, version: provider.version, data: { ...data, url: "https://different.example/ref" } }, writerTools), /Only the owner/);
   await db.query("UPDATE api_tokens SET revoked_at=now() WHERE token_hash=$1", [createHash("sha256").update(tokens.reader).digest("hex")]);

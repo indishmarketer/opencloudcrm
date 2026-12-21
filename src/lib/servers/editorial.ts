@@ -11,6 +11,7 @@ export const manualPriceSchema = z.object({
   if (p.checked_at && Date.parse(p.checked_at)>Date.now()+60000) ctx.addIssue({code:"custom",message:"The checked date cannot be in the future."});
 });
 export const editorialSchema = z.object({
+  facts: z.array(z.object({ label: z.string().trim().min(1).max(80), value: z.string().trim().min(1).max(500) }).strict()).max(20).default([]),
   summary: z.string().trim().max(400).default(""), article_html: z.string().max(80000).default(""),
   gallery: z.array(z.object({ url, alt: z.string().max(300) }).strict()).max(12).default([]),
   faqs: z.array(z.object({ question: z.string().trim().min(1).max(200), answer: z.string().trim().min(1).max(2000) }).strict()).max(12).default([]),

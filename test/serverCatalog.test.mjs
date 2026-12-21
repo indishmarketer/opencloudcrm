@@ -17,7 +17,8 @@ before(async () => { await db.exec(await fs.readFile(new URL("../scripts/migrati
   await db.exec(await fs.readFile(new URL("../scripts/migrations/240_server_catalog_content.sql", import.meta.url), "utf8"));
   await db.exec(await fs.readFile(new URL("../scripts/migrations/241_server_provider_logo_reference.sql", import.meta.url), "utf8"));
   await db.exec(await fs.readFile(new URL("../scripts/migrations/242_server_directory_editorial.sql", import.meta.url), "utf8"));
-  await db.exec(await fs.readFile(new URL("../scripts/migrations/243_server_directory_ai.sql", import.meta.url), "utf8")); });
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/243_server_directory_ai.sql", import.meta.url), "utf8"));
+  await db.exec(await fs.readFile(new URL("../scripts/migrations/245_server_product_destinations.sql", import.meta.url), "utf8")); });
 after(async () => { await db.close(); delete globalThis._pgPool; });
 
 const actor = "owner@example.com";

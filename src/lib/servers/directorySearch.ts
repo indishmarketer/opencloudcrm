@@ -6,6 +6,7 @@ import { manualPriceSchema, type ProductCategory } from "@/lib/servers/editorial
 import { moneyUnits } from "@/lib/servers/pricing";
 
 export const productDocumentSchema = z.object({
+  facts: z.array(z.object({label:z.string(),value:z.string()})).default([]),
   id: z.number().int(), name: z.string(), slug: z.string(), provider_id: z.number().int(), provider_name: z.string(), provider_slug: z.string(),
   logo_url: z.string().nullable(), category: z.enum(["vps", "gpu", "cloud"]), summary: z.string(), aliases: z.array(z.string()), tags: z.array(z.string()),
   vcpu: z.number().nullable(), ram_gb: z.number().nullable(), storage_gb: z.number().nullable(), storage_type: z.string(), management: z.string(),

@@ -1,0 +1,21 @@
+import type { DirectoryProduct } from "@/lib/servers/directorySearch";
+
+export function comparisonIds(value: string) {
+  return [...new Set(value.split(",").filter(id => /^[1-9]\d{0,9}$/.test(id)).map(Number))].filter(id=>id<=2147483647).slice(0,4);
+}
+
+export function comparisonRows(products: DirectoryProduct[]) {
+  const row = (label: string, get: (p: DirectoryProduct) => string) => ({label,values:products.map(get)});
+  const rows = [
+    row("Category",p=>p.category.toUpperCase()),
+    row("vCPU",p=>String(p.vcpu??"Not specified")),
+    row("RAM",p=>p.ram_gb===null?"Not specified":`${p.ram_gb} GB`),
+    row("Storage",p=>p.storage_gb===null?"Not specified":`${p.storage_gb} GB ${p.storage_type.toUpperCase()}`),
+    row("Management",p=>p.management.replaceAll("_"," ")),
+  ];
+  if(products.some(p=>p.category==='gpu')) rows.push(row("GPU",p=>p.gpu_model?`${p.gpu_count??"?"} × ${p.gpu_model}`:"Not listed"),row("VRAM per GPU",p=>p.vram_gb===null?"Not listed":`${p.vram_gb} GB`));
+  const labels=new Map<string,string>();
+  for(const p of products) for(const f of p.facts) {const key=f.label.trim().toLowerCase();if(!labels.has(key))labels.set(key,f.label);}
+  for(const [key,label] of labels) rows.push(row(label,p=>p.facts.find(f=>f.label.trim().toLowerCase()===key)?.value??"Not specified"));
+  return rows;
+}

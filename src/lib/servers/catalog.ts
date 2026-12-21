@@ -82,6 +82,7 @@ export async function saveServerRecord(args: {
       after = await writeRow(client, entity, id, { ...fields, affiliate_url: url, website_url: url });
     } else if (entity === "plans") {
       const value = data as PlanInput;
+      if (!isOwner && value.url !== (before?.url ?? null)) throw new CatalogError("Only the owner can change product destinations.", 403);
       if (before && before.provider_id !== value.provider_id) throw new CatalogError("A plan's provider cannot be changed. Create a new plan instead.");
       const parent = (await client.query("SELECT * FROM server_providers WHERE id = $1", [value.provider_id])).rows[0];
       if (!parent) throw new CatalogError("Choose an existing provider.");

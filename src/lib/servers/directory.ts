@@ -16,7 +16,7 @@ export async function directoryProviders():Promise<DirectoryProvider[]> {
 }
 
 export async function directorySnapshot(): Promise<{ products: DirectoryProduct[]; version: string }> {
-  const result = await pool.query(`SELECT d.document, x.version::text AS catalog_version FROM server_directory_version x
+  const result = await pool.query(`SELECT d.document || jsonb_build_object('facts',coalesce(p.content->'facts','[]'::jsonb)) AS document, x.version::text AS catalog_version FROM server_directory_version x
     LEFT JOIN (server_directory_documents d JOIN server_plans p ON p.id=d.plan_id JOIN server_providers v ON v.id=p.provider_id)
     ON p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL
     WHERE x.id=1 ORDER BY d.plan_id LIMIT 2000`);
@@ -35,5 +35,5 @@ export async function directoryProduct(provider: string, slug: string) {
   return row ? { ...row, content: editorialSchema.parse(row.content) } : null;
 }
 export async function directoryDestination(id: number) {
-  return (await pool.query(`SELECT v.affiliate_url AS url FROM server_plans p JOIN server_providers v ON v.id=p.provider_id WHERE p.id=$1 AND p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL`,[id])).rows[0]?.url ?? null;
+  return (await pool.query(`SELECT coalesce(p.url,v.affiliate_url) AS url FROM server_plans p JOIN server_providers v ON v.id=p.provider_id WHERE p.id=$1 AND p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL`,[id])).rows[0]?.url ?? null;
 }

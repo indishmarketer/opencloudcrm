@@ -58,7 +58,7 @@ export async function comparePublicServers(ids: number[], filters: FinderFilters
 export async function getAffiliateDestination(id: number): Promise<string | null> {
   // Recheck publication and price eligibility at click time. No user-supplied URL
   // or query parameters are ever forwarded to the destination.
-  const result = await pool.query(`SELECT v.affiliate_url, b.pricing, b.source_url FROM server_providers v
+  const result = await pool.query(`SELECT coalesce(p.url,v.affiliate_url) AS affiliate_url, b.pricing, b.source_url FROM server_providers v
     JOIN server_plans p ON p.provider_id = v.id JOIN server_offers o ON o.plan_id = p.id
     JOIN server_price_observations b ON b.id = o.current_price_id AND b.offer_id = o.id
     WHERE o.id = $1 AND o.status = 'published' AND p.status = 'published' AND v.status = 'published'

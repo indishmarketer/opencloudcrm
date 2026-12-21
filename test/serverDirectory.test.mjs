@@ -12,7 +12,7 @@ test('editorial directory, native constraints and protected AI search work toget
   const oldFetch=globalThis.fetch;const vars={SERVER_SEARCH_POLLINATIONS_KEY:'fixture',TURNSTILE_SECRET_KEY:'fixture',TURNSTILE_SITE_KEY:'fixture',SERVER_SEARCH_TRUSTED_PROXY:'true'};
   const oldEnv=Object.fromEntries(Object.keys(vars).map(k=>[k,process.env[k]]));Object.assign(process.env,vars);
   t.after(async()=>{globalThis.fetch=oldFetch;delete globalThis._pgPool;for(const[k,v]of Object.entries(oldEnv)){if(v===undefined)delete process.env[k];else process.env[k]=v;}await db.close();});
-  for(const name of ['238_server_catalog.sql','239_server_pricing_imports.sql','240_server_catalog_content.sql','241_server_provider_logo_reference.sql','242_server_directory_editorial.sql','243_server_directory_ai.sql','244_retire_server_pricing_imports.sql'])await db.exec(await fs.readFile(new URL(`../scripts/migrations/${name}`,import.meta.url),'utf8'));
+  for(const name of ['238_server_catalog.sql','239_server_pricing_imports.sql','240_server_catalog_content.sql','241_server_provider_logo_reference.sql','242_server_directory_editorial.sql','243_server_directory_ai.sql','244_retire_server_pricing_imports.sql','245_server_product_destinations.sql'])await db.exec(await fs.readFile(new URL(`../scripts/migrations/${name}`,import.meta.url),'utf8'));
   await db.exec('CREATE TABLE site_settings(key TEXT PRIMARY KEY,value TEXT,updated_at TIMESTAMPTZ);CREATE TABLE rate_limits(key TEXT PRIMARY KEY,window_start TIMESTAMPTZ NOT NULL,count INTEGER NOT NULL)');
   const {saveServerRecord}=await import('../src/lib/servers/catalog.ts');
   const {directorySnapshot,searchDirectory,directoryProduct,directoryDestination,directoryProviders}=await import('../src/lib/servers/directory.ts');

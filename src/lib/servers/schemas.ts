@@ -43,6 +43,7 @@ export const providerSchema = z.object({
 
 export const planSchema = z.object({
   provider_id: numberInput(z.number().int().min(1).max(2147483647)), name, slug,
+  url: publicUrlSchema.default(null),
   search_keywords: z.preprocess((value) => typeof value === "string" ? value.split(/[,\n]/).map((word) => word.trim()).filter(Boolean) : value, z.array(text(80).min(1)).max(30).default([])),
   category: z.enum(["vps", "gpu", "cloud"]), description: text(20000), content: editorialSchema.default(() => editorialSchema.parse({})),
   vcpu: integer, ram_gb: positive, storage_gb: positive,
