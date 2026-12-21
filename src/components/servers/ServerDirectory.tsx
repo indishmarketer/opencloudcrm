@@ -10,7 +10,7 @@ import type { DirectoryProvider } from "@/lib/servers/directory";
 import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import type { DirectoryQuery, DirectoryResult } from "@/lib/servers/directorySearch";
 import type { ServerFinderContent } from "@/lib/servers/contentSchema";
-const SEARCH_EXAMPLES=["Try Hostinger KVM 1","Try a VPS under $20/month","Try a managed VPS with 8 GB RAM","Try a GPU server for AI training","Try cloud hosting for n8n automations","Try a server under ₹1500/month"];
+const SEARCH_EXAMPLES=["cheapest VPS server","I need a GPU server for AI image generation","VPS to host my application","Hostinger KVM 1","managed VPS with 8 GB RAM","server under ₹1500/month","VPS under $20/month","cloud hosting for n8n automations"];
 export default function ServerDirectory({initial,initialQuery,content,providers}:{initial:DirectoryResult;initialQuery:DirectoryQuery;content:ServerFinderContent;providers:DirectoryProvider[]}) {
   const [data,setData]=useState(initial),[query,setQuery]=useState(initialQuery),[text,setText]=useState(initialQuery.q),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [challenge,setChallenge]=useState<DirectoryQuery|null>(null),[challengeKey,setChallengeKey]=useState(0);
