@@ -12,7 +12,7 @@ export const DEFAULT_SERVER_CONTENT: ServerFinderContent = {
   hero_title: "Find the right server.", hero_description: "Explore VPS, GPU and cloud hosting for your next app, automation or AI project.", show_provider_logos: true,
   sections: [],
   faqs: [
-    { question: "I’m new to servers. Where should I start?", answer: "Choose Help me choose. Answer a few questions about what you want to run, your budget, and the support you need. The finder suggests editable starting requirements, then shows matching plans." },
+    { question: "I’m new to servers. Where should I start?", answer: "Browse by category, or search for what you want to run, your budget, and the support you need — for example, \"VPS managed under $20/month\". Search understands plain requirements and shows matching plans directly." },
     { question: "What is the difference between a VPS and a GPU server?", answer: "A VPS gives you CPU, memory, and storage for websites, apps, databases, and automations. A GPU server adds accelerated hardware for compatible workloads such as AI models and image generation. An app using an external AI API may only need a VPS." },
     { question: "Can I search for a particular plan, such as KVM 2?", answer: "Yes. Search by provider, plan name, or specifications—for example, KVM2, KVM 2, or VPS with 8 GB RAM. Plan names are provider-specific, so compare the actual hardware and terms before choosing." },
     { question: "Does the listed price include everything?", answer: "Prices are recorded manually. Read the product’s terms, commitment, upfront payment, renewal rate and checked date. Missing prices stay unknown and do not match a strict budget. Confirm taxes, extras and the final checkout with the provider." },
