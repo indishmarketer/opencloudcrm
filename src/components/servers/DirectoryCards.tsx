@@ -3,12 +3,24 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { CATEGORY_LABELS } from "@/lib/servers/editorial";
+import { formatMoney } from "@/lib/servers/pricing";
 import { useServerShortlist } from "@/components/servers/ServerShortlist";
 export function ProductPrice({product}:{product:DirectoryProduct}) {
   const p=product.price;
   if(!p || p.amount===null)return <p className="sd-price sd-muted">Price not listed</p>;
   const checked=Date.parse(p.checked_at??'');
-  return <div><p className="sd-price">{p.currency} {p.amount}<span> / {p.period}</span></p>{(p.commitment_months!==null||p.upfront!==null)&&<p className="sd-muted">{p.commitment_months!==null?`${p.commitment_months}-month commitment`:''}{p.upfront!==null?`${p.commitment_months!==null?' · ':''}${p.currency} ${p.upfront} upfront`:''}</p>}{p.renewal!==null&&<p className="sd-muted">Renews at {p.currency} {p.renewal} / {p.period}</p>}<p className="sd-muted">{Number.isFinite(checked)?`Checked ${new Date(checked).toISOString().slice(0,10)} · confirm current price`:'Price not verified'}</p></div>;
+  const hasOffer=p.renewal!==null&&p.renewal!==p.amount;
+  const hasDetails=p.commitment_months!==null||p.upfront!==null||p.renewal!==null||p.terms||p.source_url;
+  return <div className="sd-price-block">
+    <div className="sd-price-row"><p className="sd-price">{formatMoney(p.amount,p.currency)}<span> / {p.period}</span></p>{hasOffer&&<span className="sd-offer-badge">Intro offer</span>}</div>
+    {hasDetails&&<details className="sd-price-details"><summary>Pricing details</summary>
+      {(p.commitment_months!==null||p.upfront!==null)&&<p className="sd-muted">{p.commitment_months!==null?`${p.commitment_months}-month commitment`:''}{p.upfront!==null?`${p.commitment_months!==null?' · ':''}${formatMoney(p.upfront,p.currency)} upfront`:''}</p>}
+      {p.renewal!==null&&<p className="sd-muted">Renews at {formatMoney(p.renewal,p.currency)} / {p.period}</p>}
+      {p.terms&&<p className="sd-muted">{p.terms}</p>}
+      <p className="sd-muted">{Number.isFinite(checked)?`Checked ${new Date(checked).toISOString().slice(0,10)} · confirm current price`:'Price not verified'}</p>
+      {p.source_url&&<a href={p.source_url} target="_blank" rel="noopener noreferrer">Pricing reference ↗</a>}
+    </details>}
+  </div>;
 }
 export function ProductCompare({product}:{product:DirectoryProduct}) {
   const {ids,toggle}=useServerShortlist();

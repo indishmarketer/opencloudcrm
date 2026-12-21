@@ -1,5 +1,12 @@
 import type { Estimate, FinderFilters, PublicOffer } from "@/lib/servers/finder";
 
+const CURRENCY_SYMBOLS: Record<string, string> = { USD: "$", INR: "₹", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", SGD: "S$", JPY: "¥" };
+/** Admins type any ISO code (see manualPriceSchema); fall back to the code itself for one we don't recognize. */
+export function formatMoney(amount: string, currency: string): string {
+  const symbol = CURRENCY_SYMBOLS[currency];
+  return symbol ? `${symbol}${amount}` : `${currency} ${amount}`;
+}
+
 const SCALE = BigInt(1000000);
 export function moneyUnits(value: string): bigint {
   if (!/^\d{1,30}(\.\d{1,6})?$/.test(value)) throw new Error("Invalid decimal amount.");

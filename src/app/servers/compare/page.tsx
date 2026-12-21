@@ -3,6 +3,7 @@ import Link from "next/link";
 import { directorySnapshot } from "@/lib/servers/directory";
 import { comparisonIds, comparisonRows } from "@/lib/servers/comparison";
 import { ProductPrice } from "@/components/servers/DirectoryCards";
+import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Compare Hosting Products",robots:{index:false,follow:false},alternates:{canonical:"/servers/compare"}};
 export default async function Page({searchParams}:{searchParams:Promise<{products?:string}>}) {
@@ -10,7 +11,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{product
   const ids=comparisonIds(params.products??'');
   const {products}=await directorySnapshot();
   const chosen=ids.flatMap(id=>{const product=products.find(v=>v.id===id);return product?[product]:[];});
-  return <><Link href="/servers" className="sf-back-link">← Directory</Link>
+  return <><ServerQuickSearch/><Link href="/servers" className="sf-back-link">← Directory</Link>
     <header className="sf-page-heading"><h1>Compare your shortlist</h1><p>Compare up to four products across providers. Check billing commitments as well as resources.</p></header>
     {chosen.length?<div className="sd-comparison"><table><caption>Selected hosting products</caption>
       <thead><tr><th scope="col">Product</th>{chosen.map(p=><th scope="col" key={p.id}><Link href={p.path}>{p.provider_name} {p.name}</Link></th>)}</tr></thead>
