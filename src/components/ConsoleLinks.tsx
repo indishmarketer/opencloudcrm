@@ -454,16 +454,16 @@ function LinksTab({ links, categories, categoryContext, base, onCreate, onEdit, 
       )}
 
       <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-paper shadow-sm">
-        <table className="w-full min-w-[640px] border-collapse text-sm">
+        <table className="w-full min-w-[640px] table-fixed border-collapse text-sm">
           <thead>
             <tr className="border-b border-line bg-paper-soft/60 text-left text-xs uppercase tracking-wide text-ink-soft">
-              <th className="w-10 px-4 py-2.5">
+              <th className="w-12 px-4 py-2.5">
                 <input type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} aria-label="Select all" className="h-4 w-4 rounded border-line" />
               </th>
-              <th className="w-[28%] max-w-[260px] px-4 py-2.5 font-medium">Name</th>
+              <th className="w-[28%] px-4 py-2.5 font-medium">Name</th>
               <th className="px-4 py-2.5 font-medium">Short link</th>
-              <th className="w-px whitespace-nowrap px-4 py-2.5 font-medium">Clicks</th>
-              <th className="w-px whitespace-nowrap px-4 py-2.5 text-right font-medium">Actions</th>
+              <th className="w-[124px] whitespace-nowrap px-4 py-2.5 font-medium">Clicks</th>
+              <th className="w-[184px] whitespace-nowrap px-4 py-2.5 text-right font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -663,6 +663,60 @@ function CategorySummary({ link, onOpenCategory, onManageCategories }: {
   );
 }
 
+/** Rolls overflowing text smoothly back-and-forth inside its clipped track
+ * while staying completely still whenever the text fits. Hovering pauses it. */
+function RollingText({ children, measureKey, className = "", title }: {
+  children: React.ReactNode;
+  measureKey: string;
+  className?: string;
+  title?: string;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [shift, setShift] = useState(0);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    const text = textRef.current;
+    if (!box || !text) return;
+
+    const measure = () => {
+      const overflow = Math.ceil(text.scrollWidth - box.clientWidth);
+      const next = overflow > 2 ? overflow : 0;
+      setShift((prev) => (prev === next ? prev : next));
+    };
+
+    const raf = requestAnimationFrame(measure);
+    if (typeof ResizeObserver === "undefined") return () => cancelAnimationFrame(raf);
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    ro.observe(text);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [measureKey]);
+
+  const style = shift > 0
+    ? ({
+        "--roll-shift": `-${shift}px`,
+        "--roll-duration": `${Math.max(6, Math.min(22, Math.round(shift / 28) + 4))}s`,
+      } as React.CSSProperties)
+    : undefined;
+
+  return (
+    <div ref={boxRef} title={title} className={`group/roll min-w-0 overflow-hidden ${className}`}>
+      <span
+        ref={textRef}
+        style={style}
+        className={`inline-block whitespace-nowrap ${shift > 0 ? "rolling-marquee" : ""}`}
+      >
+        {children}
+      </span>
+    </div>
+  );
+}
+
 function LinkRowView({ link, base, selected, onToggleSelect, onEdit, onAnalytics, onMoveCategory, onOpenCategory, onChanged, confirm }: {
   link: LinkRow;
   base: string;
@@ -705,7 +759,7 @@ function LinkRowView({ link, base, selected, onToggleSelect, onEdit, onAnalytics
           className="h-4 w-4 rounded border-line"
         />
       </td>
-      <td className="max-w-[260px] px-4 py-3">
+      <td className="px-4 py-3">
         <div className="flex min-h-[40px] flex-col justify-center">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="min-w-0 truncate font-medium text-ink" title={link.label || undefined}>
@@ -722,14 +776,18 @@ function LinkRowView({ link, base, selected, onToggleSelect, onEdit, onAnalytics
       </td>
       <td className="px-4 py-3">
         <div className="flex min-h-[40px] min-w-0 flex-col justify-center">
-          <div className="flex items-center gap-1.5">
-            <a href={shortUrl} target="_blank" rel="noreferrer" className="min-w-0 truncate text-ink hover:underline">{shortDisplay}</a>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <RollingText measureKey={shortDisplay} className="flex-1" title={shortDisplay}>
+              <a href={shortUrl} target="_blank" rel="noreferrer" className="text-ink hover:underline">{shortDisplay}</a>
+            </RollingText>
             <button onClick={copy} title="Copy short link" aria-label="Copy short link" className="grid h-6 w-6 shrink-0 place-items-center rounded text-ink-soft hover:text-ink">
               <IconCopy />
             </button>
             {copied && <span className="shrink-0 text-xs text-emerald-600">Copied</span>}
           </div>
-          <div className="mt-0.5 max-w-md truncate text-xs text-ink-soft lg:max-w-lg" title={link.destination_url}>{link.destination_url}</div>
+          <RollingText measureKey={link.destination_url} className="mt-0.5 text-xs text-ink-soft" title={link.destination_url}>
+            <span>{link.destination_url}</span>
+          </RollingText>
         </div>
       </td>
       <td className="whitespace-nowrap px-4 py-3 tabular-nums">

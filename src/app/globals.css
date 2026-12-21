@@ -608,3 +608,32 @@ body {
    by both the live form (SavedForm.tsx) and the console canvas preview
    (ConsoleFormEditor.tsx). */
 .form-field-input::placeholder { color: var(--ph-color, inherit); opacity: 1; }
+
+/* Gentle back-and-forth marquee used when a short link or destination URL
+   exceeds its fixed column width; pauses on hover/focus so clicking stays
+   accurate and stays still whenever the text fits. */
+@keyframes link-marquee {
+  0%, 18% {
+    transform: translateX(0);
+  }
+  45%, 63% {
+    transform: translateX(var(--roll-shift, 0px));
+  }
+  90%, 100% {
+    transform: translateX(0);
+  }
+}
+.rolling-marquee {
+  animation: link-marquee var(--roll-duration, 8s) ease-in-out infinite;
+  will-change: transform;
+}
+.group\/roll:hover .rolling-marquee,
+.group\/roll:focus-within .rolling-marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rolling-marquee {
+    animation: none;
+    transform: none;
+  }
+}
