@@ -27,6 +27,8 @@ export function nativeDirectorySearch(products: DirectoryProduct[], query: Direc
   const namedProviders = products.filter((p) => contains(normalized, phrase(p.provider_name)) || contains(normalized, phrase(p.provider_slug))).map((p) => p.provider_id);
   const namedPlans = products.filter((p) => contains(normalized, phrase(p.name)) || p.aliases.some((a) => contains(normalized, phrase(a))));
   const named = new Set(namedPlans.map((p) => p.id));
+  const namedOnlyQuery = namedPlans.some(p=>[p.name,...p.aliases].some(name=>[phrase(name),`${phrase(p.provider_name)} ${phrase(name)}`,`${phrase(p.provider_slug)} ${phrase(name)}`].includes(normalized)));
+  const notices=parsed.notices.filter(notice=>!namedOnlyQuery||!/Specify RAM/.test(notice));
   const unknownExclusiveProvider = /\bonly\s+[a-z][a-z0-9-]+/i.test(query.q) && !namedProviders.length && !/\bonly\s+(?:vps|gpu|cloud|managed|self|a|the)\b/i.test(query.q);
   const category: ProductCategory | "all" = query.category !== "all" ? query.category : f.category !== "all" ? f.category : !named.size && /\bcloud\b/i.test(parsed.text) ? "cloud" : "all";
   const hardCandidates = products.filter((p) => {
@@ -58,9 +60,9 @@ export function nativeDirectorySearch(products: DirectoryProduct[], query: Direc
     const av=moneyUnits(a.price.amount), bv=moneyUnits(b.price.amount); return av < bv ? -1 : av > bv ? 1 : 0;
   });
   const suggestions = native.length ? [] : [...new Set(hardCandidates.map((p) => `${p.provider_name} ${p.name}`))].slice(0,3);
-  const unparsedConstraint = parsed.notices.some(n => /Choose a currency|Specify RAM|both VPS/.test(n));
-  const result: DirectoryResult = { products: native.slice((query.page-1)*24,query.page*24), total: native.length, page: query.page, suggestions, unresolved: native.length === 0 && hardCandidates.length > 0 && words.length > 0, version, notice: parsed.notices.join(" ") };
-  if(unparsedConstraint) { result.unresolved=false; result.products=[]; result.total=0; result.notice=parsed.notices.join(' ') || 'Please specify RAM, storage, or a currency and billing period for a budget.'; }
+  const unparsedConstraint = notices.some(n => /Choose a currency|Specify RAM|both VPS/.test(n));
+  const result: DirectoryResult = { products: native.slice((query.page-1)*24,query.page*24), total: native.length, page: query.page, suggestions, unresolved: native.length === 0 && hardCandidates.length > 0 && words.length > 0, version, notice: notices.join(" ") };
+  if(unparsedConstraint) { result.unresolved=false; result.products=[]; result.total=0; result.notice=notices.join(' ') || 'Please specify RAM, storage, or a currency and billing period for a budget.'; }
   const scored=hardCandidates.map(product=>{const text=new Set(searchWords([product.name,product.provider_name,product.summary,...product.aliases,...product.tags].join(' ')));return {product,score:words.filter(w=>text.has(w)).length};}).sort((a,b)=>b.score-a.score||a.product.id-b.product.id);
   return { result, candidates: scored.slice(0,12).map(v=>v.product), hardCandidates };
 }

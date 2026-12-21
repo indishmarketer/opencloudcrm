@@ -3,7 +3,7 @@ import type { FinderFilters, FinderResponse, Match, PublicOffer } from "@/lib/se
 import { estimateOffer, moneyUnits } from "@/lib/servers/pricing";
 
 export function searchWords(value: string): string[] {
-  return value.normalize("NFKC").toLowerCase().replace(/(\p{L})(\d)/gu, "$1 $2").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
+  return value.normalize("NFKC").toLowerCase().replace(/(\p{L})(\d)/gu, "$1 $2").replace(/(\d)(\p{L})/gu, "$1 $2").replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
 }
 
 export const EUROPE = new Set(["DE", "FI", "FR", "GB", "NL", "IE", "SE", "NO", "ES", "IT", "PL", "CH", "AT", "BE", "DK", "PT", "CZ", "RO", "IS", "EE", "LT", "LV", "HU", "GR", "BG", "HR", "SK", "SI", "LU", "MT", "CY"]);
