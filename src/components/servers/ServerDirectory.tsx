@@ -10,11 +10,14 @@ import type { DirectoryProvider } from "@/lib/servers/directory";
 import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import type { DirectoryQuery, DirectoryResult } from "@/lib/servers/directorySearch";
 import type { ServerFinderContent } from "@/lib/servers/contentSchema";
+const SEARCH_EXAMPLES=["Try Hostinger KVM 1","Try a VPS under $20/month","Try a managed VPS with 8 GB RAM","Try a GPU server for AI training","Try cloud hosting for n8n automations","Try a server under ₹1500/month"];
 export default function ServerDirectory({initial,initialQuery,content,providers}:{initial:DirectoryResult;initialQuery:DirectoryQuery;content:ServerFinderContent;providers:DirectoryProvider[]}) {
   const [data,setData]=useState(initial),[query,setQuery]=useState(initialQuery),[text,setText]=useState(initialQuery.q),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [challenge,setChallenge]=useState<DirectoryQuery|null>(null),[challengeKey,setChallengeKey]=useState(0);
+  const [exampleIndex,setExampleIndex]=useState(0);
   const current=useRef<AbortController|null>(null),sequence=useRef(0);
   useEffect(()=>()=>current.current?.abort(),[]);
+  useEffect(()=>{const id=setInterval(()=>setExampleIndex(i=>(i+1)%SEARCH_EXAMPLES.length),2400);return()=>clearInterval(id);},[]);
   const run=useCallback(async(next:DirectoryQuery,token='')=>{
     current.current?.abort();const controller=new AbortController();current.current=controller;const turn=++sequence.current;
     setBusy(true);setError('');setChallenge(null);setQuery(next);setText(next.q);
@@ -24,7 +27,7 @@ export default function ServerDirectory({initial,initialQuery,content,providers}
   },[]);
   const visibleProviders=providers.filter(p=>query.category==='all'||p.categories.includes(query.category));
   const verified=useCallback((token:string)=>{if(challenge&&token&&token!=='turnstile-not-configured')void run(challenge,token);},[challenge,run]);
-  return <><section className="sf-hero sd-hero"><h1>{content.hero_title}</h1><p className="sf-intro">{content.hero_description}</p><form className="sf-search" role="search" action="/servers" onSubmit={e=>{e.preventDefault();void run({...query,q:text,page:1});}}><label className="sr-only" htmlFor="directory-search">Find a hosting product</label><Search size={22} aria-hidden/><input id="directory-search" name="q" maxLength={200} value={text} onChange={e=>setText(e.target.value)} placeholder="Try Hostinger KVM 1, or a VPS under $20/month"/><button type="submit">Search →</button></form>
+  return <><section className="sf-hero sd-hero"><h1>{content.hero_title}</h1><p className="sf-intro">{content.hero_description}</p><form className="sf-search" role="search" action="/servers" onSubmit={e=>{e.preventDefault();void run({...query,q:text,page:1});}}><label className="sr-only" htmlFor="directory-search">Find a hosting product</label><Search size={22} aria-hidden/><input id="directory-search" name="q" maxLength={200} value={text} onChange={e=>setText(e.target.value)} placeholder={SEARCH_EXAMPLES[exampleIndex]}/><button type="submit">Search →</button></form>
     <nav className="sd-categories" aria-label="Hosting categories"><button className={query.category==='all'?'active':''} onClick={()=>void run({q:'',category:'all',page:1})}>All servers</button>{Object.entries(CATEGORY_LABELS).map(([key,label])=><Link key={key} className={query.category===key?'active':''} href={`/servers/${key}`}>{label}</Link>)}</nav></section>
     {!query.q&&<section className="sd-results" aria-label="Hosting providers"><div className="sd-results-heading"><h2>Explore providers</h2><p>Find a provider, then explore its products</p></div><ProviderCards providers={visibleProviders}/>{!visibleProviders.length&&<p className="sf-notice">Providers will appear here when they are published.</p>}</section>}
     <section className="sd-results" aria-label="Server products" aria-busy={busy}><div className="sd-results-heading"><h2>{query.q?'Matching products':'Explore all products'}</h2><p role="status">{busy?'Searching…':`${data.total} ${data.total===1?'product':'products'}`}</p>{query.q&&<button className="sf-text-link" onClick={()=>void run({q:'',category:'all',page:1})}>Clear search</button>}</div>{error&&<p role="alert" className="sf-notice">{error}</p>}{data.notice&&<p className="sf-notice">{data.notice}</p>}{challenge&&<div className="sd-verification"><p>Complete verification to continue this search.</p><Turnstile key={challengeKey} action="server-search" onToken={verified}/></div>}
