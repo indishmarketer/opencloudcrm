@@ -5,7 +5,8 @@ import Link from "next/link";
 import GlobalSearch from "./GlobalSearch";
 import MobileSearch from "./MobileSearch";
 import NotificationBell from "./NotificationBell";
-import type { HeaderItem } from "@/lib/siteChromeShape";
+import NavItemIcon from "./NavItemIcon";
+import type { ChromeLink, HeaderItem } from "@/lib/siteChromeShape";
 
 type TeaserItem = { slug: string; title: string };
 
@@ -49,14 +50,36 @@ function ChevronIcon({ open }: { open: boolean }) {
   );
 }
 
-function MenuPanelItem({ href, label, desc }: { href: string; label: string; desc?: string }) {
+function MegaMenuItem({
+  href,
+  label,
+  desc,
+  onSelect,
+}: {
+  href: string;
+  label: string;
+  desc?: string;
+  onSelect?: () => void;
+}) {
   return (
     <Link
       href={href}
-      className="block px-3 py-2.5 transition-colors hover:bg-paper-soft"
+      onClick={onSelect}
+      className="group/item flex items-start gap-3.5 rounded-xl p-2.5 transition-colors duration-150 hover:bg-accent-soft/65"
     >
-      <p className="text-sm font-medium text-ink">{label}</p>
-      {desc && <p className="mt-0.5 text-xs text-ink-soft">{desc}</p>}
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-ink-soft shadow-2xs transition-colors duration-150 group-hover/item:border-accent/40 group-hover/item:bg-accent-soft group-hover/item:text-accent">
+        <NavItemIcon href={href} label={label} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold leading-snug text-ink transition-colors group-hover/item:text-accent">
+          {label}
+        </span>
+        {desc && (
+          <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-ink-soft">
+            {desc}
+          </span>
+        )}
+      </span>
     </Link>
   );
 }
@@ -75,19 +98,20 @@ function ViewAllLink({ href, label, onClick, className = "" }: { href: string; l
 /** One column of the 3-column Learn panel: a header link, up to 3 latest
  * items, then a "View all" link. Always shows exactly the 3 most recent
  * items passed in, whatever gets published in the future. */
-function LearnColumn({ title, allHref, allLabel, items, itemHref }: { title: string; allHref: string; allLabel: string; items: TeaserItem[]; itemHref: (slug: string) => string }) {
+function LearnColumn({ title, allHref, allLabel, items, itemHref, onSelect }: { title: string; allHref: string; allLabel: string; items: TeaserItem[]; itemHref: (slug: string) => string; onSelect?: () => void }) {
   return (
-    <div className="p-3">
-      <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">{title}</p>
-      <div className="divide-y divide-line">
+    <div className="p-2">
+      <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">{title}</p>
+      <div className="space-y-1">
         {items.map((item) => (
-          <MenuPanelItem key={item.slug} href={itemHref(item.slug)} label={item.title} />
+          <MegaMenuItem key={item.slug} href={itemHref(item.slug)} label={item.title} onSelect={onSelect} />
         ))}
       </div>
       <ViewAllLink
         href={allHref}
         label={allLabel}
-        className="mt-1 rounded-xl border-t border-line px-3 py-2.5 pt-3.5 text-sm font-medium text-ink underline-offset-2 transition-colors hover:bg-paper-soft hover:underline"
+        onClick={onSelect}
+        className="mt-2 rounded-xl border-t border-line px-2.5 py-2.5 pt-3 text-sm font-semibold text-accent underline-offset-2 transition-colors hover:bg-accent-soft/45 hover:underline"
       />
     </div>
   );
@@ -128,6 +152,32 @@ export default function NavClient({
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const mobileNavRef = useRef<HTMLElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  function cancelClose() {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }
+
+  function openMenuImmediate(index: number) {
+    cancelClose();
+    setAuthMenuOpen(false);
+    setMenu(index);
+  }
+
+  function scheduleMenuClose() {
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setMenu(null);
+      closeTimerRef.current = null;
+    }, 160);
+  }
+
+  useEffect(() => {
+    return () => cancelClose();
+  }, []);
 
   function closeMobile() {
     setOpen(false);
@@ -209,8 +259,15 @@ export default function NavClient({
   }, []);
 
   function toggle(index: number) {
+    cancelClose();
     setMenu((v) => (v === index ? null : index));
   }
+
+  const activeDesktopItem = menu !== null ? items[menu] : null;
+  const desktopColumns: { title: string; links: ChromeLink[] }[] =
+    activeDesktopItem?.type === "dropdown" ? activeDesktopItem.columns : [];
+  const isWideDropdown =
+    activeDesktopItem?.type === "dropdown" && activeDesktopItem.columns.length >= 2;
 
   function toggleMobile(name: MobileSection) {
     setOpenMobileSections((prev) => ({
@@ -237,36 +294,67 @@ export default function NavClient({
           )}
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav
+          className="hidden items-center gap-1 md:flex"
+          onMouseEnter={cancelClose}
+          onMouseLeave={scheduleMenuClose}
+        >
           {items.map((item, i) =>
             item.type === "link" ? (
               <Link
                 key={i}
                 href={item.href}
-                className="rounded-full px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent-soft hover:text-accent"
+                onMouseEnter={() => {
+                  cancelClose();
+                  setMenu(null);
+                }}
+                className="rounded-lg px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper-soft hover:text-accent"
               >
                 {item.label}
               </Link>
             ) : (
-              <div key={i} className="relative">
+              <div
+                key={i}
+                className="relative"
+                onMouseEnter={() => openMenuImmediate(i)}
+              >
                 <button
                   type="button"
                   onClick={() => toggle(i)}
                   aria-expanded={menu === i}
-                  className={`flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold transition-colors hover:bg-accent-soft hover:text-accent ${menu === i ? "bg-accent-soft text-accent" : "text-ink hover:text-accent"}`}
+                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                    menu === i
+                      ? "bg-paper-soft text-ink shadow-2xs"
+                      : "text-ink hover:bg-paper-soft hover:text-accent"
+                  }`}
                 >
                   {item.label} <ChevronIcon open={menu === i} />
                 </button>
-                {item.type === "dropdown" && menu === i && (
+                {/* Narrow single-column dropdowns stay cleanly under their own trigger button; wide multi-column mega-menus render centered below the header bar so they span comfortably like a full desktop mega-menu. */}
+                {item.type === "dropdown" && item.columns.length === 1 && menu === i && (
                   <div
-                    className={`menu-drop absolute top-full mt-2 grid min-w-64 max-w-[calc(100vw-2rem)] grid-flow-col auto-cols-[minmax(13rem,1fr)] divide-x divide-line rounded-2xl border border-line bg-paper p-2 shadow-lg ${
+                    className={`menu-drop absolute top-full z-30 pt-2 ${
                       i >= items.length - 1 ? "right-0" : "left-0"
                     }`}
                   >
-                    {item.columns.map((column, columnIndex) => <div key={`${column.title}-${columnIndex}`} className="min-w-0 px-2">
-                      {column.title && <h3 className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">{column.title}</h3>}
-                      {column.links.map((l) => <MenuPanelItem key={`${l.href}-${l.label}`} href={l.href} label={l.label} desc={l.description} />)}
-                    </div>)}
+                    <div className="w-80 rounded-2xl border border-line/90 bg-white p-3.5 shadow-[0_24px_60px_-15px_rgba(27,26,23,0.18)]">
+                      {item.columns[0].title && (
+                        <h3 className="px-2.5 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                          {item.columns[0].title}
+                        </h3>
+                      )}
+                      <div className="space-y-1">
+                        {item.columns[0].links.map((l) => (
+                          <MegaMenuItem
+                            key={`${l.href}-${l.label}`}
+                            href={l.href}
+                            label={l.label}
+                            desc={l.description}
+                            onSelect={() => setMenu(null)}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
@@ -274,17 +362,77 @@ export default function NavClient({
           )}
         </nav>
 
-        {/* The Resources panel is wide enough (960px, near the full header
-         * width) to overflow the viewport when anchored to its own
-         * (off-center) trigger button, so it anchors to the centered header
-         * row instead. Dropdowns are narrow and stay under their button. */}
+        {/* Centered wide desktop mega-menu panel for multi-column dropdowns */}
+        {isWideDropdown && (
+          <div
+            onMouseEnter={cancelClose}
+            onMouseLeave={scheduleMenuClose}
+            className="menu-drop absolute left-1/2 top-full z-30 hidden w-[min(920px,calc(100vw-2rem))] -translate-x-1/2 pt-2 md:block"
+          >
+            <div
+              className="grid gap-6 rounded-2xl border border-line/90 bg-white p-6 shadow-[0_28px_70px_-15px_rgba(27,26,23,0.22)]"
+              style={{
+                gridTemplateColumns: `repeat(${Math.min(desktopColumns.length, 4)}, minmax(0, 1fr))`,
+              }}
+            >
+              {desktopColumns.map((column, columnIndex) => (
+                <div
+                  key={`${column.title}-${columnIndex}`}
+                  className={`min-w-0 ${columnIndex > 0 ? "border-l border-line/70 pl-6" : ""}`}
+                >
+                  {column.title && (
+                    <h3 className="px-2.5 pb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                      {column.title}
+                    </h3>
+                  )}
+                  <div className="space-y-1">
+                    {column.links.map((l) => (
+                      <MegaMenuItem
+                        key={`${l.href}-${l.label}`}
+                        href={l.href}
+                        label={l.label}
+                        desc={l.description}
+                        onSelect={() => setMenu(null)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Default "resources" mega-menu when DB chrome is unsaved */}
         {menu !== null && items[menu]?.type === "resources" && (
           <div
-            className="menu-drop absolute left-1/2 top-full mt-2 max-w-[calc(100vw-2rem)] -translate-x-1/2 divide-x divide-line rounded-2xl border border-line bg-paper shadow-lg"
-            style={{ display: "grid", width: `${resourceColumnCount * 240}px`, gridTemplateColumns: `repeat(${resourceColumnCount}, minmax(0, 1fr))` }}
+            onMouseEnter={cancelClose}
+            onMouseLeave={scheduleMenuClose}
+            className="menu-drop absolute left-1/2 top-full z-30 hidden max-w-[calc(100vw-2rem)] -translate-x-1/2 pt-2 md:block"
+            style={{ width: `${resourceColumnCount * 280}px` }}
           >
-            {showCourses && <LearnColumn title="Courses" allHref="/courses" allLabel="View all courses" items={courses} itemHref={(slug) => `/courses/${slug}`} />}
-            <LearnColumn title="Blog" allHref="/blog" allLabel="View all posts" items={categories} itemHref={(slug) => `/blog/category/${slug}`} />
+            <div
+              className="grid divide-x divide-line/70 rounded-2xl border border-line/90 bg-white p-5 shadow-[0_28px_70px_-15px_rgba(27,26,23,0.22)]"
+              style={{ gridTemplateColumns: `repeat(${resourceColumnCount}, minmax(0, 1fr))` }}
+            >
+              {showCourses && (
+                <LearnColumn
+                  title="Courses"
+                  allHref="/courses"
+                  allLabel="View all courses"
+                  items={courses}
+                  itemHref={(slug) => `/courses/${slug}`}
+                  onSelect={() => setMenu(null)}
+                />
+              )}
+              <LearnColumn
+                title="Blog"
+                allHref="/blog"
+                allLabel="View all posts"
+                items={categories}
+                itemHref={(slug) => `/blog/category/${slug}`}
+                onSelect={() => setMenu(null)}
+              />
+            </div>
           </div>
         )}
 

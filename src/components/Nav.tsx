@@ -6,7 +6,71 @@ import { getPublicSiteChrome } from "@/lib/siteChrome";
 import { getSiteIdentity, resolveSiteName } from "@/lib/siteIdentity";
 import { getPublishedPage } from "@/lib/sitePages";
 import { isRetiredPublicPath } from "@/lib/retiredFeatures";
+import { SERVER_DIRECTORY_PUBLIC_DISCOVERY } from "@/lib/serverDirectoryVisibility";
 import type { HeaderItem } from "@/lib/siteChromeShape";
+
+const SERVERS_DROPDOWN: HeaderItem = {
+  type: "dropdown",
+  label: "Servers",
+  columns: [
+    {
+      title: "Find Servers",
+      links: [
+        {
+          label: "VPS & GPU Server Finder",
+          href: "/servers",
+          description: "Compare cloud servers by workload, specs, and cost",
+        },
+        {
+          label: "Compare VPS Plans",
+          href: "/servers/vps",
+          description: "Filter plans by CPU, RAM, storage, and pricing",
+        },
+        {
+          label: "Compare GPU Rentals",
+          href: "/servers/gpu",
+          description: "Compare GPU models, VRAM, and hourly rates",
+        },
+      ],
+    },
+    {
+      title: "Providers & Guides",
+      links: [
+        {
+          label: "All Hosting Providers",
+          href: "/servers/providers",
+          description: "Browse verified VPS and GPU cloud hosts",
+        },
+        {
+          label: "Self-Host AI on a VPS",
+          href: "/guides/host-uncensored-ai-on-vps",
+          description: "Setup tutorials and commands for open AI models",
+        },
+        {
+          label: "Comparison Methodology",
+          href: "/servers/methodology",
+          description: "Pricing assumptions and benchmark verification",
+        },
+      ],
+    },
+  ],
+};
+
+function hasHrefPrefix(items: HeaderItem[], prefix: string): boolean {
+  for (const item of items) {
+    if (item.type === "link" && (item.href === prefix || item.href.startsWith(`${prefix}/`))) {
+      return true;
+    }
+    if (item.type === "dropdown") {
+      for (const col of item.columns) {
+        if (col.links.some((l) => l.href === prefix || l.href.startsWith(`${prefix}/`))) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
 
 function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
   const active: HeaderItem[] = [];
@@ -20,10 +84,32 @@ function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
       continue;
     }
     const columns = item.columns
-      .map((column) => ({ ...column, links: column.links.filter((link) => !isRetiredPublicPath(link.href)) }))
+      .map((column) => {
+        const filteredLinks = column.links.filter((link) => !isRetiredPublicPath(link.href));
+        // Add "Submit your tool" beside "Tools directory" if not already present.
+        if (
+          filteredLinks.some((l) => l.href === "/tools") &&
+          !filteredLinks.some((l) => l.href === "/tools/submit")
+        ) {
+          const toolsIdx = filteredLinks.findIndex((l) => l.href === "/tools");
+          filteredLinks.splice(toolsIdx + 1, 0, {
+            label: "Submit your tool",
+            href: "/tools/submit",
+            description: "Get listed free or via express review — no account needed",
+          });
+        }
+        return { ...column, links: filteredLinks };
+      })
       .filter((column) => column.links.length > 0);
     if (columns.length) active.push({ ...item, columns });
   }
+
+  // Ensure the live Hosting & Servers directory appears in navigation cleanly.
+  if (SERVER_DIRECTORY_PUBLIC_DISCOVERY && !hasHrefPrefix(active, "/servers")) {
+    const insertAt = active.length > 0 ? 1 : 0;
+    active.splice(insertAt, 0, SERVERS_DROPDOWN);
+  }
+
   return active;
 }
 
