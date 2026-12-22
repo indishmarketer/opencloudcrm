@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, TriangleAlert, Plus, Minus } from "lucide-react";
+import { Check, TriangleAlert, Plus, Minus, ArrowUpRight } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 import { directoryProduct, directorySnapshot } from "@/lib/servers/directory";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
@@ -46,7 +46,7 @@ export default async function PlanPage({params}:Props){
         <p className="sd-hero-by">by {p.provider_name}</p>
         {p.content.summary&&<p>{p.content.summary}</p>}</div>
       </div>
-      <div className="sd-hero-price">{doc&&<ProductPrice product={doc} detailed/>}<div className="sd-detail-actions"><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit Provider ↗</Link>{doc&&<ProductCompare product={doc}/>}</div></div>
+      <div className="sd-hero-price">{doc&&<ProductPrice product={doc} detailed/>}<div className="sd-detail-actions"><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit Provider <ArrowUpRight size={18}/></Link>{doc&&<ProductCompare product={doc}/>}</div></div>
     </section>
     <p className="sd-section-label">Hardware specifications</p>
     <SpecGrid items={specs}/>

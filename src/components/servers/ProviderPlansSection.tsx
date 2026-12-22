@@ -1,8 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
+import BrandSelect from "@/components/BrandSelect";
 import DirectoryCards from "@/components/servers/DirectoryCards";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
+const SORT_OPTIONS=[{value:"match",label:"Best match"},{value:"cost",label:"Price Low to High"}];
 
 /** Category + sort for a single provider's own plans. Everything is already fetched
  * server-side, so this filters/sorts in the browser instead of round-tripping the
@@ -23,7 +25,7 @@ export default function ProviderPlansSection({products}:{products:DirectoryProdu
   return <>
     <div className="sd-provider-plan-controls">
       <nav className="sd-categories"><button className={category==="all"?"active":""} onClick={()=>setCategory("all")}>All Categories</button>{categories.map((c)=><button key={c} className={category===c?"active":""} onClick={()=>setCategory(c)}>{CATEGORY_LABELS[c]}</button>)}</nav>
-      <label className="sd-filter-sort">Sort<select value={sort} onChange={(e)=>setSort(e.target.value as "match"|"cost")}><option value="match">Best match</option><option value="cost">Price: low to high</option></select></label>
+      <label className="sd-filter-sort">Sort: <BrandSelect compact value={sort} onChange={(v)=>setSort(v as "match"|"cost")} options={SORT_OPTIONS}/></label>
     </div>
     <DirectoryCards products={filtered}/>
   </>;
