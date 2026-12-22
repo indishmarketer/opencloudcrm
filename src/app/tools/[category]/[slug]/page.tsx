@@ -167,9 +167,14 @@ export default async function DirectoryToolPage({
           tools={allTools.map((t) => ({
             slug: t.slug,
             name: t.name,
+            tagline: t.tagline,
             category_slug: t.category_slug || categorySlug,
             category_name: t.category_name,
+            subcategory: t.subcategory,
+            pricing_type: t.pricing_type,
             logo_url: t.logo_url,
+            featured: t.featured,
+            rating: t.rating,
           }))}
           categories={categories.map((c) => ({ slug: c.slug, name: c.name, tool_count: c.tool_count }))}
         />

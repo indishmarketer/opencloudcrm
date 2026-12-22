@@ -32,9 +32,8 @@ export default function AnchoredPopover({
   anchor: React.RefObject<HTMLElement | null>;
   open: boolean;
   onClose: () => void;
-  /** A pixel width, or "anchor" to match the trigger and grow from there to
-   * fit its content (what a select's option list wants). */
-  width?: number | "anchor";
+  /** A pixel width, "anchor" to grow from trigger width, or "match" to match the trigger width exactly. */
+  width?: number | "anchor" | "match";
   /** Which edge of the panel lines up with the same edge of the trigger. */
   align?: "start" | "end";
   className?: string;
@@ -65,7 +64,8 @@ export default function AnchoredPopover({
     // Pinning the panel to the trigger edge it is aligned to (and giving
     // maxWidth the rest of the screen) keeps a wide option list on screen
     // without having to measure its content first.
-    const least = width === "anchor" ? Math.min(rect.width, room) : Math.min(width, room);
+    const least =
+      width === "anchor" || width === "match" ? Math.min(rect.width, room) : Math.min(width, room);
     const inset = Math.min(Math.max(align === "end" ? vw - rect.right : rect.left, edge), Math.max(edge, vw - edge - least));
 
     const below = vh - rect.bottom - gap - edge;

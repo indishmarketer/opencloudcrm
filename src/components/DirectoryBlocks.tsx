@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BrandSelect from "@/components/BrandSelect";
+import DirectorySearchSuggest from "@/components/DirectorySearchSuggest";
 import DirectoryToolCard, { type DirectoryToolCardData } from "@/components/DirectoryToolCard";
 import ToolCompareTray from "@/components/ToolCompareTray";
 import { surfaceStyle } from "@/lib/colorValue";
@@ -45,13 +46,14 @@ const SORT_OPTIONS = [
   { value: "za", label: "Sort: Z-A" },
 ];
 
-export function DirectoryProvider({ data, initialPricing, initialCategory, children }: {
+export function DirectoryProvider({ data, initialPricing, initialCategory, initialQuery, children }: {
   data: DirectoryData;
   initialPricing?: string;
   initialCategory?: string;
+  initialQuery?: string;
   children: React.ReactNode;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery || "");
   const [pricing, setPricing] = useState(initialPricing || "");
   const [category, setCategory] = useState(initialCategory || "");
   const [sort, setSort] = useState("featured");
@@ -112,57 +114,42 @@ export function DirectorySearchBlock({ props }: { props: Record<string, unknown>
     color: "var(--directory-search-button-text)",
     borderRadius: "var(--directory-button-radius)",
   };
-  const showResults = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const scrollToResults = () => {
     document.getElementById("directory-results-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const maxWidth = Math.max(1040, number(props, "searchWidth", 1040));
   return (
     <div style={{ ...elementStyle(props), ...variables, maxWidth, marginInline: "auto" }} className={`w-full ${str(props, "mobileClass")}`}>
-      <form onSubmit={showResults} role="search" className="min-w-0">
-        <div
-          className="flex min-w-0 items-center gap-2.5 border shadow-lg"
-          style={{
-            background: "var(--directory-search-bg)",
-            borderColor: "var(--directory-search-border)",
-            borderRadius: "calc(var(--directory-button-radius) + 4px)",
-            paddingLeft: "var(--directory-input-padding-x)",
-            paddingRight: "8px",
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className={`h-5 w-5 shrink-0 ${isLightField ? "text-neutral-400" : "text-white/60"}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M21 21l-4.3-4.3" strokeLinecap="round" />
-          </svg>
-          <label className="sr-only" htmlFor="directory-search">Search the tools directory</label>
-          <input
-            id="directory-search"
-            type="search"
-            value={directory.query}
-            onChange={(event) => directory.setQuery(event.target.value)}
-            placeholder={placeholder}
-            style={{
-              minHeight: "var(--directory-input-height)",
-              color: isLightField ? "#0a0a0a" : str(props, "textColor", "#ffffff"),
-            }}
-            className={`min-w-0 flex-1 bg-transparent text-base outline-none ${isLightField ? "placeholder:text-neutral-400" : "placeholder:text-white/50"}`}
-          />
-          {directory.query && (
-            <button
-              type="button"
-              onClick={() => directory.setQuery("")}
-              className={`shrink-0 px-2 text-sm ${isLightField ? "text-neutral-500 hover:text-neutral-900" : "text-white/70 hover:text-white"}`}
-            >
-              Clear
-            </button>
-          )}
+      <DirectorySearchSuggest
+        inputId="directory-search"
+        ariaLabel="Search the tools directory"
+        placeholder={placeholder}
+        variant="hero"
+        value={directory.query}
+        onChange={directory.setQuery}
+        onSearchSubmit={() => scrollToResults()}
+        onQueryPick={(picked) => {
+          directory.setQuery(picked);
+          scrollToResults();
+        }}
+        tools={directory.tools}
+        categories={directory.categories}
+        boxClassName="flex min-w-0 items-center gap-2.5 border shadow-lg"
+        boxStyle={{
+          background: "var(--directory-search-bg)",
+          borderColor: "var(--directory-search-border)",
+          borderRadius: "calc(var(--directory-button-radius) + 4px)",
+          paddingLeft: "var(--directory-input-padding-x)",
+          paddingRight: "8px",
+        }}
+        iconClassName={`h-5 w-5 shrink-0 ${isLightField ? "text-neutral-400" : "text-white/60"}`}
+        inputStyle={{
+          minHeight: "var(--directory-input-height)",
+          color: isLightField ? "#0a0a0a" : str(props, "textColor", "#ffffff"),
+        }}
+        inputClassName={`min-w-0 flex-1 bg-transparent text-base outline-none ${isLightField ? "placeholder:text-neutral-400" : "placeholder:text-white/50"}`}
+        clearButtonClassName={`shrink-0 px-2 text-sm ${isLightField ? "text-neutral-500 hover:text-neutral-900" : "text-white/70 hover:text-white"}`}
+        rightSlot={
           <button
             type="submit"
             style={searchButtonStyle}
@@ -170,8 +157,8 @@ export function DirectorySearchBlock({ props }: { props: Record<string, unknown>
           >
             {searchLabel}
           </button>
-        </div>
-      </form>
+        }
+      />
     </div>
   );
 }

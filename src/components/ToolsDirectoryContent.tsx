@@ -8,10 +8,11 @@ import { DirectoryProvider } from "@/components/DirectoryBlocks";
 import PageBlocks from "@/components/pageBlocks/PageBlocks";
 import SubmitToolCta from "@/components/SubmitToolCta";
 
-export default async function ToolsDirectoryContent({ blocks, pricing, category }: {
+export default async function ToolsDirectoryContent({ blocks, pricing, category, query }: {
   blocks: PageBlock[];
   pricing?: string;
   category?: string;
+  query?: string;
 }) {
   const [categories, tools, listingPrice] = await Promise.all([
     listCategoriesWithCounts(), listPublishedTools(), getDirectoryListingPrice(),
@@ -38,7 +39,7 @@ export default async function ToolsDirectoryContent({ blocks, pricing, category 
   };
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-    <DirectoryProvider data={data} initialPricing={pricing} initialCategory={category}>
+    <DirectoryProvider data={data} initialPricing={pricing} initialCategory={category} initialQuery={query}>
       <PageBlocks blocks={blocks} />
     </DirectoryProvider>
     <div className="mx-auto max-w-6xl px-6 pb-16">

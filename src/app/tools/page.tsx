@@ -21,10 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ToolsDirectoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pricing?: string; category?: string }>;
+  searchParams: Promise<{ pricing?: string; category?: string; q?: string }>;
 }) {
   const page = await getPublishedPage("/tools");
   if (!page) notFound();
-  const { pricing, category } = await searchParams;
-  return <ToolsDirectoryContent blocks={page.blocks} pricing={pricing} category={category} />;
+  const { pricing, category, q } = await searchParams;
+  return <ToolsDirectoryContent blocks={page.blocks} pricing={pricing} category={category} query={q} />;
 }
