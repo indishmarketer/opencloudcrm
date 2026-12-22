@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { pool } from "@/lib/db";
 import { deleteFromR2 } from "@/lib/r2Upload";
-import { PRICING_TYPES, TOOL_STATUSES } from "@/lib/directoryFields";
+import {
+  PRICING_TYPES,
+  TOOL_STATUSES,
+  cleanQuickDetails,
+  cleanRating,
+  cleanReviewCount,
+  cleanTextList,
+} from "@/lib/directoryFields";
 import { cleanToolUrl, emitToolReviewEvent } from "@/lib/directoryReview";
 import { prepareDirectoryAssets, releaseDirectoryAssets } from "@/lib/directoryAdminAssets";
 
@@ -29,6 +36,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const {
     name, tagline, description, category_id, subcategory, pricing_type,
     website_url, featured, status,
+    rating, review_count, pricing_summary, pricing_note,
+    highlights, who_its_for, limitations, quick_details, verified,
   } = body;
 
   if (pricing_type !== undefined) {
@@ -77,6 +86,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     screenshotAlts ?? (Array.isArray(screenshots) ? previous.screenshot_alts : undefined),
     Array.isArray(screenshots) ? screenshots : previous.screenshots || [],
   );
+  const nextRating = rating === undefined ? undefined : cleanRating(rating);
+  const nextReviewCount = review_count === undefined ? undefined : cleanReviewCount(review_count);
+  const nextPricingSummary = pricing_summary === undefined
+    ? undefined
+    : typeof pricing_summary === "string" && pricing_summary.trim() ? pricing_summary.trim().slice(0, 140) : null;
+  const nextPricingNote = pricing_note === undefined
+    ? undefined
+    : typeof pricing_note === "string" && pricing_note.trim() ? pricing_note.trim().slice(0, 240) : null;
+  const nextHighlights = highlights === undefined ? undefined : cleanTextList(highlights);
+  const nextWhoItsFor = who_its_for === undefined ? undefined : cleanTextList(who_its_for);
+  const nextLimitations = limitations === undefined ? undefined : cleanTextList(limitations);
+  const nextQuickDetails = quick_details === undefined ? undefined : JSON.stringify(cleanQuickDetails(quick_details));
+
   const result = await pool.query(
     `UPDATE directory_tools SET
       name = COALESCE($1, name),
@@ -91,6 +113,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       featured = COALESCE($10, featured),
       status = COALESCE($11, status),
       screenshot_alts = COALESCE($13, screenshot_alts),
+      rating = CASE WHEN $15::boolean THEN $16::numeric(3,2) ELSE rating END,
+      review_count = COALESCE($17, review_count),
+      pricing_summary = CASE WHEN $18::boolean THEN $19 ELSE pricing_summary END,
+      pricing_note = CASE WHEN $20::boolean THEN $21 ELSE pricing_note END,
+      highlights = COALESCE($22, highlights),
+      who_its_for = COALESCE($23, who_its_for),
+      limitations = COALESCE($24, limitations),
+      quick_details = COALESCE($25::jsonb, quick_details),
+      verified_at = CASE WHEN $26::boolean THEN now() WHEN $11 = 'published' AND verified_at IS NULL THEN now() ELSE verified_at END,
       updated_at = now()
      WHERE id = $12 AND updated_at = $14::timestamptz
      RETURNING id, slug, status, logo_url, screenshots, screenshot_alts`,
@@ -109,6 +140,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       toolId,
       nextAlts,
       previous.version,
+      rating !== undefined,
+      nextRating ?? null,
+      nextReviewCount ?? null,
+      pricing_summary !== undefined,
+      nextPricingSummary ?? null,
+      pricing_note !== undefined,
+      nextPricingNote ?? null,
+      nextHighlights ?? null,
+      nextWhoItsFor ?? null,
+      nextLimitations ?? null,
+      nextQuickDetails ?? null,
+      verified === true,
     ]
   ).catch(async (error) => {
     await releaseDirectoryAssets(uploaded);

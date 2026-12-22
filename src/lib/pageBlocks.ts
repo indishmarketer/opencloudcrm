@@ -401,10 +401,10 @@ export const BLOCK_DEFS: BlockDef[] = [
   {
     type: "directorySearch",
     label: "Tool search",
-    description: "Search input and submit-tool button for the tools directory.",
+    description: "Search input for the tools directory.",
     category: "Directory", group: "element", styleModel: "rich", nestable: true,
     fields: [text("placeholder", "Search placeholder", { max: 160 }), text("searchLabel", "Search button", { max: 40 }), text("submitLabel", "Submit button", { max: 80 })],
-    defaults: { placeholder: "Search tools...", searchLabel: "Search", submitLabel: "Submit your tool", searchWidth: 960, inputHeight: 72, inputPaddingX: 20, buttonRadius: 12, searchBackgroundColor: "#262626", searchBorderColor: "#565656", searchButtonColor: "#ffffff", searchButtonTextColor: "#000000", submitButtonColor: "#ffffff", submitButtonTextColor: "#000000", paddingY: 0, paddingX: 0 },
+    defaults: { placeholder: "Search tools, categories, or use cases...", searchLabel: "Search", submitLabel: "Submit a Tool", searchWidth: 960, inputHeight: 60, inputPaddingX: 20, buttonRadius: 12, searchBackgroundColor: "#ffffff", searchBorderColor: "#e2e2e0", searchButtonColor: "", searchButtonTextColor: "", submitButtonColor: "", submitButtonTextColor: "", paddingY: 0, paddingX: 0 },
   },
   {
     type: "directoryLogos",

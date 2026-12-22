@@ -6,11 +6,13 @@ import ConsoleDirectoryCategories from "@/components/ConsoleDirectoryCategories"
 import ConsoleDirectoryTools from "@/components/ConsoleDirectoryTools";
 import ConsoleDirectoryPricing from "@/components/ConsoleDirectoryPricing";
 import ConsoleDirectoryCommunication from "@/components/ConsoleDirectoryCommunication";
+import ConsoleDirectoryQuestions from "@/components/ConsoleDirectoryQuestions";
 
 const TABS = [
   { key: "categories", label: "Categories" },
   { key: "tools", label: "Tools" },
   { key: "requests", label: "Requests" },
+  { key: "questions", label: "Questions" },
   { key: "pricing", label: "Pricing" },
   { key: "communication", label: "Communication" },
 ] as const;
@@ -38,6 +40,7 @@ export default function ConsoleDirectory({ initialTab = "tools", businessName = 
         {tab === "categories" && <ConsoleDirectoryCategories />}
         {tab === "tools" && <ConsoleDirectoryTools key="tools" />}
         {tab === "requests" && <ConsoleDirectoryTools key="requests" requests />}
+        {tab === "questions" && <ConsoleDirectoryQuestions />}
         {tab === "pricing" && <ConsoleDirectoryPricing />}
         {tab === "communication" && <ConsoleDirectoryCommunication businessName={businessName} businessAddress={businessAddress} />}
       </div>

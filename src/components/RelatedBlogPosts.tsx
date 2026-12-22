@@ -5,7 +5,6 @@ import { resolveImage } from "@/lib/images";
 import { getRelatedPostsForTool } from "@/lib/relatedBlogPosts";
 import type { DirectoryTool } from "@/lib/directory";
 
-
 export default async function RelatedBlogPosts({
   tool,
 }: {
@@ -16,9 +15,9 @@ export default async function RelatedBlogPosts({
   if (posts.length === 0) return null;
 
   return (
-    <div className="mt-16 border-t border-line pt-10">
-      <h2 className="font-display text-xl font-semibold">From the blog</h2>
-      <div className="mt-6 grid gap-6 sm:grid-cols-3">
+    <section className="mt-12">
+      <h2 className="font-display text-xl font-semibold text-ink">From the Blog</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {posts.map((post) => {
           const img = resolveImage(post.feature_image);
           const categoryName = categoryMap.get(post.category);
@@ -26,31 +25,37 @@ export default async function RelatedBlogPosts({
             <Link
               key={post.slug}
               href={`/blog/${post.slug}`}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-line"
+              className="group flex items-center gap-3.5 rounded-2xl border border-line bg-paper p-3 shadow-xs transition-all hover:border-accent"
             >
-              {img && (
-                <div className="relative aspect-[1200/650] w-full overflow-hidden rounded-xl border border-ink/15 bg-paper-soft">
+              {img ? (
+                <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-paper-soft">
                   <SafeImage
                     src={img}
                     alt={post.title}
                     fill
-                    sizes="(min-width: 640px) 33vw, 100vw"
-                    className="object-contain transition-transform duration-300 group-hover:scale-105"
+                    sizes="80px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
+              ) : (
+                <div aria-hidden="true" className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-accent-soft font-display text-sm font-semibold text-accent">
+                  Blog
+                </div>
               )}
-              <div className="flex flex-1 flex-col gap-2 p-5">
+              <div className="min-w-0 flex-1">
                 {categoryName && (
-                  <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">
+                  <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
                     {categoryName}
-                  </span>
+                  </p>
                 )}
-                <h3 className="font-display text-base font-semibold leading-snug">{post.title}</h3>
+                <h3 className="mt-0.5 line-clamp-2 font-display text-sm font-semibold leading-snug text-ink transition-colors group-hover:text-accent">
+                  {post.title}
+                </h3>
               </div>
             </Link>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

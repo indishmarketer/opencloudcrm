@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { slugify } from "@/lib/directory";
-import { PRICING_TYPES, TOOL_STATUSES } from "@/lib/directoryFields";
+import {
+  PRICING_TYPES,
+  TOOL_STATUSES,
+  cleanQuickDetails,
+  cleanRating,
+  cleanReviewCount,
+  cleanTextList,
+} from "@/lib/directoryFields";
 import { cleanToolUrl } from "@/lib/directoryReview";
 import { prepareDirectoryAssets, releaseDirectoryAssets } from "@/lib/directoryAdminAssets";
 
@@ -16,8 +23,10 @@ export async function GET(req: NextRequest) {
   const result = await pool.query(
     `SELECT t.id, t.slug, t.name, t.tagline, t.description, t.category_id, c.name AS category_name, c.slug AS category,
             t.subcategory, t.pricing_type, t.website_url, t.logo_url, t.screenshots, t.screenshot_alts, t.featured,
-            t.status, t.source, t.created_at, t.review_note, t.approved_email_sent_at, u.email AS submitted_by_email,
+            t.status, t.source, t.created_at, t.updated_at, t.review_note, t.approved_email_sent_at, u.email AS submitted_by_email,
             t.listing_tier, t.paid_at, t.backlink_verified_at, t.backlink_checked_at, t.backlink_error,
+            t.rating::float8 AS rating, t.review_count, t.pricing_summary, t.pricing_note,
+            t.highlights, t.who_its_for, t.limitations, t.quick_details, t.verified_at,
             (SELECT count(*)::int FROM directory_tool_edits e WHERE e.tool_id = t.id AND e.status = 'pending') AS pending_edits
      FROM directory_tools t
      JOIN directory_categories c ON c.id = t.category_id
@@ -38,7 +47,10 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid tool." }, { status: 400 });
-  const { name, tagline, description, category_id, subcategory, pricing_type, website_url, featured, status } = body;
+  const {
+    name, tagline, description, category_id, subcategory, pricing_type, website_url, featured, status,
+    rating, review_count, pricing_summary, pricing_note, highlights, who_its_for, limitations, quick_details,
+  } = body;
 
   if (typeof name !== "string" || !name.trim() || name.length > 200) {
     return NextResponse.json({ error: "Name is required." }, { status: 400 });
@@ -71,11 +83,14 @@ export async function POST(req: NextRequest) {
     return typeof alt === "string" && alt.trim() ? [[url, alt.trim().slice(0, 200)]] : [];
   }));
   const slug = slugify(name.trim());
+  const nextStatus = (TOOL_STATUSES as readonly string[]).includes(status) ? status : "draft";
   try {
     const result = await pool.query(
       `INSERT INTO directory_tools
-        (slug, name, tagline, description, category_id, subcategory, pricing_type, website_url, logo_url, screenshots, featured, status, screenshot_alts, source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'manual')
+        (slug, name, tagline, description, category_id, subcategory, pricing_type, website_url, logo_url, screenshots, featured, status, screenshot_alts, source,
+         rating, review_count, pricing_summary, pricing_note, highlights, who_its_for, limitations, quick_details, verified_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'manual',
+               $14, $15, $16, $17, $18, $19, $20, $21::jsonb, CASE WHEN $12 = 'published' THEN now() ELSE NULL END)
        RETURNING id, slug, status`,
       [
         slug,
@@ -89,8 +104,16 @@ export async function POST(req: NextRequest) {
         assets.logoUrl || null,
         screenshots,
         !!featured,
-        (TOOL_STATUSES as readonly string[]).includes(status) ? status : "draft",
+        nextStatus,
         JSON.stringify(alts),
+        cleanRating(rating),
+        cleanReviewCount(review_count),
+        typeof pricing_summary === "string" && pricing_summary.trim() ? pricing_summary.trim().slice(0, 140) : null,
+        typeof pricing_note === "string" && pricing_note.trim() ? pricing_note.trim().slice(0, 240) : null,
+        cleanTextList(highlights),
+        cleanTextList(who_its_for),
+        cleanTextList(limitations),
+        JSON.stringify(cleanQuickDetails(quick_details)),
       ]
     );
     return NextResponse.json({ tool: result.rows[0] });

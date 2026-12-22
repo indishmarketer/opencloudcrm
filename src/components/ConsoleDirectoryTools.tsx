@@ -8,7 +8,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import ConsoleDirectoryReview from "@/components/ConsoleDirectoryReview";
 import ConsoleModal from "@/components/ConsoleModal";
 import { Plus } from "lucide-react";
-import { PRICING_OPTIONS, STATUS_LABELS, TOOL_STATUSES } from "@/lib/directoryFields";
+import { PRICING_OPTIONS, STATUS_LABELS, TOOL_STATUSES, type QuickDetailRow } from "@/lib/directoryFields";
 
 type Category = { id: number; slug: string; name: string };
 
@@ -38,6 +38,15 @@ type Tool = {
   backlink_verified_at: string | null;
   backlink_checked_at: string | null;
   backlink_error: string | null;
+  rating: number | null;
+  review_count: number;
+  pricing_summary: string | null;
+  pricing_note: string | null;
+  highlights: string[];
+  who_its_for: string[];
+  limitations: string[];
+  quick_details: QuickDetailRow[];
+  verified_at: string | null;
 };
 
 const STATUS_OPTIONS = TOOL_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
@@ -62,7 +71,18 @@ const emptyForm = {
   logo_url: "",
   featured: false,
   status: "draft",
+  rating: "",
+  review_count: "",
+  pricing_summary: "",
+  pricing_note: "",
+  highlights_text: "",
+  who_its_for_text: "",
+  limitations_text: "",
 };
+
+function linesFromText(value: string): string[] {
+  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
 
 export default function ConsoleDirectoryTools({ requests = false }: { requests?: boolean }) {
   const [editorOpen, setEditorOpen] = useState(false);
@@ -73,6 +93,8 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
   const [form, setForm] = useState(emptyForm);
   const [screenshots, setScreenshots] = useState<string[]>([]);
   const [alts, setAlts] = useState<Record<string, string>>({});
+  const [quickDetails, setQuickDetails] = useState<QuickDetailRow[]>([]);
+  const [stampVerified, setStampVerified] = useState(false);
   const [domain, setDomain] = useState("");
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoError, setLogoError] = useState("");
@@ -111,6 +133,8 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
     setForm(emptyForm);
     setScreenshots([]);
     setAlts({});
+    setQuickDetails([]);
+    setStampVerified(false);
     setDomain("");
     setLogoError("");
   }
@@ -131,9 +155,18 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
       logo_url: t.logo_url || "",
       featured: t.featured,
       status: t.status,
+      rating: t.rating != null ? String(t.rating) : "",
+      review_count: t.review_count ? String(t.review_count) : "",
+      pricing_summary: t.pricing_summary || "",
+      pricing_note: t.pricing_note || "",
+      highlights_text: (t.highlights || []).join("\n"),
+      who_its_for_text: (t.who_its_for || []).join("\n"),
+      limitations_text: (t.limitations || []).join("\n"),
     });
     setScreenshots(t.screenshots || []);
     setAlts(t.screenshot_alts || {});
+    setQuickDetails(Array.isArray(t.quick_details) ? t.quick_details : []);
+    setStampVerified(false);
     setLogoError("");
   }
 
@@ -186,10 +219,27 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
     setError("");
 
     const payload = {
-      ...form,
+      name: form.name,
+      tagline: form.tagline,
+      description: form.description,
       category_id: Number(form.category_id),
+      subcategory: form.subcategory,
+      pricing_type: form.pricing_type,
+      website_url: form.website_url,
+      logo_url: form.logo_url,
+      featured: form.featured,
+      status: form.status,
       screenshots,
       screenshot_alts: alts,
+      rating: form.rating.trim() === "" ? null : Number(form.rating),
+      review_count: form.review_count.trim() === "" ? 0 : Number(form.review_count),
+      pricing_summary: form.pricing_summary,
+      pricing_note: form.pricing_note,
+      highlights: linesFromText(form.highlights_text),
+      who_its_for: linesFromText(form.who_its_for_text),
+      limitations: linesFromText(form.limitations_text),
+      quick_details: quickDetails.filter((row) => row.label.trim() && row.value.trim()),
+      ...(stampVerified ? { verified: true } : {}),
     };
 
     const res = await fetch(
@@ -385,6 +435,117 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
             required
             className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
           />
+          <input
+            type="number"
+            min="0"
+            max="5"
+            step="0.1"
+            placeholder="Rating (0–5, e.g. 4.8)"
+            value={form.rating}
+            onChange={(e) => setForm((f) => ({ ...f, rating: e.target.value }))}
+            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+          />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            placeholder="Review count (e.g. 124)"
+            value={form.review_count}
+            onChange={(e) => setForm((f) => ({ ...f, review_count: e.target.value }))}
+            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+          />
+          <input
+            placeholder="Hero pricing summary (e.g. Free tier · Open-source)"
+            value={form.pricing_summary}
+            onChange={(e) => setForm((f) => ({ ...f, pricing_summary: e.target.value }))}
+            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+          />
+          <input
+            placeholder="Hero pricing sub-note (e.g. Cloud from $15/mo)"
+            value={form.pricing_note}
+            onChange={(e) => setForm((f) => ({ ...f, pricing_note: e.target.value }))}
+            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+          />
+        </div>
+
+        <div className="mt-4 grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-3">
+          <div className="sm:col-span-3">
+            <p className="text-sm font-medium">Page sections (optional — one item per line)</p>
+            <p className="mt-0.5 text-xs text-ink-soft">Populates the &ldquo;About &amp; What You Can Do&rdquo; checklist and &ldquo;Who It&apos;s For &amp; Limitations&rdquo; columns.</p>
+          </div>
+          <label className="block">
+            <span className="text-xs font-medium text-ink-soft">What you can do (✓)</span>
+            <textarea
+              rows={4}
+              placeholder="Drag-and-drop workflow builder&#10;200+ pre-built connectors"
+              value={form.highlights_text}
+              onChange={(e) => setForm((f) => ({ ...f, highlights_text: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-ink-soft">Who it&apos;s for (✓)</span>
+            <textarea
+              rows={4}
+              placeholder="Teams seeking self-hosted automation&#10;Privacy-conscious companies"
+              value={form.who_its_for_text}
+              onChange={(e) => setForm((f) => ({ ...f, who_its_for_text: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-ink-soft">Limitations (⚠)</span>
+            <textarea
+              rows={4}
+              placeholder="Self-hosting requires basic setup&#10;Cloud free tier caps runs"
+              value={form.limitations_text}
+              onChange={(e) => setForm((f) => ({ ...f, limitations_text: e.target.value }))}
+              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
+            />
+          </label>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-line p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-medium">Quick Details &amp; Pricing rows</p>
+              <p className="text-xs text-ink-soft">Key/value pairs shown in the Quick Details table (leave empty for automatic defaults).</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setQuickDetails((rows) => [...rows, { label: "", value: "" }])}
+              className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-ink"
+            >
+              + Add row
+            </button>
+          </div>
+          {quickDetails.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {quickDetails.map((row, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    placeholder="Label (e.g. Self-Hosting)"
+                    value={row.label}
+                    onChange={(e) => setQuickDetails((rows) => rows.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))}
+                    className="w-44 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs outline-none focus:border-ink"
+                  />
+                  <input
+                    placeholder="Value (e.g. Docker, GitHub)"
+                    value={row.value}
+                    onChange={(e) => setQuickDetails((rows) => rows.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)))}
+                    className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs outline-none focus:border-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQuickDetails((rows) => rows.filter((_, i) => i !== idx))}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-4 rounded-lg border border-line p-4">
@@ -473,6 +634,16 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
             />
             Featured
           </label>
+          {editingId && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={stampVerified}
+                onChange={(e) => setStampVerified(e.target.checked)}
+              />
+              Mark verified now
+            </label>
+          )}
           <BrandSelect
             value={form.status}
             onChange={(v) => setForm((f) => ({ ...f, status: v }))}

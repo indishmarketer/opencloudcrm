@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BrandSelect from "@/components/BrandSelect";
@@ -29,14 +30,18 @@ type DirectoryState = DirectoryData & {
 
 const DirectoryContext = createContext<DirectoryState | null>(null);
 const PER_PAGE = 24;
+const POPUP_DISMISS_KEY = "directory_submit_popup_dismissed";
 const PRICING_OPTIONS = [
   { value: "", label: "All pricing" }, { value: "free", label: "Free" },
   { value: "freemium", label: "Freemium" }, { value: "paid", label: "Paid" },
   { value: "free_api", label: "Free API" }, { value: "paid_api", label: "Paid API" },
 ];
 const SORT_OPTIONS = [
-  { value: "featured", label: "Sort: Featured" }, { value: "newest", label: "Sort: Newest" },
-  { value: "az", label: "Sort: A-Z" }, { value: "za", label: "Sort: Z-A" },
+  { value: "featured", label: "Sort: Featured" },
+  { value: "rating", label: "Sort: Highest rated" },
+  { value: "newest", label: "Sort: Newest" },
+  { value: "az", label: "Sort: A-Z" },
+  { value: "za", label: "Sort: Z-A" },
 ];
 
 export function DirectoryProvider({ data, initialPricing, initialCategory, children }: {
@@ -80,44 +85,91 @@ function elementStyle(props: Record<string, unknown>): React.CSSProperties {
 export function DirectorySearchBlock({ props }: { props: Record<string, unknown> }) {
   const directory = useDirectory();
   if (!directory) return null;
-  const placeholder = str(props, "placeholder", "Search 'CRM', 'free API', 'email tool'...");
+  const placeholder = str(props, "placeholder", "Search tools, categories, or use cases...");
   const searchLabel = str(props, "searchLabel", "Search");
-  const submitLabel = str(props, "submitLabel", "Submit your tool");
+  const rawSearchBg = str(props, "searchBackgroundColor", "#ffffff");
+  const searchBg = rawSearchBg === "#262626" ? "#ffffff" : rawSearchBg;
+  const rawBorder = str(props, "searchBorderColor", "#e2e2e0");
+  const searchBorder = rawBorder === "#565656" ? "#e2e2e0" : rawBorder;
+  const rawBtnBg = str(props, "searchButtonColor");
+  const btnBg = !rawBtnBg || rawBtnBg === "#ffffff" ? "var(--accent)" : rawBtnBg;
+  const rawBtnText = str(props, "searchButtonTextColor");
+  const btnText = !rawBtnText || rawBtnText === "#000000" ? "var(--accent-on)" : rawBtnText;
+  const isLightField = /^#(fff|ffffff|f[0-9a-f]{5}|e[0-9a-f]{5})$/i.test(searchBg);
+
   const variables = {
-    "--directory-input-height": `${number(props, "inputHeight", 72)}px`,
-    "--directory-input-padding-x": `${number(props, "inputPaddingX", 20)}px`,
+    "--directory-input-height": `${number(props, "inputHeight", 56)}px`,
+    "--directory-input-padding-x": `${number(props, "inputPaddingX", 18)}px`,
     "--directory-button-radius": `${number(props, "buttonRadius", 12)}px`,
-    "--directory-search-bg": str(props, "searchBackgroundColor", "#262626"),
-    "--directory-search-border": str(props, "searchBorderColor", "#565656"),
-    "--directory-search-button-bg": str(props, "searchButtonColor", "#ffffff"),
-    "--directory-search-button-text": str(props, "searchButtonTextColor", "#000000"),
-    "--directory-submit-button-bg": str(props, "submitButtonColor", "#ffffff"),
-    "--directory-submit-button-text": str(props, "submitButtonTextColor", "#000000"),
+    "--directory-search-bg": searchBg,
+    "--directory-search-border": searchBorder,
+    "--directory-search-button-bg": btnBg,
+    "--directory-search-button-text": btnText,
   } as React.CSSProperties;
-  const searchButtonStyle: React.CSSProperties = { background: "var(--directory-search-button-bg)", color: "var(--directory-search-button-text)", borderRadius: "var(--directory-button-radius)" };
-  const submitButtonStyle: React.CSSProperties = { background: "var(--directory-submit-button-bg)", color: "var(--directory-submit-button-text)", borderRadius: "var(--directory-button-radius)" };
+  const searchButtonStyle: React.CSSProperties = {
+    background: "var(--directory-search-button-bg)",
+    color: "var(--directory-search-button-text)",
+    borderRadius: "var(--directory-button-radius)",
+  };
   const showResults = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     document.getElementById("directory-results-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   return (
-    <div style={{ ...elementStyle(props), ...variables, maxWidth: number(props, "searchWidth", 960) || 960, marginInline: "auto" }} className={str(props, "mobileClass") || undefined}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-        <form onSubmit={showResults} role="search" className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-3 border backdrop-blur-sm" style={{ background: "var(--directory-search-bg)", borderColor: "var(--directory-search-border)", borderRadius: "calc(var(--directory-button-radius) + 4px)", paddingInline: "var(--directory-input-padding-x)" }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0 text-white/60" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" strokeLinecap="round" /></svg>
-            <label className="sr-only" htmlFor="directory-search">Search the tools directory</label>
-            <input id="directory-search" type="search" value={directory.query} onChange={(event) => directory.setQuery(event.target.value)} placeholder={placeholder} style={{ minHeight: "var(--directory-input-height)", color: str(props, "textColor", "#ffffff") }} className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/50" />
-            {directory.query && <button type="button" onClick={() => directory.setQuery("")} className="shrink-0 px-1 text-sm text-white/70">Clear</button>}
-            <button type="submit" style={searchButtonStyle} className="hidden shrink-0 items-center justify-center px-5 py-3 text-sm font-medium sm:inline-flex">{searchLabel}</button>
-          </div>
-          <div className="mt-3 flex gap-3 sm:hidden">
-            <button type="submit" style={searchButtonStyle} className="flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 px-3 text-sm font-medium"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" strokeLinecap="round" /></svg>{searchLabel}</button>
-            <Link href="/tools/submit" style={submitButtonStyle} className="flex min-h-12 min-w-0 flex-1 items-center justify-center px-3 text-center text-sm font-medium">{submitLabel}</Link>
-          </div>
-        </form>
-        <Link href="/tools/submit" style={submitButtonStyle} className="hidden shrink-0 items-center justify-center px-5 text-center text-sm font-medium sm:inline-flex">{submitLabel}</Link>
-      </div>
+    <div style={{ ...elementStyle(props), ...variables, maxWidth: number(props, "searchWidth", 760) || 760, marginInline: "auto" }} className={str(props, "mobileClass") || undefined}>
+      <form onSubmit={showResults} role="search" className="min-w-0">
+        <div
+          className="flex min-w-0 items-center gap-2.5 border shadow-lg"
+          style={{
+            background: "var(--directory-search-bg)",
+            borderColor: "var(--directory-search-border)",
+            borderRadius: "calc(var(--directory-button-radius) + 4px)",
+            paddingLeft: "var(--directory-input-padding-x)",
+            paddingRight: "8px",
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 ${isLightField ? "text-neutral-400" : "text-white/60"}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.3-4.3" strokeLinecap="round" />
+          </svg>
+          <label className="sr-only" htmlFor="directory-search">Search the tools directory</label>
+          <input
+            id="directory-search"
+            type="search"
+            value={directory.query}
+            onChange={(event) => directory.setQuery(event.target.value)}
+            placeholder={placeholder}
+            style={{
+              minHeight: "var(--directory-input-height)",
+              color: isLightField ? "#0a0a0a" : str(props, "textColor", "#ffffff"),
+            }}
+            className={`min-w-0 flex-1 bg-transparent text-base outline-none ${isLightField ? "placeholder:text-neutral-400" : "placeholder:text-white/50"}`}
+          />
+          {directory.query && (
+            <button
+              type="button"
+              onClick={() => directory.setQuery("")}
+              className={`shrink-0 px-2 text-sm ${isLightField ? "text-neutral-500 hover:text-neutral-900" : "text-white/70 hover:text-white"}`}
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="submit"
+            style={searchButtonStyle}
+            className="inline-flex shrink-0 items-center justify-center px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+          >
+            {searchLabel}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -149,6 +201,84 @@ function pageRange(current: number, total: number): (number | null)[] {
   return output;
 }
 
+function DirectorySubmitPopup({ priceLabel }: { priceLabel: string }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(POPUP_DISMISS_KEY) === "1") return;
+    } catch { /* storage disabled */ }
+
+    const timer = window.setTimeout(() => setOpen(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function dismiss() {
+    setOpen(false);
+    try {
+      sessionStorage.setItem(POPUP_DISMISS_KEY, "1");
+    } catch { /* storage disabled */ }
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") dismiss();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) dismiss(); }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="directory-submit-popup-title"
+    >
+      <div className="relative w-full max-w-md rounded-3xl border border-line bg-paper p-6 shadow-2xl sm:p-7">
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Close popup"
+          className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full border border-line text-sm text-ink-soft transition-colors hover:border-ink hover:text-ink"
+        >
+          ×
+        </button>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+          List your product
+        </span>
+        <h3 id="directory-submit-popup-title" className="mt-3 font-display text-2xl font-semibold leading-snug text-ink">
+          Built a tool marketers should know about?
+        </h3>
+        <p className="mt-2.5 text-sm leading-6 text-ink-soft">
+          Get your product in front of creators, marketers, and founders. Submit free with our badge on your site, or {priceLabel} for a reviewed listing with no badge.
+        </p>
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <Link
+            href="/tools/submit"
+            onClick={dismiss}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-on shadow-sm transition-opacity hover:opacity-90"
+          >
+            + Submit a Tool <span aria-hidden="true">→</span>
+          </Link>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="rounded-full border border-line px-5 py-3 text-sm font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink"
+          >
+            Maybe later
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export function DirectoryResultsBlock({ props }: { props: Record<string, unknown> }) {
   const directory = useDirectory();
   const results = useMemo(() => {
@@ -162,9 +292,14 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
     if (directory.sort === "az") filtered.sort((a, b) => a.name.localeCompare(b.name));
     else if (directory.sort === "za") filtered.sort((a, b) => b.name.localeCompare(a.name));
     else if (directory.sort === "newest") filtered.sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
-    else filtered.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || a.name.localeCompare(b.name));
+    else if (directory.sort === "rating") {
+      filtered.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || a.name.localeCompare(b.name));
+    } else {
+      filtered.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (b.rating ?? -1) - (a.rating ?? -1) || a.name.localeCompare(b.name));
+    }
     return filtered;
   }, [directory]);
+
   const query = directory?.query;
   const pricing = directory?.pricing;
   const category = directory?.category;
@@ -172,6 +307,8 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
   const setPage = directory?.setPage;
   useEffect(() => { setPage?.(1); }, [query, pricing, category, sort, setPage]);
   if (!directory) return null;
+
+  const featuredTools = results.filter((tool) => tool.featured);
   const pageCount = Math.max(1, Math.ceil(results.length / PER_PAGE));
   const currentPage = Math.min(directory.page, pageCount);
   const visible = results.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
@@ -184,27 +321,75 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
   const { paddingLeft, paddingRight, ...outerStyle } = sectionStyle(props);
   return (
     <section style={outerStyle} id={str(props, "anchor") || undefined} className={str(props, "mobileClass") || undefined}>
+      <DirectorySubmitPopup priceLabel={directory.priceLabel} />
       <div className="mx-auto" style={{ maxWidth: number(props, "maxWidth", 1152) || 1152, paddingLeft, paddingRight }}>
         <div id="directory-results-top" className="scroll-mt-24" />
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <BrandSelect value={directory.category} onChange={directory.setCategory} options={categoryOptions} searchable searchPlaceholder="Search categories…" className="sm:w-64" />
-          <BrandSelect value={directory.pricing} onChange={directory.setPricing} options={PRICING_OPTIONS} className="sm:w-44" />
-          <BrandSelect value={directory.sort} onChange={directory.setSort} options={SORT_OPTIONS} className="sm:w-44" />
-          <p className="text-sm text-ink-soft sm:ml-auto">{results.length} {results.length === 1 ? "tool" : "tools"}{activeCategoryName ? ` in ${activeCategoryName}` : ""}</p>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <BrandSelect value={directory.category} onChange={directory.setCategory} options={categoryOptions} searchable searchPlaceholder="Search categories…" className="sm:w-60" />
+            <BrandSelect value={directory.pricing} onChange={directory.setPricing} options={PRICING_OPTIONS} className="sm:w-40" />
+            <BrandSelect value={directory.sort} onChange={directory.setSort} options={SORT_OPTIONS} className="sm:w-44" />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 lg:ml-auto">
+            <Link
+              href="/tools/submit"
+              className="submit-tool-attention inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-on transition-opacity hover:opacity-90"
+            >
+              <span aria-hidden="true">+</span> Submit a Tool
+            </Link>
+            <p className="text-sm font-medium text-ink-soft">
+              {results.length} {results.length === 1 ? "tool" : "tools"}
+              {activeCategoryName ? ` in ${activeCategoryName}` : ""}
+            </p>
+          </div>
         </div>
+
         {results.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-line p-10 text-center">
             <p className="font-display text-lg font-semibold">{directory.tools.length === 0 ? "The directory is being built right now" : "Nothing matches that yet"}</p>
             <p className="mt-2 text-sm text-ink-soft">{directory.tools.length === 0 ? "Check back soon." : "Try a shorter search, or clear the filters."}</p>
           </div>
-        ) : <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visible.map((tool) => <DirectoryToolCard key={tool.slug} tool={tool} />)}</div>
-          {pageCount > 1 && <nav aria-label="Directory pages" className="mt-10 flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={() => movePage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page" className="shrink-0 rounded-full border border-line px-3 py-2 text-sm disabled:opacity-40">←</button>
-            {pageRange(currentPage, pageCount).map((entry, index) => entry === null ? <span key={`gap-${index}`} aria-hidden="true">…</span> : <button key={entry} type="button" onClick={() => movePage(entry)} aria-label={`Page ${entry}`} aria-current={entry === currentPage ? "page" : undefined} className={`min-w-9 rounded-full border px-3 py-2 text-sm font-medium transition-all ${entry === currentPage ? "border-accent bg-accent text-accent-on shadow-[0_4px_12px_-4px_var(--accent)]" : "border-line hover:border-accent hover:text-accent"}`}>{entry}</button>)}
-            <button type="button" onClick={() => movePage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="Next page" className="shrink-0 rounded-full border border-line px-3 py-2 text-sm disabled:opacity-40">→</button>
-          </nav>}
-        </>}
+        ) : (
+          <>
+            {currentPage === 1 && featuredTools.length > 0 && (
+              <div className="mt-8">
+                <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
+                  <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4 fill-amber-500 text-amber-500">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.16 3.57a1 1 0 0 0 .95.69h3.753c.969 0 1.371 1.24.588 1.81l-3.037 2.206a1 1 0 0 0-.363 1.118l1.16 3.57c.3.921-.755 1.688-1.54 1.118l-3.037-2.206a1 1 0 0 0-1.175 0l-3.037 2.206c-.784.57-1.838-.197-1.539-1.118l1.16-3.57a1 1 0 0 0-.363-1.118L2.598 8.997c-.783-.57-.38-1.81.588-1.81h3.753a1 1 0 0 0 .95-.69l1.16-3.57Z" />
+                  </svg>
+                  Featured Picks
+                </h2>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  {featuredTools.map((tool) => (
+                    <DirectoryToolCard key={`featured-${tool.slug}`} tool={tool} variant="featured" />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-8">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                All Tools{" "}
+                <span className="text-sm font-normal text-ink-soft">
+                  ({results.length} {results.length === 1 ? "tool" : "tools"})
+                </span>
+              </h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((tool) => (
+                  <DirectoryToolCard key={tool.slug} tool={tool} />
+                ))}
+              </div>
+            </div>
+
+            {pageCount > 1 && (
+              <nav aria-label="Directory pages" className="mt-10 flex flex-nowrap items-center justify-center gap-1.5 sm:gap-2">
+                <button type="button" onClick={() => movePage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page" className="shrink-0 rounded-full border border-line px-3 py-2 text-sm disabled:opacity-40">←</button>
+                {pageRange(currentPage, pageCount).map((entry, index) => entry === null ? <span key={`gap-${index}`} aria-hidden="true">…</span> : <button key={entry} type="button" onClick={() => movePage(entry)} aria-label={`Page ${entry}`} aria-current={entry === currentPage ? "page" : undefined} className={`min-w-9 rounded-full border px-3 py-2 text-sm font-medium transition-all ${entry === currentPage ? "border-accent bg-accent text-accent-on shadow-[0_4px_12px_-4px_var(--accent)]" : "border-line hover:border-accent hover:text-accent"}`}>{entry}</button>)}
+                <button type="button" onClick={() => movePage(currentPage + 1)} disabled={currentPage === pageCount} aria-label="Next page" className="shrink-0 rounded-full border border-line px-3 py-2 text-sm disabled:opacity-40">→</button>
+              </nav>
+            )}
+          </>
+        )}
       </div>
     </section>
   );
@@ -216,7 +401,7 @@ export function DirectoryCategoriesBlock({ props }: { props: Record<string, unkn
   return <div style={elementStyle(props)} className={`flex flex-wrap gap-2 ${str(props, "mobileClass")}`}>
     {directory.categories.filter((item) => item.tool_count > 0).map((item) => (
       <Link key={item.slug} href={`/tools/${item.slug}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-2 text-sm font-medium text-ink-soft transition-all hover:border-accent hover:bg-accent-soft hover:text-accent">
-        {item.name}<span className="text-xs text-accent font-semibold">{item.tool_count}</span>
+        {item.name}<span className="font-semibold text-accent">{item.tool_count}</span>
       </Link>
     ))}
   </div>;

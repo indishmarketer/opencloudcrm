@@ -46,3 +46,49 @@ test("screenshot alt falls back to the tool name", () => {
   assert.equal(screenshotAlt("Stripe", "u1", { u1: "Stripe pricing page" }, 0), "Stripe pricing page");
   assert.equal(screenshotAlt("Stripe", "u2", {}, 1), "Stripe screenshot 2");
 });
+
+const {
+  cleanTextList,
+  cleanQuickDetails,
+  cleanRating,
+  cleanReviewCount,
+  splitAboutAndHighlights,
+} = await import("../src/lib/directoryFields.ts");
+
+test("cleanRating and cleanReviewCount clamp and sanitize bounds", () => {
+  assert.equal(cleanRating(4.84), 4.8);
+  assert.equal(cleanRating("5"), 5);
+  assert.equal(cleanRating(-1), null);
+  assert.equal(cleanRating(5.5), null);
+  assert.equal(cleanRating(""), null);
+  assert.equal(cleanReviewCount(124.7), 124);
+  assert.equal(cleanReviewCount(-5), 0);
+});
+
+test("cleanTextList and cleanQuickDetails strip empty entries and respect limits", () => {
+  assert.deepEqual(cleanTextList(["  Fast setup ", "", 123, "Open source"]), ["Fast setup", "Open source"]);
+  assert.deepEqual(
+    cleanQuickDetails([
+      { label: " Pricing ", value: " Freemium " },
+      { label: "", value: "Ignored" },
+      { label: "Self-Hosting", value: "Docker" },
+    ]),
+    [
+      { label: "Pricing", value: "Freemium" },
+      { label: "Self-Hosting", value: "Docker" },
+    ],
+  );
+});
+
+test("splitAboutAndHighlights extracts bullet list fallback or uses explicit highlights", () => {
+  const fromDesc = splitAboutAndHighlights("Intro paragraph.\n\n## Features\n- Drag-and-drop\n- Self-hosted", []);
+  assert.deepEqual(fromDesc.highlights, ["Drag-and-drop", "Self-hosted"]);
+  assert.deepEqual(fromDesc.prose, [
+    { type: "paragraph", text: "Intro paragraph." },
+    { type: "heading", text: "Features" },
+  ]);
+
+  const explicit = splitAboutAndHighlights("Intro.\n\n- Bullet", ["Custom highlight"]);
+  assert.deepEqual(explicit.highlights, ["Custom highlight"]);
+  assert.equal(explicit.prose.length, 2);
+});

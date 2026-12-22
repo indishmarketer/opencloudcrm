@@ -53,7 +53,14 @@ export function upgradeDirectoryBlocks(blocks: PageBlock[]): PageBlock[] {
           : item;
       }
       if (item.id === "tools-search" && item.type === "directorySearch") {
-        return { ...item, props: { ...getBlockDef("directorySearch")!.defaults, ...item.props } };
+        const merged = { ...getBlockDef("directorySearch")!.defaults, ...item.props };
+        // Migrate the legacy dark search bar props to the crisp light bar
+        // unless the site owner explicitly chose a non-legacy custom color.
+        if (merged.searchBackgroundColor === "#262626") merged.searchBackgroundColor = "#ffffff";
+        if (merged.searchBorderColor === "#565656") merged.searchBorderColor = "#e2e2e0";
+        if (merged.searchButtonColor === "#ffffff") merged.searchButtonColor = "";
+        if (merged.searchButtonTextColor === "#000000") merged.searchButtonTextColor = "";
+        return { ...item, props: merged };
       }
       return item;
     }));

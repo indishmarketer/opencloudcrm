@@ -16,6 +16,15 @@ const fields = {
   screenshot_alts: z.record(z.string(), z.string().max(200)).optional().describe("Alt text keyed by the screenshot URL supplied in this request or an existing screenshot URL."),
   featured: z.boolean().optional(),
   status: statuses.optional(),
+  rating: z.number().min(0).max(5).nullable().optional().describe("Star rating from 0 to 5 (e.g. 4.8)."),
+  review_count: z.number().int().min(0).max(1_000_000).optional(),
+  pricing_summary: z.string().max(140).optional().describe("Short pricing headline for the hero card (e.g. 'Free tier · Open-source')."),
+  pricing_note: z.string().max(240).optional().describe("Pricing sub-note for the hero card (e.g. 'Self-host for free or cloud from $15/mo')."),
+  highlights: z.array(z.string().max(200)).max(12).optional().describe("Short checkmark items for 'About & What You Can Do'."),
+  who_its_for: z.array(z.string().max(200)).max(12).optional().describe("Positive fit items for 'Who It's For'."),
+  limitations: z.array(z.string().max(200)).max(12).optional().describe("Caveat items for 'Limitations'."),
+  quick_details: z.array(z.object({ label: z.string().max(80), value: z.string().max(300) })).max(12).optional().describe("Key/value rows for 'Quick Details & Pricing'."),
+  verified: z.boolean().optional().describe("Pass true to stamp verified_at as now."),
 };
 const updateFields = {
   ...fields,

@@ -10,6 +10,60 @@ export const PRICING_OPTIONS = [
   { value: "paid_api", label: "Paid API" },
 ];
 
+export const PRICING_LABELS: Record<string, string> = {
+  free: "Free",
+  freemium: "Freemium",
+  paid: "Paid",
+  free_api: "Free API",
+  paid_api: "Paid API",
+};
+
+export type QuickDetailRow = { label: string; value: string };
+
+/** Normalizes a list of short bullet strings (highlights, who_its_for, limitations). */
+export function cleanTextList(input: unknown, maxItems = 12, maxLen = 200): string[] {
+  if (!Array.isArray(input)) return [];
+  const out: string[] = [];
+  for (const item of input) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim().slice(0, maxLen);
+    if (trimmed) out.push(trimmed);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+/** Normalizes key-value rows for the Quick Details & Pricing table. */
+export function cleanQuickDetails(input: unknown, maxRows = 12): QuickDetailRow[] {
+  if (!Array.isArray(input)) return [];
+  const out: QuickDetailRow[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const label = typeof row.label === "string" ? row.label.trim().slice(0, 80) : "";
+    const value = typeof row.value === "string" ? row.value.trim().slice(0, 300) : "";
+    if (label && value) out.push({ label, value });
+    if (out.length >= maxRows) break;
+  }
+  return out;
+}
+
+/** Validates an optional 0-5 star rating (rounded to 1 decimal place). */
+export function cleanRating(input: unknown): number | null {
+  if (input === null || input === undefined || input === "") return null;
+  const n = typeof input === "number" ? input : Number(input);
+  if (!Number.isFinite(n) || n < 0 || n > 5) return null;
+  return Math.round(n * 10) / 10;
+}
+
+/** Validates a non-negative integer review count. */
+export function cleanReviewCount(input: unknown): number {
+  if (input === null || input === undefined || input === "") return 0;
+  const n = typeof input === "number" ? input : Number(input);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(1_000_000, Math.floor(n));
+}
+
 export const TOOL_STATUSES = ["draft", "pending", "changes_requested", "approved_unpaid", "published", "rejected"] as const;
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -102,4 +156,29 @@ export function parseDescription(description: string | null | undefined): Descri
     flush();
   }
   return blocks;
+}
+
+/** Extracts narrative blocks plus checkmark highlights for "About & What You Can Do".
+ * When explicit highlights exist on the listing, uses those directly; otherwise
+ * falls back to bullet items inside description so existing listings get the
+ * 2-column checklist automatically. */
+export function splitAboutAndHighlights(
+  description: string | null | undefined,
+  explicitHighlights: string[] | null | undefined,
+): { prose: DescriptionBlock[]; highlights: string[] } {
+  const blocks = parseDescription(description);
+  const custom = cleanTextList(explicitHighlights);
+  if (custom.length > 0) {
+    return { prose: blocks, highlights: custom };
+  }
+  const derived: string[] = [];
+  const prose: DescriptionBlock[] = [];
+  for (const block of blocks) {
+    if (block.type === "list" && derived.length === 0) {
+      derived.push(...block.items.slice(0, 12));
+    } else {
+      prose.push(block);
+    }
+  }
+  return { prose, highlights: derived };
 }

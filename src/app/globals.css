@@ -637,3 +637,24 @@ body {
     transform: none;
   }
 }
+
+/* Subtle attention glow on the "+ Submit a Tool" CTA button in the tools
+   directory filter bar so it stands out without blinking constantly. */
+@keyframes submit-tool-attention {
+  0%, 15%, 45%, 100% {
+    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+    transform: translateY(0);
+  }
+  30% {
+    box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+    transform: translateY(-1px);
+  }
+}
+.submit-tool-attention {
+  animation: submit-tool-attention 4.2s ease-in-out 1.5s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .submit-tool-attention {
+    animation: none;
+  }
+}

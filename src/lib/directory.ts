@@ -1,4 +1,5 @@
 import { pool } from "@/lib/db";
+import type { QuickDetailRow } from "@/lib/directoryFields";
 
 export type DirectoryCategory = {
   id: number;
@@ -25,7 +26,17 @@ export type DirectoryTool = {
   screenshot_alts: Record<string, string>;
   featured: boolean;
   status: string;
+  rating: number | null;
+  review_count: number;
+  pricing_summary: string | null;
+  pricing_note: string | null;
+  highlights: string[];
+  who_its_for: string[];
+  limitations: string[];
+  quick_details: QuickDetailRow[];
+  verified_at: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export async function listCategories(): Promise<DirectoryCategory[]> {
@@ -88,7 +99,10 @@ export async function listPublishedTools(opts: {
   const result = await pool.query(
     `SELECT t.id, t.slug, t.name, t.tagline, t.description, t.category_id, c.slug AS category_slug,
             c.name AS category_name, t.subcategory, t.pricing_type, t.website_url, t.logo_url,
-            t.screenshots, t.screenshot_alts, t.featured, t.status, t.created_at
+            t.screenshots, t.screenshot_alts, t.featured, t.status,
+            t.rating::float8 AS rating, t.review_count, t.pricing_summary, t.pricing_note,
+            t.highlights, t.who_its_for, t.limitations, t.quick_details,
+            t.verified_at, t.created_at, t.updated_at
      FROM directory_tools t
      JOIN directory_categories c ON c.id = t.category_id
      WHERE ${conditions.join(" AND ")}
@@ -102,13 +116,43 @@ export async function getPublishedToolBySlug(slug: string): Promise<DirectoryToo
   const result = await pool.query(
     `SELECT t.id, t.slug, t.name, t.tagline, t.description, t.category_id, c.slug AS category_slug,
             c.name AS category_name, t.subcategory, t.pricing_type, t.website_url, t.logo_url,
-            t.screenshots, t.screenshot_alts, t.featured, t.status, t.created_at
+            t.screenshots, t.screenshot_alts, t.featured, t.status,
+            t.rating::float8 AS rating, t.review_count, t.pricing_summary, t.pricing_note,
+            t.highlights, t.who_its_for, t.limitations, t.quick_details,
+            t.verified_at, t.created_at, t.updated_at
      FROM directory_tools t
      JOIN directory_categories c ON c.id = t.category_id
      WHERE t.slug = $1 AND t.status = 'published'`,
     [slug]
   );
   return result.rows[0] || null;
+}
+
+export type DirectoryToolQuestion = {
+  id: number;
+  tool_id: number;
+  tool_name?: string;
+  tool_slug?: string;
+  category_slug?: string;
+  asker_name: string;
+  asker_email: string;
+  question: string;
+  answer: string | null;
+  status: "pending" | "answered" | "dismissed";
+  answered_at: string | null;
+  created_at: string;
+};
+
+export async function listPublishedQuestionsForTool(toolId: number): Promise<Pick<DirectoryToolQuestion, "id" | "asker_name" | "question" | "answer" | "answered_at" | "created_at">[]> {
+  const result = await pool.query(
+    `SELECT id, asker_name, question, answer, answered_at, created_at
+     FROM directory_tool_questions
+     WHERE tool_id = $1 AND status = 'answered' AND answer IS NOT NULL
+     ORDER BY answered_at DESC NULLS LAST, created_at DESC
+     LIMIT 10`,
+    [toolId],
+  );
+  return result.rows;
 }
 
 export function slugify(input: string): string {
