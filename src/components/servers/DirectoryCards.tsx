@@ -7,6 +7,7 @@ import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import { formatMoney } from "@/lib/servers/pricing";
 import { useServerShortlist } from "@/components/servers/ServerShortlist";
+import { shortValue } from "@/lib/servers/format";
 
 /** Compact price everywhere (listing cards, compare table, plan hero). Commitment/renewal
  * detail belongs to the admin's own article and the compare table's explicit rows, not a
@@ -25,13 +26,6 @@ export function ProductPrice({product,detailed=false}:{product:DirectoryProduct;
 export function ProductCompare({product}:{product:DirectoryProduct}) {
   const {ids,toggle}=useServerShortlist();
   return <label className="sd-compare-check"><input type="checkbox" aria-label={`Compare ${product.provider_name} ${product.name}`} checked={ids.includes(product.id)} disabled={ids.length>=4&&!ids.includes(product.id)} onChange={()=>toggle(product.id)}/> Compare</label>;
-}
-/** Trims a free-form fact value ("4 TB advertised", "1 Gbps advertised") down to the leading
- * number+unit so compact spec boxes stay one line -- the full wording still shows in the
- * Technical Specifications table on the plan page. */
-export function shortValue(value: string | null | undefined): string {
-  if (!value) return "—";
-  return value.match(/^[\d.]+\s*[A-Za-z%]+/)?.[0] ?? value;
 }
 export function bandwidthFact(p: DirectoryProduct) {
   return p.facts.find((f) => /transfer|bandwidth/i.test(f.label))?.value ?? null;
@@ -52,8 +46,8 @@ function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }
     { icon: Gauge, label: bandwidth ? `${shortValue(bandwidth)} BW` : (management ?? "—") },
   ];
 }
-export default function DirectoryCards({products}:{products:DirectoryProduct[]}) {
-  return <div className="sd-grid">{products.map((p) =>
+export default function DirectoryCards({products,view="grid"}:{products:DirectoryProduct[];view?:"grid"|"list"}) {
+  return <div className={view==="list"?"sd-grid sd-grid-list":"sd-grid"}>{products.map((p) =>
     <article key={p.id} className="sd-card">
       <div className="sd-card-provider">{p.logo_url && <SafeImage src={p.logo_url} alt={`${p.provider_name} logo`} width={40} height={40}/>}<Link href={`/servers/providers/${p.provider_slug}`}>{p.provider_name}</Link><span>{CATEGORY_LABELS[p.category]}</span></div>
       <h3><Link href={p.path}>{p.name}</Link></h3>

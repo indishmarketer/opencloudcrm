@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SafeImage from "@/components/SafeImage";
 import { directoryProvider, directorySnapshot, directoryProviders } from "@/lib/servers/directory";
-import DirectoryArticle from "@/components/servers/DirectoryArticle";
+import ServerFaqSection from "@/components/servers/ServerFaqSection";
 import ProviderCards from "@/components/servers/ProviderCards";
 import ProviderPlansSection from "@/components/servers/ProviderPlansSection";
 import ProviderHighlights from "@/components/servers/ProviderHighlights";
@@ -33,10 +33,10 @@ export default async function ProviderPage({params}:Props){
       </div>
       <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} ↗</a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note">Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
     </section>
-    <h2 className="sd-section-label">{p.name} Plans ({own.length})</h2>
+    <h2 className="sd-section-label">{p.name} {own.length&&own.every(v=>v.category===own[0].category)?`${CATEGORY_LABELS[own[0].category]} `:''}Plans ({own.length})</h2>
     <ProviderPlansSection products={own}/>
     <ProviderHighlights name={p.name} items={p.content.highlights}/>
-    <DirectoryArticle content={p.content} description={p.description}/>
+    <ServerFaqSection faqs={p.content.faqs} heading="Questions & Answers"/>
     {otherProviders.length>0&&<section className="sd-results"><h2>Explore Other Providers</h2><ProviderCards providers={otherProviders.slice(0,1)} trailing={<Link href="/servers/providers" className="sd-provider-card sd-provider-viewall">Browse All Providers →<span>Compare every verified hosting provider.</span></Link>}/></section>}
     <p className="sd-disclosure">We may earn a commission through provider links.</p>
   </>;

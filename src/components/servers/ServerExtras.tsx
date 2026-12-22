@@ -1,4 +1,4 @@
 import type { ServerFinderContent } from "@/lib/servers/contentSchema";
 export default function ServerExtras({content}:{content:ServerFinderContent}) {
-  return <>{content.sections.map((section,index)=><section className="sd-content-section" key={index}><h2>{section.heading}</h2><p>{section.body}</p></section>)}{content.faqs.length>0&&<section className="sf-faq" aria-labelledby="server-faq-title"><h2 id="server-faq-title">Questions before you choose</h2><div>{content.faqs.map((faq,index)=><details key={index}><summary>{faq.question}<span aria-hidden="true">+</span></summary><p>{faq.answer}</p></details>)}</div></section>}</>;
+  return <>{content.sections.map((section,index)=><section className="sd-content-section" key={index}><h2>{section.heading}</h2><p>{section.body}</p></section>)}{content.faqs.length>0&&<section className="sf-faq" aria-labelledby="server-faq-title"><h2 id="server-faq-title">Questions Before You Choose</h2><div>{content.faqs.map((faq,index)=><details key={index}><summary>{faq.question}<span aria-hidden="true">+</span></summary><p>{faq.answer}</p></details>)}</div></section>}</>;
 }
