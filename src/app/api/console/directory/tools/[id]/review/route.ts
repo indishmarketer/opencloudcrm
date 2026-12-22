@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { pool } from "@/lib/db";
-import { deleteFromR2 } from "@/lib/r2Upload";
+import { deleteToolR2Assets } from "@/lib/directoryAdminAssets";
 import { reviewTool, sendApprovedEmail, type ReviewAction } from "@/lib/directoryReview";
 
 const ACTIONS = [
@@ -13,10 +13,9 @@ const ACTIONS = [
   "cleanup_assets",
 ] as const;
 
-/** Review decisions emit workflow events. A change request sends its written
- * note directly (with a tokenized self-service link for guest submissions).
- * Rejecting with `delete_assets: true` or calling `cleanup_assets` purges
- * uploaded R2 screenshots so rejected items do not accumulate storage. */
+/** Review decisions emit workflow events. Rejecting sends the decline reason
+ * to the submitter and, when `delete_assets` is true, also deletes both the
+ * logo and screenshots from Cloudflare R2 so no stale files linger. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!(await authorizeRequest(req, "directory_admin:write")).ok) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -46,13 +45,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (row.status === "published") {
       return NextResponse.json({ error: "Cannot wipe assets on a published tool." }, { status: 400 });
     }
-    const assets = [...(row.screenshots || []), ...(row.logo_url ? [row.logo_url] : [])];
-    await Promise.allSettled(assets.map((url) => deleteFromR2(url)));
+    let deletedCount = 0;
+    try {
+      deletedCount = await deleteToolR2Assets([row.logo_url, ...(row.screenshots || [])], true);
+    } catch (err) {
+      console.error("Cleanup R2 assets failed:", err);
+      return NextResponse.json(
+        { error: "Could not delete uploaded files from Cloudflare R2. Please try again." },
+        { status: 502 },
+      );
+    }
     await pool.query(
       "UPDATE directory_tools SET screenshots = '{}', screenshot_alts = '{}'::jsonb, logo_url = NULL, updated_at = now() WHERE id = $1",
       [toolId],
     );
-    return NextResponse.json({ ok: true, deletedCount: assets.length });
+    return NextResponse.json({ ok: true, deletedCount });
   }
 
   const result = await reviewTool(
@@ -65,16 +72,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   if (action === "reject" && body?.delete_assets === true) {
     const row = (
-      await pool.query<{ screenshots: string[] }>(
-        "SELECT screenshots FROM directory_tools WHERE id = $1",
+      await pool.query<{ logo_url: string | null; screenshots: string[] }>(
+        "SELECT logo_url, screenshots FROM directory_tools WHERE id = $1",
         [toolId],
       )
     ).rows[0];
-    const shots = row?.screenshots || [];
-    if (shots.length > 0) {
-      await Promise.allSettled(shots.map((url) => deleteFromR2(url)));
+    if (row) {
+      await deleteToolR2Assets([row.logo_url, ...(row.screenshots || [])], false);
       await pool.query(
-        "UPDATE directory_tools SET screenshots = '{}', screenshot_alts = '{}'::jsonb, updated_at = now() WHERE id = $1",
+        "UPDATE directory_tools SET logo_url = NULL, screenshots = '{}', screenshot_alts = '{}'::jsonb, updated_at = now() WHERE id = $1",
         [toolId],
       );
     }

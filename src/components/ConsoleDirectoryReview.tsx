@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { EDITABLE_FIELDS, PRICING_OPTIONS, STATUS_LABELS, type QuickDetailRow } from "@/lib/directoryFields";
 
 type Category = { id: number; name: string };
@@ -66,6 +67,7 @@ export default function ConsoleDirectoryReview({
   onChanged: () => void;
   onEdit: (id: number) => void;
 }) {
+  const { confirm, dialog } = useConfirm();
   const [edits, setEdits] = useState<EditRequest[]>([]);
   const [noteFor, setNoteFor] = useState<{ key: string; action: string } | null>(null);
   const [note, setNote] = useState("");
@@ -119,13 +121,21 @@ export default function ConsoleDirectoryReview({
 
   function noteBox(key: string, action: string, url: string, required: boolean, label: string) {
     if (noteFor?.key !== key || noteFor.action !== action) return null;
+    const isToolReject = action === "reject" && key.startsWith("tool-");
+    const shouldDeleteAssets = deleteOnReject[key] ?? isToolReject;
     return (
       <div className="mt-3">
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
-          placeholder={required ? "What should they change? For example: add 2 screenshots and a longer description." : "Reason (optional; kept in the review record)"}
+          placeholder={
+            action === "request_changes"
+              ? "What should they change? For example: add 2 screenshots and a longer description."
+              : isToolReject
+              ? "Reason for declining (sent to the submitter, e.g. Affiliate landing page with no working product)."
+              : "Reason (optional; kept in the review record)"
+          }
           className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -136,21 +146,21 @@ export default function ConsoleDirectoryReview({
               act(key, url, {
                 action,
                 note,
-                ...(action === "reject" && deleteOnReject[key] ? { delete_assets: true } : {}),
+                ...(isToolReject && shouldDeleteAssets ? { delete_assets: true } : {}),
               })
             }
             className="rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:opacity-80 disabled:opacity-50"
           >
             {busy === key ? "Saving..." : label}
           </button>
-          {action === "reject" && key.startsWith("tool-") && (
+          {isToolReject && (
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-ink-soft">
               <input
                 type="checkbox"
-                checked={Boolean(deleteOnReject[key])}
+                checked={shouldDeleteAssets}
                 onChange={(e) => setDeleteOnReject((prev) => ({ ...prev, [key]: e.target.checked }))}
               />
-              Also delete R2 screenshots
+              Also delete logo &amp; screenshots from R2
             </label>
           )}
           <button type="button" onClick={() => setNoteFor(null)} className="text-xs text-ink-soft hover:text-ink">
@@ -404,13 +414,40 @@ export default function ConsoleDirectoryReview({
                     setNoteFor({ key, action: "reject" });
                     setNote("");
                   }}
-                  className="rounded-lg px-3 py-1.5 text-xs font-medium text-red-600 hover:underline"
+                  className="rounded-lg px-3 py-1.5 text-xs font-medium text-amber-700 hover:underline"
                 >
-                  Decline
+                  Decline with reason
+                </button>
+                <button
+                  type="button"
+                  disabled={busy === key}
+                  onClick={async () => {
+                    const ok = await confirm({
+                      message: `Permanently delete "${t.name}" and remove its uploaded logo & screenshots from Cloudflare R2?`,
+                    });
+                    if (!ok) return;
+                    setBusy(key);
+                    setError("");
+                    setMessage("");
+                    try {
+                      const res = await fetch(`/api/console/directory/tools/${t.id}`, { method: "DELETE" });
+                      const body = await res.json().catch(() => ({}));
+                      if (!res.ok) throw new Error(body.error || "Could not delete listing.");
+                      setMessage(`Deleted ${t.name} and cleaned up R2 media.`);
+                      onChanged();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not delete listing.");
+                    } finally {
+                      setBusy("");
+                    }
+                  }}
+                  className="rounded-lg px-3 py-1.5 text-xs font-medium text-red-600 hover:underline disabled:opacity-50"
+                >
+                  Delete
                 </button>
               </div>
               {noteBox(key, "request_changes", url, true, "Send change request")}
-              {noteBox(key, "reject", url, false, "Decline without emailing")}
+              {noteBox(key, "reject", url, true, "Decline & email submitter")}
             </div>
           );
         })}
@@ -480,6 +517,7 @@ export default function ConsoleDirectoryReview({
           </div>
         )}
       </div>
+      {dialog}
     </div>
   );
 }

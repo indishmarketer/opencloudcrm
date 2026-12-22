@@ -27,11 +27,11 @@ export default function DirectoryStepHeader({
   onBack?: () => void;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-6 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       {backHref ? (
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
+          className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-ink-soft transition-colors hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{backLabel}</span>
@@ -40,14 +40,17 @@ export default function DirectoryStepHeader({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
+          className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-ink-soft transition-colors hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>{backLabel}</span>
         </button>
       )}
 
-      <ol className="flex flex-wrap items-center gap-2 text-xs font-medium" aria-label="Submission progress">
+      <ol
+        className="flex w-full flex-nowrap items-center justify-between gap-1 text-[10px] font-medium sm:w-auto sm:justify-start sm:gap-2 sm:text-xs"
+        aria-label="Submission progress"
+      >
         {LABELS.map((item) => {
           const isCompleted = allCompleted || currentStep > item.step;
           const isActive = !allCompleted && currentStep === item.step;
@@ -61,10 +64,10 @@ export default function DirectoryStepHeader({
             <li
               key={item.step}
               aria-current={isActive ? "step" : undefined}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 whitespace-nowrap ${pillClass}`}
+              className={`inline-flex min-w-0 shrink items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-2 py-1 tracking-tight sm:gap-1 sm:px-3 sm:py-1.5 sm:tracking-normal ${pillClass}`}
             >
-              <span>{item.label}</span>
-              {isCompleted && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span className="truncate">{item.label}</span>
+              {isCompleted && <Check className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />}
             </li>
           );
         })}

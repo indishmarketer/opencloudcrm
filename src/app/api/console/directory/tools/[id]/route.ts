@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { pool } from "@/lib/db";
-import { deleteFromR2 } from "@/lib/r2Upload";
 import {
   PRICING_TYPES,
   TOOL_STATUSES,
@@ -11,7 +10,7 @@ import {
   cleanTextList,
 } from "@/lib/directoryFields";
 import { cleanToolUrl, emitToolReviewEvent } from "@/lib/directoryReview";
-import { prepareDirectoryAssets, releaseDirectoryAssets } from "@/lib/directoryAdminAssets";
+import { prepareDirectoryAssets, releaseDirectoryAssets, deleteToolR2Assets } from "@/lib/directoryAdminAssets";
 
 /** Keeps alt text only for screenshots the tool actually has. */
 function cleanAlts(input: unknown, screenshots: string[]): string | null {
@@ -197,12 +196,23 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const toolId = Number(id);
   if (!Number.isInteger(toolId)) return NextResponse.json({ error: "Invalid tool." }, { status: 400 });
 
-  const result = await pool.query("DELETE FROM directory_tools WHERE id = $1 RETURNING logo_url, screenshots", [toolId]);
-  const deleted = result.rows[0];
-  if (deleted) {
-    const assets = [deleted.logo_url, ...(deleted.screenshots || [])].filter(Boolean);
-    await Promise.all(assets.map((url: string) => deleteFromR2(url)));
+  const existing = await pool.query<{ logo_url: string | null; screenshots: string[] }>(
+    "SELECT logo_url, screenshots FROM directory_tools WHERE id = $1",
+    [toolId],
+  );
+  const target = existing.rows[0];
+  if (!target) return NextResponse.json({ error: "Tool not found." }, { status: 404 });
+
+  try {
+    await deleteToolR2Assets([target.logo_url, ...(target.screenshots || [])], true);
+  } catch (err) {
+    console.error("Failed to delete tool assets from R2:", err);
+    return NextResponse.json(
+      { error: "Could not delete uploaded images from Cloudflare R2. Please try again." },
+      { status: 502 },
+    );
   }
 
+  await pool.query("DELETE FROM directory_tools WHERE id = $1", [toolId]);
   return NextResponse.json({ ok: true });
 }

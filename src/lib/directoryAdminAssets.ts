@@ -4,6 +4,23 @@ export async function releaseDirectoryAssets(urls: string[]): Promise<void> {
   await Promise.all(urls.map((url) => deleteFromR2(url).catch(() => {})));
 }
 
+/** Deletes all R2-hosted logos and screenshots belonging to a directory tool.
+ * In strict mode, errors propagate so DB deletion can abort cleanly rather
+ * than leaving stale files orphaned in Cloudflare R2. */
+export async function deleteToolR2Assets(
+  urls: (string | null | undefined)[],
+  strict = false,
+): Promise<number> {
+  const owned = [...new Set(urls.filter((url): url is string => typeof url === "string" && isOwnedR2Url(url)))];
+  if (owned.length === 0) return 0;
+  if (strict) {
+    await Promise.all(owned.map((url) => deleteFromR2(url, { strict: true })));
+  } else {
+    await Promise.allSettled(owned.map((url) => deleteFromR2(url)));
+  }
+  return owned.length;
+}
+
 /** Import all images before writing the listing. Preserve any currently hosted
  * images, and clean up only newly imported copies on a failed request. */
 export async function prepareDirectoryAssets(body: Record<string, unknown>) {

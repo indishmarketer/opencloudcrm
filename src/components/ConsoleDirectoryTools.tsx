@@ -284,9 +284,19 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
   }
 
   async function handleDelete(t: Tool) {
-    const ok = await confirm({ message: `Delete "${t.name}" from the directory? This can't be undone.` });
+    const ok = await confirm({
+      message: `Permanently delete "${t.name}" and remove its uploaded logo and screenshots from Cloudflare R2? This can't be undone.`,
+    });
     if (!ok) return;
-    await fetch(`/api/console/directory/tools/${t.id}`, { method: "DELETE" });
+    setListBusy(`delete-${t.id}`);
+    setListMessage("");
+    const res = await fetch(`/api/console/directory/tools/${t.id}`, { method: "DELETE" });
+    const body = await res.json().catch(() => ({}));
+    setListBusy("");
+    if (!res.ok) {
+      setListMessage(body.error || "Could not delete tool or remove R2 assets.");
+      return;
+    }
     load();
   }
 
