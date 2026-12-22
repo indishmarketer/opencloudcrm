@@ -6,7 +6,7 @@ import { isAuthorizedConsoleEmail } from "@/lib/consoleAdmins";
 import { isOwnedR2Url } from "@/lib/r2Upload";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { SITE_URL } from "@/lib/siteMeta";
-import { PRICING_TYPES, cleanToolUrl } from "@/lib/directoryFields";
+import { PRICING_TYPES, cleanQuickDetails, cleanTextList, cleanToolUrl, type QuickDetailRow } from "@/lib/directoryFields";
 
 export { cleanToolUrl };
 
@@ -27,8 +27,13 @@ export type ToolFields = {
   description: string | null;
   category_id: number;
   pricing_type: string;
+  pricing_summary: string | null;
   website_url: string;
   screenshots: string[];
+  highlights: string[];
+  who_its_for: string[];
+  limitations: string[];
+  quick_details: QuickDetailRow[];
 };
 
 /** Validates the fields a submitter is allowed to set or change. */
@@ -51,8 +56,13 @@ export async function parseToolFields(body: Record<string, unknown>): Promise<{ 
       description: text(body.description, 6000),
       category_id: categoryId,
       pricing_type: pricing,
+      pricing_summary: text(body.pricing_summary, 140),
       website_url: websiteUrl,
       screenshots: cleanScreenshots(body.screenshots),
+      highlights: cleanTextList(body.highlights),
+      who_its_for: cleanTextList(body.who_its_for),
+      limitations: cleanTextList(body.limitations),
+      quick_details: cleanQuickDetails(body.quick_details),
     },
   };
 }

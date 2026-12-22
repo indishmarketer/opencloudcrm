@@ -15,25 +15,29 @@ export type DirectoryToolCardData = {
   subcategory?: string | null;
   featured?: boolean;
   rating?: number | null;
-  review_count?: number;
 };
 
-export function StarRating({ rating, reviewCount, dark = false }: {
+export function StarRating({ rating, dark = false, size = "sm" }: {
   rating?: number | null;
-  reviewCount?: number;
   dark?: boolean;
+  size?: "sm" | "lg";
 }) {
   if (rating === null || rating === undefined || !Number.isFinite(Number(rating))) return null;
   const formatted = Number(rating).toFixed(1);
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-semibold tabular-nums ${dark ? "text-paper" : "text-ink"}`}>
-      <svg viewBox="0 0 20 20" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500">
+    <span
+      className={`inline-flex items-center gap-1.5 font-bold tabular-nums ${
+        size === "lg" ? "text-base sm:text-lg" : "text-sm"
+      } ${dark ? "text-paper" : "text-ink"}`}
+    >
+      <svg
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className={`shrink-0 fill-amber-500 text-amber-500 ${size === "lg" ? "h-[18px] w-[18px]" : "h-4 w-4"}`}
+      >
         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.16 3.57a1 1 0 0 0 .95.69h3.753c.969 0 1.371 1.24.588 1.81l-3.037 2.206a1 1 0 0 0-.363 1.118l1.16 3.57c.3.921-.755 1.688-1.54 1.118l-3.037-2.206a1 1 0 0 0-1.175 0l-3.037 2.206c-.784.57-1.838-.197-1.539-1.118l1.16-3.57a1 1 0 0 0-.363-1.118L2.598 8.997c-.783-.57-.38-1.81.588-1.81h3.753a1 1 0 0 0 .95-.69l1.16-3.57Z" />
       </svg>
       <span>{formatted}</span>
-      {typeof reviewCount === "number" && reviewCount > 0 && (
-        <span className={`font-normal ${dark ? "text-paper/70" : "text-ink-soft"}`}>({reviewCount} reviews)</span>
-      )}
     </span>
   );
 }
@@ -50,7 +54,7 @@ export default function DirectoryToolCard({
   return (
     <Link
       href={`/tools/${tool.category_slug}/${tool.slug}`}
-      className="group flex min-h-48 flex-col rounded-2xl border border-line bg-paper p-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in_srgb,var(--accent)_22%,transparent)]"
+      className="group flex min-h-48 flex-col rounded-2xl border border-line bg-paper p-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in srgb,var(--accent)_22%,transparent)]"
     >
       <div className="flex items-start gap-3">
         {tool.logo_url ? (

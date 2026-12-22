@@ -157,6 +157,10 @@ export type SiteMetadata = {
   tagline: string | null;
   /** Longer copy, for the description field. */
   description: string | null;
+  /** Suggested bullet points extracted from the page for "What You Can Do". */
+  highlights: string[];
+  /** Best-effort pricing guess from page copy. */
+  pricing_type: "free" | "freemium" | "paid" | null;
   /** An absolute og:image URL, offered as a first screenshot. */
   image: string | null;
   /** The URL after redirects, so a pasted http link is stored as https. */
@@ -230,10 +234,32 @@ export function parseSiteMetadata(html: string, finalUrl: URL): SiteMetadata {
   const trim = (value: string | null, max: number) =>
     value ? (value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value) : null;
 
+  const highlights: string[] = [];
+  const seen = new Set<string>();
+  const bodyHtml = html.replace(/<(script|style|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+  for (const m of bodyHtml.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)) {
+    const plain = decodeEntities(m[1].replace(/<[^>]+>/g, " "));
+    if (plain.length < 18 || plain.length > 90) continue;
+    if (/^(home|about|blog|pricing|login|sign\s*up|contact|privacy|terms)/i.test(plain)) continue;
+    const key = plain.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    highlights.push(plain);
+    if (highlights.length >= 6) break;
+  }
+
+  const combinedText = `${ogTitle || ""} ${ogDescription || ""} ${metaDescription || ""}`.toLowerCase();
+  let pricing_type: "free" | "freemium" | "paid" | null = null;
+  if (/\b(open[- ]source|completely free|100% free|free forever)\b/.test(combinedText)) pricing_type = "free";
+  else if (/\b(free tier|free plan|freemium|start for free|try for free)\b/.test(combinedText)) pricing_type = "freemium";
+  else if (/\b(pricing|per month|\/mo|subscription)\b/.test(combinedText)) pricing_type = "paid";
+
   return {
     name: trim(name, 80),
     tagline: trim(tagline, 120),
     description: trim(description, 600),
+    highlights,
+    pricing_type,
     image,
     url: finalUrl.toString(),
   };

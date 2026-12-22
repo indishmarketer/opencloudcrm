@@ -116,8 +116,8 @@ export async function POST(req: NextRequest) {
   try {
     inserted = await pool.query(
       `INSERT INTO directory_tools
-        (slug, name, tagline, description, category_id, pricing_type, website_url, logo_url, screenshots, status, source, submitted_by_user_id, listing_tier)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', 'user', $10, $11)
+        (slug, name, tagline, description, category_id, pricing_type, pricing_summary, website_url, logo_url, screenshots, highlights, who_its_for, limitations, quick_details, status, source, submitted_by_user_id, listing_tier)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, 'pending', 'user', $15, $16)
        RETURNING id, slug, status`,
       [
         slug,
@@ -126,9 +126,14 @@ export async function POST(req: NextRequest) {
         fields.description,
         fields.category_id,
         fields.pricing_type,
+        fields.pricing_summary,
         fields.website_url,
         logoUrl,
         fields.screenshots,
+        fields.highlights,
+        fields.who_its_for,
+        fields.limitations,
+        JSON.stringify(fields.quick_details),
         session.userId,
         // Anything other than an explicit paid choice is a free listing,
         // which is the tier with conditions attached. Defaulting the other

@@ -18,6 +18,19 @@ export const PRICING_LABELS: Record<string, string> = {
   paid_api: "Paid API",
 };
 
+export const HERO_PRICING_OPTIONS = [
+  { value: "", label: "Match pricing type" },
+  { value: "Free", label: "Free" },
+  { value: "Freemium", label: "Freemium" },
+  { value: "Paid", label: "Paid" },
+  { value: "Free tier · Open-source", label: "Free tier · Open-source" },
+  { value: "Open-source · Self-hosted", label: "Open-source · Self-hosted" },
+  { value: "Free trial available", label: "Free trial available" },
+  { value: "Free API", label: "Free API" },
+  { value: "Paid API", label: "Paid API" },
+  { value: "Custom / Enterprise", label: "Custom / Enterprise" },
+];
+
 export type QuickDetailRow = { label: string; value: string };
 
 /** Normalizes a list of short bullet strings (highlights, who_its_for, limitations). */
@@ -181,4 +194,41 @@ export function splitAboutAndHighlights(
     }
   }
   return { prose, highlights: derived };
+}
+
+/** Builds the always-present "Who It's For" and "Limitations" two-column
+ * lists, preferring admin/submitter-supplied points and falling back to
+ * truthful category/pricing guidance on older listings that have not been
+ * enriched yet so the section never disappears from a tool page. */
+export function buildWhoItsForAndLimitations(tool: {
+  name: string;
+  category_name?: string | null;
+  subcategory?: string | null;
+  pricing_type: string;
+  who_its_for?: string[] | null;
+  limitations?: string[] | null;
+}): { whoItsFor: string[]; limitations: string[] } {
+  const customFor = cleanTextList(tool.who_its_for);
+  const customLimits = cleanTextList(tool.limitations);
+  const cat = (tool.category_name || "software").toLowerCase();
+
+  const whoItsFor = customFor.length > 0 ? customFor : [
+    `Teams & creators looking for ${cat}`,
+    tool.subcategory ? `Workflows focused on ${tool.subcategory.toLowerCase()}` : `Marketers and builders comparing ${cat} options`,
+    tool.pricing_type === "free" || tool.pricing_type === "free_api"
+      ? "Users seeking a free option without upfront cost"
+      : tool.pricing_type === "freemium"
+        ? "Users who want to test a free tier before upgrading"
+        : "Teams ready to invest in dedicated tooling",
+  ];
+
+  const limitations = customLimits.length > 0 ? customLimits : [
+    "Review current plan quotas on the official website",
+    tool.pricing_type === "paid" || tool.pricing_type === "paid_api"
+      ? "Requires a paid plan for ongoing usage"
+      : "Advanced features or higher limits may require paid tiers",
+    "Check integration compatibility with your existing stack",
+  ];
+
+  return { whoItsFor, limitations };
 }

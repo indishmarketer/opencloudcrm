@@ -20,6 +20,7 @@ import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import {
   PRICING_LABELS,
+  buildWhoItsForAndLimitations,
   metaFromDescription,
   splitAboutAndHighlights,
   type QuickDetailRow,
@@ -111,13 +112,14 @@ export default async function DirectoryToolPage({
   const pricingLabel = PRICING_LABELS[tool.pricing_type] || tool.pricing_type;
   const domain = cleanDomain(tool.website_url);
   const { prose, highlights } = splitAboutAndHighlights(tool.description, tool.highlights);
+  const { whoItsFor, limitations } = buildWhoItsForAndLimitations(tool);
 
   const quickDetails: QuickDetailRow[] = Array.isArray(tool.quick_details) && tool.quick_details.length > 0
     ? tool.quick_details
     : [
         {
           label: "Pricing Model",
-          value: tool.pricing_summary ? `${pricingLabel} (${tool.pricing_summary})` : pricingLabel,
+          value: tool.pricing_summary || pricingLabel,
         },
         {
           label: "Category",
@@ -146,20 +148,11 @@ export default async function DirectoryToolPage({
     ...(tool.pricing_type === "free" || tool.pricing_type === "free_api"
       ? { offers: { "@type": "Offer", price: 0, priceCurrency: "USD" } }
       : {}),
-    ...(tool.rating != null && tool.review_count > 0
-      ? {
-          aggregateRating: {
-            "@type": "AggregateRating",
-            ratingValue: Number(tool.rating),
-            reviewCount: tool.review_count,
-          },
-        }
-      : {}),
   };
 
   return (
     <>
-      <div className="mx-auto max-w-5xl px-6 py-10 sm:py-14">
+      <div className="mx-auto max-w-5xl px-6 py-8 sm:py-12">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
         <ToolPageQuickNav
@@ -175,19 +168,8 @@ export default async function DirectoryToolPage({
           categories={categories.map((c) => ({ slug: c.slug, name: c.name, tool_count: c.tool_count }))}
         />
 
-        <p className="mt-4 text-xs text-ink-soft">
-          <Link href="/tools" className="hover:text-ink">
-            Tools Directory
-          </Link>{" "}
-          /{" "}
-          <Link href={`/tools/${tool.category_slug}`} className="hover:text-ink">
-            {tool.category_name}
-          </Link>{" "}
-          / <span className="text-ink">{tool.name}</span>
-        </p>
-
         {/* Dark hero card */}
-        <section className="mt-4 rounded-3xl bg-ink p-6 text-paper shadow-sm sm:p-8">
+        <section className="mt-5 rounded-2xl bg-[#111111] bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:36px_36px] p-6 text-paper shadow-sm sm:p-8">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_310px] lg:items-center">
             <div className="min-w-0">
               <div className="flex items-start gap-4">
@@ -232,7 +214,7 @@ export default async function DirectoryToolPage({
                   </div>
                   {tool.rating != null && (
                     <div className="mt-2.5">
-                      <StarRating rating={tool.rating} reviewCount={tool.review_count} dark />
+                      <StarRating rating={tool.rating} size="lg" dark />
                     </div>
                   )}
                 </div>
@@ -249,9 +231,6 @@ export default async function DirectoryToolPage({
               <p className="text-sm font-semibold text-paper">
                 {tool.pricing_summary || pricingLabel}
               </p>
-              {tool.pricing_note && (
-                <p className="mt-1 text-xs leading-5 text-paper/70">{tool.pricing_note}</p>
-              )}
               <div className="mt-4 flex flex-col gap-2.5">
                 {/* Directory links remain nofollow by the owner's decision. */}
                 <a
@@ -286,90 +265,82 @@ export default async function DirectoryToolPage({
           alts={tool.screenshot_alts}
         />
 
-        {/* About & What You Can Do */}
-        {(prose.length > 0 || highlights.length > 0) && (
-          <section className="mt-10">
-            <h2 className="font-display text-xl font-semibold text-ink">About &amp; What You Can Do</h2>
-            <div className="mt-4 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-8">
-              {prose.length > 0 && (
-                <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
-                  {prose.map((block, i) =>
-                    block.type === "heading" ? (
-                      <h3 key={i} className="pt-2 font-display text-lg font-semibold text-ink">
-                        {block.text}
-                      </h3>
-                    ) : block.type === "list" ? (
-                      <ul key={i} className="list-disc space-y-1.5 pl-5">
-                        {block.items.map((item, j) => (
-                          <li key={j}>{item}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p key={i}>{block.text}</p>
-                    ),
-                  )}
-                </div>
-              )}
-
-              {highlights.length > 0 && (
-                <ul className={`grid gap-x-6 gap-y-2.5 sm:grid-cols-2 ${prose.length > 0 ? "mt-6 border-t border-line pt-6" : ""}`}>
-                  {highlights.map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink">
-                      <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-emerald-600">
-                        <path fill="currentColor" fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" />
-                      </svg>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* Who It's For & Limitations */}
-        {(tool.who_its_for.length > 0 || tool.limitations.length > 0) && (
-          <section className="mt-10">
-            <h2 className="font-display text-xl font-semibold text-ink">Who It&apos;s For &amp; Limitations</h2>
-            <div className="mt-4 grid gap-8 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-8 md:grid-cols-2">
-              <div>
-                <h3 className="font-display text-base font-semibold text-ink">Who It&apos;s For</h3>
-                {tool.who_its_for.length === 0 ? (
-                  <p className="mt-3 text-sm text-ink-soft">No target audience notes added yet.</p>
-                ) : (
-                  <ul className="mt-3 space-y-2.5">
-                    {tool.who_its_for.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink-soft">
-                        <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-emerald-600">
-                          <path fill="currentColor" fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" />
-                        </svg>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+        {/* About & What You Can Do — always rendered in the card structure */}
+        <section className="mt-10">
+          <h2 className="font-display text-xl font-semibold text-ink">About &amp; What You Can Do</h2>
+          <div className="mt-4 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-8">
+            {prose.length > 0 ? (
+              <div className="space-y-3 text-sm leading-relaxed text-ink-soft sm:text-base">
+                {prose.map((block, i) =>
+                  block.type === "heading" ? (
+                    <h3 key={i} className="pt-2 font-display text-base font-semibold text-ink">
+                      {block.text}
+                    </h3>
+                  ) : block.type === "list" ? (
+                    <ul key={i} className="list-disc space-y-1.5 pl-5">
+                      {block.items.map((item, j) => (
+                        <li key={j}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p key={i}>{block.text}</p>
+                  ),
                 )}
               </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
+                {tool.tagline || `${tool.name} is a ${pricingLabel.toLowerCase()} ${tool.category_name?.toLowerCase() || "software"} tool.`}
+              </p>
+            )}
 
-              <div>
-                <h3 className="font-display text-base font-semibold text-ink">Limitations</h3>
-                {tool.limitations.length === 0 ? (
-                  <p className="mt-3 text-sm text-ink-soft">No known limitations noted yet.</p>
-                ) : (
-                  <ul className="mt-3 space-y-2.5">
-                    {tool.limitations.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink-soft">
-                        <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-amber-600">
-                          <path fill="currentColor" fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clipRule="evenodd" />
-                        </svg>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+            {highlights.length > 0 && (
+              <ul className="mt-6 grid gap-x-6 gap-y-2.5 border-t border-line pt-6 sm:grid-cols-2">
+                {highlights.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink">
+                    <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-emerald-600">
+                      <path fill="currentColor" fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {/* Who It's For & Limitations — always rendered */}
+        <section className="mt-10">
+          <h2 className="font-display text-xl font-semibold text-ink">Who It&apos;s For &amp; Limitations</h2>
+          <div className="mt-4 grid gap-8 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-8 md:grid-cols-2">
+            <div>
+              <h3 className="font-display text-base font-semibold text-ink">Who It&apos;s For</h3>
+              <ul className="mt-3 space-y-2.5">
+                {whoItsFor.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink-soft">
+                    <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-emerald-600">
+                      <path fill="currentColor" fillRule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clipRule="evenodd" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </section>
-        )}
+
+            <div>
+              <h3 className="font-display text-base font-semibold text-ink">Limitations</h3>
+              <ul className="mt-3 space-y-2.5">
+                {limitations.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink-soft">
+                    <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-amber-600">
+                      <path fill="currentColor" fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495ZM10 5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 10 5Zm0 9a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clipRule="evenodd" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
 
         {/* Quick Details & Pricing */}
         <section className="mt-10">
@@ -437,7 +408,7 @@ export default async function DirectoryToolPage({
                   )}
                   <Link
                     href={`/tools/${item.category_slug}/${item.slug}`}
-                    className="mt-auto pt-4 block"
+                    className="mt-auto block pt-4"
                   >
                     <span className="block w-full rounded-lg border border-line py-2 text-center text-sm font-medium text-ink transition-colors hover:border-accent hover:text-accent">
                       View

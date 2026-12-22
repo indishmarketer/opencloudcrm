@@ -8,7 +8,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import ConsoleDirectoryReview from "@/components/ConsoleDirectoryReview";
 import ConsoleModal from "@/components/ConsoleModal";
 import { Plus } from "lucide-react";
-import { PRICING_OPTIONS, STATUS_LABELS, TOOL_STATUSES, type QuickDetailRow } from "@/lib/directoryFields";
+import { HERO_PRICING_OPTIONS, PRICING_OPTIONS, STATUS_LABELS, TOOL_STATUSES, type QuickDetailRow } from "@/lib/directoryFields";
 
 type Category = { id: number; slug: string; name: string };
 
@@ -39,9 +39,7 @@ type Tool = {
   backlink_checked_at: string | null;
   backlink_error: string | null;
   rating: number | null;
-  review_count: number;
   pricing_summary: string | null;
-  pricing_note: string | null;
   highlights: string[];
   who_its_for: string[];
   limitations: string[];
@@ -72,9 +70,7 @@ const emptyForm = {
   featured: false,
   status: "draft",
   rating: "",
-  review_count: "",
   pricing_summary: "",
-  pricing_note: "",
   highlights_text: "",
   who_its_for_text: "",
   limitations_text: "",
@@ -156,9 +152,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
       featured: t.featured,
       status: t.status,
       rating: t.rating != null ? String(t.rating) : "",
-      review_count: t.review_count ? String(t.review_count) : "",
       pricing_summary: t.pricing_summary || "",
-      pricing_note: t.pricing_note || "",
       highlights_text: (t.highlights || []).join("\n"),
       who_its_for_text: (t.who_its_for || []).join("\n"),
       limitations_text: (t.limitations || []).join("\n"),
@@ -232,9 +226,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
       screenshots,
       screenshot_alts: alts,
       rating: form.rating.trim() === "" ? null : Number(form.rating),
-      review_count: form.review_count.trim() === "" ? 0 : Number(form.review_count),
       pricing_summary: form.pricing_summary,
-      pricing_note: form.pricing_note,
       highlights: linesFromText(form.highlights_text),
       who_its_for: linesFromText(form.who_its_for_text),
       limitations: linesFromText(form.limitations_text),
@@ -385,106 +377,207 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
         </button>
       </div>}
       {editorOpen && <ConsoleModal title={editingId ? "Edit tool" : "Add a tool"} wide closeOnEscape={false} onClose={() => setEditorOpen(false)}>
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-line p-6">
+      <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-line p-6">
         <p className="font-display text-lg font-semibold">
           {editingId ? "Edit tool" : "Add a tool"}
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <input
-            placeholder="Tool name"
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            required
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:col-span-2"
-          />
-          <input
-            placeholder="Tagline (one line)"
-            value={form.tagline}
-            onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:col-span-2"
-          />
-          <textarea
-            placeholder="Description"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            rows={4}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:col-span-2"
-          />
-          <BrandSelect
-            value={form.category_id}
-            onChange={(v) => setForm((f) => ({ ...f, category_id: v }))}
-            options={categoryOptions}
-            placeholder="Category"
-          />
-          <input
-            placeholder="Subcategory (optional)"
-            value={form.subcategory}
-            onChange={(e) => setForm((f) => ({ ...f, subcategory: e.target.value }))}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-          />
-          <BrandSelect
-            value={form.pricing_type}
-            onChange={(v) => setForm((f) => ({ ...f, pricing_type: v }))}
-            options={PRICING_OPTIONS}
-          />
-          <input
-            placeholder="Website or GitHub link"
-            value={form.website_url}
-            onChange={(e) => setForm((f) => ({ ...f, website_url: e.target.value }))}
-            required
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-          />
-          <input
-            type="number"
-            min="0"
-            max="5"
-            step="0.1"
-            placeholder="Rating (0–5, e.g. 4.8)"
-            value={form.rating}
-            onChange={(e) => setForm((f) => ({ ...f, rating: e.target.value }))}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-          />
-          <input
-            type="number"
-            min="0"
-            step="1"
-            placeholder="Review count (e.g. 124)"
-            value={form.review_count}
-            onChange={(e) => setForm((f) => ({ ...f, review_count: e.target.value }))}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-          />
-          <input
-            placeholder="Hero pricing summary (e.g. Free tier · Open-source)"
-            value={form.pricing_summary}
-            onChange={(e) => setForm((f) => ({ ...f, pricing_summary: e.target.value }))}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-          />
-          <input
-            placeholder="Hero pricing sub-note (e.g. Cloud from $15/mo)"
-            value={form.pricing_note}
-            onChange={(e) => setForm((f) => ({ ...f, pricing_note: e.target.value }))}
-            className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-          />
+        {/* 1. Hero Header (Logo first, Name, Link, Category, Pricing, Rating, Tagline) */}
+        <div className="space-y-4 rounded-xl border border-line bg-paper-soft/30 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">1. Hero &amp; Identity</p>
+
+          <div className="rounded-lg border border-line bg-paper p-3.5">
+            <p className="text-xs font-medium text-ink">Logo</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2.5">
+              {form.logo_url ? (
+                <SafeImage src={form.logo_url} alt={`${form.name || "Tool"} logo`} width={48} height={48} className="h-12 w-12 rounded-xl border border-line bg-paper object-contain p-1" />
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-dashed border-line bg-paper-soft text-xs text-ink-soft">Logo</div>
+              )}
+              <input
+                placeholder="tool-domain.com"
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink sm:max-w-[200px]"
+              />
+              <button
+                type="button"
+                onClick={fetchLogo}
+                disabled={logoBusy || !domain}
+                className="rounded-lg border border-line px-3 py-2 text-xs font-medium transition-colors hover:border-ink disabled:opacity-50"
+              >
+                {logoBusy ? "Working..." : "Fetch logo"}
+              </button>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={logoBusy}
+                className="rounded-lg border border-line px-3 py-2 text-xs font-medium transition-colors hover:border-ink disabled:opacity-50"
+              >
+                Upload logo
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
+              />
+            </div>
+            {logoError && <p className="mt-2 text-xs text-red-600">{logoError}</p>}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Tool name</span>
+              <input
+                placeholder="Activepieces"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                required
+                className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Website or GitHub link</span>
+              <input
+                placeholder="https://activepieces.com"
+                value={form.website_url}
+                onChange={(e) => setForm((f) => ({ ...f, website_url: e.target.value }))}
+                required
+                className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Category</span>
+              <div className="mt-1">
+                <BrandSelect
+                  value={form.category_id}
+                  onChange={(v) => setForm((f) => ({ ...f, category_id: v }))}
+                  options={categoryOptions}
+                  placeholder="Choose category"
+                />
+              </div>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Subcategory (optional)</span>
+              <input
+                placeholder="Workflow automation"
+                value={form.subcategory}
+                onChange={(e) => setForm((f) => ({ ...f, subcategory: e.target.value }))}
+                className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Pricing type (filter)</span>
+              <div className="mt-1">
+                <BrandSelect
+                  value={form.pricing_type}
+                  onChange={(v) => setForm((f) => ({ ...f, pricing_type: v }))}
+                  options={PRICING_OPTIONS}
+                />
+              </div>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Hero pricing label</span>
+              <div className="mt-1">
+                <BrandSelect
+                  value={form.pricing_summary}
+                  onChange={(v) => setForm((f) => ({ ...f, pricing_summary: v }))}
+                  options={HERO_PRICING_OPTIONS}
+                />
+              </div>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">Your rating (0–5)</span>
+              <input
+                type="number"
+                min="0"
+                max="5"
+                step="0.1"
+                placeholder="4.8"
+                value={form.rating}
+                onChange={(e) => setForm((f) => ({ ...f, rating: e.target.value }))}
+                className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+              />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-medium text-ink-soft">Tagline (shown in hero)</span>
+              <input
+                placeholder="Open-source no-code workflow automation you can self-host or run in the cloud."
+                value={form.tagline}
+                onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
+                className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+              />
+            </label>
+          </div>
         </div>
 
-        <div className="mt-4 grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-3">
-          <div className="sm:col-span-3">
-            <p className="text-sm font-medium">Page sections (optional — one item per line)</p>
-            <p className="mt-0.5 text-xs text-ink-soft">Populates the &ldquo;About &amp; What You Can Do&rdquo; checklist and &ldquo;Who It&apos;s For &amp; Limitations&rdquo; columns.</p>
+        {/* 2. Screenshots (directly after Hero, matching output page) */}
+        <div className="rounded-xl border border-line p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">2. Screenshots</p>
+          <p className="mt-1 text-xs text-ink-soft">Shown in the carousel right below the hero. Add alt text for accessibility and SEO.</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {screenshots.map((s, i) => (
+              <div key={s} className="relative w-40">
+                <SafeImage src={s} alt={alts[s] || `${form.name || "Tool"} screenshot ${i + 1}`} width={160} height={90} className="h-[90px] w-40 rounded-md border border-line object-cover object-top" />
+                <input
+                  placeholder="Alt text"
+                  value={alts[s] || ""}
+                  onChange={(e) => setAlts((a) => ({ ...a, [s]: e.target.value }))}
+                  className="mt-1 w-full rounded-md border border-line bg-paper px-2 py-1 text-xs outline-none focus:border-ink"
+                />
+                <button
+                  type="button"
+                  onClick={() => setScreenshots((arr) => arr.filter((_, idx) => idx !== i))}
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-xs text-paper"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-md border border-dashed border-line text-xs text-ink-soft hover:border-ink">
+              +
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => e.target.files?.[0] && uploadScreenshot(e.target.files[0])}
+              />
+            </label>
           </div>
+        </div>
+
+        {/* 3. About & What You Can Do */}
+        <div className="space-y-3 rounded-xl border border-line p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">3. About &amp; What You Can Do</p>
           <label className="block">
-            <span className="text-xs font-medium text-ink-soft">What you can do (✓)</span>
+            <span className="text-xs font-medium text-ink-soft">Short description</span>
+            <textarea
+              placeholder="Concise overview of what this tool does and how teams use it."
+              value={form.description}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              rows={3}
+              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-ink-soft">What you can do pointers (✓ — one per line)</span>
             <textarea
               rows={4}
-              placeholder="Drag-and-drop workflow builder&#10;200+ pre-built connectors"
+              placeholder="Drag-and-drop workflow builder&#10;200+ pre-built app connectors&#10;Self-hostable Docker deployment"
               value={form.highlights_text}
               onChange={(e) => setForm((f) => ({ ...f, highlights_text: e.target.value }))}
               className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
             />
           </label>
+        </div>
+
+        {/* 4. Who It's For & Limitations */}
+        <div className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft sm:col-span-2">4. Who It&apos;s For &amp; Limitations</p>
           <label className="block">
-            <span className="text-xs font-medium text-ink-soft">Who it&apos;s for (✓)</span>
+            <span className="text-xs font-medium text-ink-soft">Who it&apos;s for (✓ — one per line)</span>
             <textarea
               rows={4}
               placeholder="Teams seeking self-hosted automation&#10;Privacy-conscious companies"
@@ -494,10 +587,10 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
             />
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-ink-soft">Limitations (⚠)</span>
+            <span className="text-xs font-medium text-ink-soft">Limitations (⚠ — one per line)</span>
             <textarea
               rows={4}
-              placeholder="Self-hosting requires basic setup&#10;Cloud free tier caps runs"
+              placeholder="Self-hosting requires basic setup&#10;Cloud free tier caps monthly runs"
               value={form.limitations_text}
               onChange={(e) => setForm((f) => ({ ...f, limitations_text: e.target.value }))}
               className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
@@ -505,11 +598,12 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
           </label>
         </div>
 
-        <div className="mt-4 rounded-lg border border-line p-4">
+        {/* 5. Quick Details & Pricing */}
+        <div className="rounded-xl border border-line p-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-medium">Quick Details &amp; Pricing rows</p>
-              <p className="text-xs text-ink-soft">Key/value pairs shown in the Quick Details table (leave empty for automatic defaults).</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">5. Quick Details &amp; Pricing</p>
+              <p className="mt-0.5 text-xs text-ink-soft">Key/value rows shown in the Quick Details table.</p>
             </div>
             <button
               type="button"
@@ -548,84 +642,8 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
           )}
         </div>
 
-        <div className="mt-4 rounded-lg border border-line p-4">
-          <p className="text-sm font-medium">Logo</p>
-          <p className="mt-1 text-xs text-ink-soft">
-            Fetch the real logo from the tool&apos;s own domain, or upload one directly. Every logo is
-            re-hosted on our own storage, never linked straight from the source site.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {form.logo_url && (
-              <SafeImage src={form.logo_url} alt={`${form.name || "Tool"} logo`} width={40} height={40} className="h-10 w-10 rounded-md border border-line" />
-            )}
-            <input
-              placeholder="tool-domain.com"
-              value={domain}
-              onChange={(e) => setDomain(e.target.value)}
-              className="rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
-            />
-            <button
-              type="button"
-              onClick={fetchLogo}
-              disabled={logoBusy || !domain}
-              className="rounded-lg border border-line px-3 py-2 text-xs font-medium transition-colors hover:border-ink disabled:opacity-50"
-            >
-              {logoBusy ? "Working..." : "Fetch logo"}
-            </button>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={logoBusy}
-              className="rounded-lg border border-line px-3 py-2 text-xs font-medium transition-colors hover:border-ink disabled:opacity-50"
-            >
-              Upload instead
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
-            />
-          </div>
-          {logoError && <p className="mt-2 text-xs text-red-600">{logoError}</p>}
-        </div>
-
-        <div className="mt-4 rounded-lg border border-line p-4">
-          <p className="text-sm font-medium">Screenshots</p>
-          <p className="mt-1 text-xs text-ink-soft">Describe what each screenshot shows. This is the alt text Google and screen readers use.</p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            {screenshots.map((s, i) => (
-              <div key={s} className="relative w-40">
-                <SafeImage src={s} alt={alts[s] || `${form.name || "Tool"} screenshot ${i + 1}`} width={160} height={90} className="h-[90px] w-40 rounded-md border border-line object-cover object-top" />
-                <input
-                  placeholder="Alt text"
-                  value={alts[s] || ""}
-                  onChange={(e) => setAlts((a) => ({ ...a, [s]: e.target.value }))}
-                  className="mt-1 w-full rounded-md border border-line bg-paper px-2 py-1 text-xs outline-none focus:border-ink"
-                />
-                <button
-                  type="button"
-                  onClick={() => setScreenshots((arr) => arr.filter((_, idx) => idx !== i))}
-                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-xs text-paper"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-            <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-md border border-dashed border-line text-xs text-ink-soft hover:border-ink">
-              +
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => e.target.files?.[0] && uploadScreenshot(e.target.files[0])}
-              />
-            </label>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        {/* 6. Visibility & Publish */}
+        <div className="flex flex-wrap items-center gap-4 pt-1">
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

@@ -7,7 +7,7 @@ import Turnstile from "@/components/Turnstile";
 import BrandSelect from "@/components/BrandSelect";
 import DirectoryListingCheckout from "@/components/DirectoryListingCheckout";
 import { trackEvent } from "@/lib/gtag";
-import { PRICING_OPTIONS } from "@/lib/directoryFields";
+import { HERO_PRICING_OPTIONS, PRICING_OPTIONS, type QuickDetailRow } from "@/lib/directoryFields";
 
 const MAX_SCREENSHOTS = 4;
 const DRAFT_KEY = "directory-submit-draft";
@@ -41,6 +41,11 @@ type Draft = {
   description: string;
   category_id: string;
   pricing_type: string;
+  pricing_summary: string;
+  highlights_text: string;
+  who_its_for_text: string;
+  limitations_text: string;
+  quick_details: QuickDetailRow[];
   listing_tier: "free" | "paid";
 };
 
@@ -53,8 +58,17 @@ const EMPTY: Draft = {
   description: "",
   category_id: "",
   pricing_type: "free",
+  pricing_summary: "",
+  highlights_text: "",
+  who_its_for_text: "",
+  limitations_text: "",
+  quick_details: [],
   listing_tier: "free",
 };
+
+function linesFromText(value: string): string[] {
+  return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
 
 const STEPS = [
   { key: "link", label: "Your link" },
@@ -202,6 +216,7 @@ export default function ToolSubmitForm({
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
+        const autoHighlights = Array.isArray(body.highlights) ? (body.highlights as string[]).join("\n") : "";
         setDraft((previous) => ({
           ...previous,
           website_url: body.url || typed,
@@ -212,6 +227,11 @@ export default function ToolSubmitForm({
           name: sameTool ? previous.name || body.name || "" : body.name || "",
           tagline: sameTool ? previous.tagline || body.tagline || "" : body.tagline || "",
           description: sameTool ? previous.description || body.description || "" : body.description || "",
+          pricing_type: sameTool
+            ? previous.pricing_type || body.pricing_type || "free"
+            : body.pricing_type || "free",
+          highlights_text: sameTool ? previous.highlights_text || autoHighlights : autoHighlights,
+          ...(sameTool ? {} : { who_its_for_text: "", limitations_text: "", quick_details: [], pricing_summary: "" }),
         }));
         if (!sameTool) setScreenshots([]);
         if (!body.name && !body.description) {
@@ -224,7 +244,19 @@ export default function ToolSubmitForm({
           ...previous,
           website_url: body.url || typed,
           looked_up: typed,
-          ...(sameTool ? {} : { image: "", name: "", tagline: "", description: "" }),
+          ...(sameTool
+            ? {}
+            : {
+                image: "",
+                name: "",
+                tagline: "",
+                description: "",
+                highlights_text: "",
+                who_its_for_text: "",
+                limitations_text: "",
+                quick_details: [],
+                pricing_summary: "",
+              }),
         }));
         if (!sameTool) setScreenshots([]);
         setLookupNote(`${body.error || "We could not read that page."} You can still fill this in yourself.`);
@@ -299,7 +331,22 @@ export default function ToolSubmitForm({
       const res = await fetch("/api/directory/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...draft, screenshots, turnstileToken }),
+        body: JSON.stringify({
+          website_url: draft.website_url,
+          name: draft.name,
+          tagline: draft.tagline,
+          description: draft.description,
+          category_id: draft.category_id,
+          pricing_type: draft.pricing_type,
+          pricing_summary: draft.pricing_summary,
+          listing_tier: draft.listing_tier,
+          highlights: linesFromText(draft.highlights_text),
+          who_its_for: linesFromText(draft.who_its_for_text),
+          limitations: linesFromText(draft.limitations_text),
+          quick_details: draft.quick_details.filter((row) => row.label.trim() && row.value.trim()),
+          screenshots,
+          turnstileToken,
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.status === 409 && body.existing) {
@@ -610,67 +657,175 @@ export default function ToolSubmitForm({
         <p className="break-all text-xs text-ink-soft">Read from {draft.website_url}</p>
         {lookupNote && <p className="text-sm text-ink-soft">{lookupNote}</p>}
 
-        <div>
-          <label className="text-sm font-medium" htmlFor="name">
-            Tool name
-          </label>
-          <input
-            id="name"
-            type="text"
-            required
-            value={draft.name}
-            onChange={(event) => set("name", event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium" htmlFor="tagline">
-            Tagline
-          </label>
-          <input
-            id="tagline"
-            type="text"
-            value={draft.tagline}
-            onChange={(event) => set("tagline", event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium" htmlFor="description">
-            Description
-          </label>
-          <textarea
-            id="description"
-            rows={5}
-            value={draft.description}
-            onChange={(event) => set("description", event.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* 1. Hero & Identity */}
+        <div className="space-y-4 rounded-xl border border-line bg-paper-soft/30 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">1. Tool Identity &amp; Category</p>
           <div>
-            <p className="text-sm font-medium">Category</p>
-            <div className="mt-2">
-              <BrandSelect
-                value={draft.category_id}
-                onChange={(value) => set("category_id", value)}
-                options={categoryOptions}
-                placeholder="Choose a category"
-                searchable
-                searchPlaceholder="Search categories…"
-              />
-            </div>
+            <label className="text-sm font-medium" htmlFor="name">
+              Tool name
+            </label>
+            <input
+              id="name"
+              type="text"
+              required
+              value={draft.name}
+              onChange={(event) => set("name", event.target.value)}
+              className={inputClass}
+            />
           </div>
           <div>
-            <p className="text-sm font-medium">Pricing</p>
-            <div className="mt-2">
-              <BrandSelect
-                value={draft.pricing_type}
-                onChange={(value) => set("pricing_type", value)}
-                options={PRICING_OPTIONS}
-              />
+            <label className="text-sm font-medium" htmlFor="tagline">
+              Tagline (one crisp line)
+            </label>
+            <input
+              id="tagline"
+              type="text"
+              value={draft.tagline}
+              onChange={(event) => set("tagline", event.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-sm font-medium">Category</p>
+              <div className="mt-2">
+                <BrandSelect
+                  value={draft.category_id}
+                  onChange={(value) => set("category_id", value)}
+                  options={categoryOptions}
+                  placeholder="Choose a category"
+                  searchable
+                  searchPlaceholder="Search categories…"
+                />
+              </div>
+            </div>
+            <div>
+              <p className="text-sm font-medium">Pricing type</p>
+              <div className="mt-2">
+                <BrandSelect
+                  value={draft.pricing_type}
+                  onChange={(value) => set("pricing_type", value)}
+                  options={PRICING_OPTIONS}
+                />
+              </div>
+            </div>
+            <div>
+              <p className="text-sm font-medium">Pricing label</p>
+              <div className="mt-2">
+                <BrandSelect
+                  value={draft.pricing_summary}
+                  onChange={(value) => set("pricing_summary", value)}
+                  options={HERO_PRICING_OPTIONS}
+                />
+              </div>
             </div>
           </div>
+        </div>
+
+        {/* 2. About & What You Can Do */}
+        <div className="space-y-4 rounded-xl border border-line p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">2. About &amp; What You Can Do</p>
+          <div>
+            <label className="text-sm font-medium" htmlFor="description">
+              Short overview
+            </label>
+            <textarea
+              id="description"
+              rows={3}
+              placeholder="A brief summary of what your tool does and how it helps."
+              value={draft.description}
+              onChange={(event) => set("description", event.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium" htmlFor="highlights">
+              What you can do pointers (one per line)
+            </label>
+            <textarea
+              id="highlights"
+              rows={4}
+              placeholder="Drag-and-drop workflow builder&#10;Connects with 200+ apps&#10;Export reports in one click"
+              value={draft.highlights_text}
+              onChange={(event) => set("highlights_text", event.target.value)}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {/* 3. Who It's For & Limitations */}
+        <div className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft sm:col-span-2">3. Who It&apos;s For &amp; Limitations</p>
+          <div>
+            <label className="text-sm font-medium" htmlFor="who_its_for">
+              Who it&apos;s for (one per line)
+            </label>
+            <textarea
+              id="who_its_for"
+              rows={4}
+              placeholder="Growth &amp; marketing teams&#10;Agencies managing multiple clients"
+              value={draft.who_its_for_text}
+              onChange={(event) => set("who_its_for_text", event.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium" htmlFor="limitations">
+              Limitations (one per line)
+            </label>
+            <textarea
+              id="limitations"
+              rows={4}
+              placeholder="Free plan caps monthly runs&#10;Requires paid tier for team seats"
+              value={draft.limitations_text}
+              onChange={(event) => set("limitations_text", event.target.value)}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        {/* 4. Quick Details & Pricing */}
+        <div className="rounded-xl border border-line p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">4. Quick Details &amp; Pricing</p>
+              <p className="mt-0.5 text-xs text-ink-soft">Add key details like Deployment, Integrations, or Alternatives.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => set("quick_details", [...draft.quick_details, { label: "", value: "" }])}
+              className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-ink"
+            >
+              + Add row
+            </button>
+          </div>
+          {draft.quick_details.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {draft.quick_details.map((row, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    placeholder="Label (e.g. Integrations)"
+                    value={row.label}
+                    onChange={(e) => set("quick_details", draft.quick_details.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))}
+                    className="w-40 rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
+                  />
+                  <input
+                    placeholder="Value (e.g. Slack, Zapier, REST API)"
+                    value={row.value}
+                    onChange={(e) => set("quick_details", draft.quick_details.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)))}
+                    className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => set("quick_details", draft.quick_details.filter((_, i) => i !== idx))}
+                    className="text-xs text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <button

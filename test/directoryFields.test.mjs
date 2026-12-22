@@ -53,6 +53,7 @@ const {
   cleanRating,
   cleanReviewCount,
   splitAboutAndHighlights,
+  buildWhoItsForAndLimitations,
 } = await import("../src/lib/directoryFields.ts");
 
 test("cleanRating and cleanReviewCount clamp and sanitize bounds", () => {
@@ -91,4 +92,23 @@ test("splitAboutAndHighlights extracts bullet list fallback or uses explicit hig
   const explicit = splitAboutAndHighlights("Intro.\n\n- Bullet", ["Custom highlight"]);
   assert.deepEqual(explicit.highlights, ["Custom highlight"]);
   assert.equal(explicit.prose.length, 2);
+});
+
+test("buildWhoItsForAndLimitations always provides structured lists with custom priority", () => {
+  const fallback = buildWhoItsForAndLimitations({
+    name: "Activepieces",
+    category_name: "Automation Tools",
+    pricing_type: "freemium",
+  });
+  assert.ok(fallback.whoItsFor.length >= 2);
+  assert.ok(fallback.limitations.length >= 2);
+
+  const custom = buildWhoItsForAndLimitations({
+    name: "Activepieces",
+    pricing_type: "freemium",
+    who_its_for: ["Self-hosting teams"],
+    limitations: ["Needs Docker"],
+  });
+  assert.deepEqual(custom.whoItsFor, ["Self-hosting teams"]);
+  assert.deepEqual(custom.limitations, ["Needs Docker"]);
 });
