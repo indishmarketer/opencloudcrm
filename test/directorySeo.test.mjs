@@ -52,3 +52,14 @@ test("ToolShareButton includes LinkedIn, Facebook, WhatsApp, Instagram, and Copy
     assert.ok(src.includes(needle), `Missing ${needle} in ToolShareButton.tsx`);
   }
 });
+
+test("Tool directory pages do not emit synthetic AggregateRating schema markup", () => {
+  for (const rel of [
+    "src/app/tools/[category]/[slug]/page.tsx",
+    "src/app/tools/[category]/compare/page.tsx",
+  ]) {
+    const src = fs.readFileSync(path.resolve(rel), "utf8");
+    assert.ok(!src.includes("aggregateRating"), `${rel} must not emit aggregateRating schema`);
+    assert.ok(!src.includes("AggregateRating"), `${rel} must not emit AggregateRating schema`);
+  }
+});

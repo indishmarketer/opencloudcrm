@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { authorizeRequest } from "@/lib/apiTokens";
 import { uploadImageToR2 } from "@/lib/r2Upload";
 
 export async function POST(req: NextRequest) {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await authorizeRequest(req, "directory_admin:write")).ok) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const form = await req.formData();
   const file = form.get("file");

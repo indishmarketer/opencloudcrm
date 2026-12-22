@@ -191,17 +191,6 @@ export default async function DirectoryToolPage({
         ...(highlights.length > 0 ? { featureList: highlights } : {}),
         ...(tool.created_at ? { datePublished: tool.created_at } : {}),
         ...(tool.updated_at ? { dateModified: tool.updated_at } : {}),
-        ...(tool.rating != null
-          ? {
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: Number(tool.rating),
-                bestRating: 5,
-                worstRating: 1,
-                ratingCount: Math.max(1, Number(tool.review_count) || 1),
-              },
-            }
-          : {}),
         ...(tool.pricing_type === "free" || tool.pricing_type === "free_api"
           ? { offers: { "@type": "Offer", price: 0, priceCurrency: "USD" } }
           : {}),

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { authorizeRequest } from "@/lib/apiTokens";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { slugify } from "@/lib/directory";
 
-export async function GET() {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function GET(req: NextRequest) {
+  if (!(await authorizeRequest(req, "directory_admin:read")).ok) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const result = await pool.query(
     `SELECT c.id, c.slug, c.name, c.description, c.sort_order,
@@ -19,8 +20,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await authorizeRequest(req, "directory_admin:write")).ok) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const { name, description, sort_order } = await req.json();
   if (!name || typeof name !== "string") {

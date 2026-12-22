@@ -142,17 +142,6 @@ export default async function DirectoryCategoryComparePage({
             applicationCategory: category.name,
             operatingSystem: "Web",
             ...(t.logo_url ? { image: t.logo_url } : {}),
-            ...(t.rating != null
-              ? {
-                  aggregateRating: {
-                    "@type": "AggregateRating",
-                    ratingValue: Number(t.rating),
-                    bestRating: 5,
-                    worstRating: 1,
-                    ratingCount: Math.max(1, Number(t.review_count) || 1),
-                  },
-                }
-              : {}),
           },
         })),
       },

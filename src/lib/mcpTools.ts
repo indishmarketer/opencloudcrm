@@ -5,13 +5,17 @@ import { GET as blogListGET, POST as blogCreatePOST } from "@/app/api/v1/blog/ro
 import { GET as blogGetGET, PATCH as blogUpdatePATCH } from "@/app/api/v1/blog/[slug]/route";
 import { GET as directoryListGET, POST as directorySubmitPOST } from "@/app/api/v1/directory/tools/route";
 import { PATCH as directorySubmissionPATCH } from "@/app/api/v1/directory/tools/[slug]/route";
-import { GET as directoryCategoriesGET } from "@/app/api/directory/categories/route";
 import { GET as directoryAdminListGET, POST as directoryAdminCreatePOST } from "@/app/api/v1/directory/manage/tools/route";
 import { PATCH as directoryAdminUpdatePATCH, DELETE as directoryAdminDELETE } from "@/app/api/v1/directory/manage/tools/[id]/route";
 import { POST as directoryReviewPOST } from "@/app/api/v1/directory/manage/tools/[id]/review/route";
 import { POST as directoryCheckBadgePOST } from "@/app/api/console/directory/tools/[id]/check-backlink/route";
 import { GET as directoryEditsGET } from "@/app/api/v1/directory/manage/edits/route";
 import { POST as directoryEditReviewPOST } from "@/app/api/v1/directory/manage/edits/[id]/route";
+import { GET as directoryCategoryListGET, POST as directoryCategoryCreatePOST } from "@/app/api/v1/directory/manage/categories/route";
+import { PATCH as directoryCategoryUpdatePATCH, DELETE as directoryCategoryDELETE } from "@/app/api/v1/directory/manage/categories/[id]/route";
+import { POST as directoryFetchLogoPOST } from "@/app/api/v1/directory/manage/fetch-logo/route";
+import { GET as directoryQuestionsGET } from "@/app/api/v1/directory/manage/questions/route";
+import { PATCH as directoryQuestionUpdatePATCH, DELETE as directoryQuestionDELETE } from "@/app/api/v1/directory/manage/questions/[id]/route";
 import { createDirectoryMcpTools } from "../../scripts/mcp/directory.mjs";
 import { createServerMcpTools } from "../../scripts/mcp/servers.mjs";
 import { GET as serverCatalogGET } from "@/app/api/v1/servers/route";
@@ -286,7 +290,11 @@ export function createMcpTools(authHeader: string): ToolDef[] {
     ...createDirectoryMcpTools((operation, { id, ...args }) => {
       const ctx = { params: Promise.resolve({ id: String(id) }) };
       switch (operation) {
-        case "categories": return unwrap(directoryCategoriesGET());
+        case "categories": return unwrap(directoryCategoryListGET(fakeRequest(authHeader)));
+        case "create_category": return unwrap(directoryCategoryCreatePOST(fakeRequest(authHeader, args)));
+        case "update_category": return unwrap(directoryCategoryUpdatePATCH(fakeRequest(authHeader, args), ctx));
+        case "delete_category": return unwrap(directoryCategoryDELETE(fakeRequest(authHeader), ctx));
+        case "fetch_logo": return unwrap(directoryFetchLogoPOST(fakeRequest(authHeader, args)));
         case "list": return unwrap(directoryAdminListGET(fakeRequest(authHeader, undefined, { status: args.status as string | undefined })));
         case "create": return unwrap(directoryAdminCreatePOST(fakeRequest(authHeader, args)));
         case "update": return unwrap(directoryAdminUpdatePATCH(fakeRequest(authHeader, args), ctx));
@@ -294,6 +302,9 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         case "check_badge": return unwrap(directoryCheckBadgePOST(fakeRequest(authHeader, args), ctx));
         case "edits": return unwrap(directoryEditsGET(fakeRequest(authHeader)));
         case "review_edit": return unwrap(directoryEditReviewPOST(fakeRequest(authHeader, args), ctx));
+        case "questions": return unwrap(directoryQuestionsGET(fakeRequest(authHeader)));
+        case "answer_question": return unwrap(directoryQuestionUpdatePATCH(fakeRequest(authHeader, args), ctx));
+        case "delete_question": return unwrap(directoryQuestionDELETE(fakeRequest(authHeader), ctx));
         case "delete": return unwrap(directoryAdminDELETE(fakeRequest(authHeader, undefined, { confirm: String(args.confirm) }), ctx));
       }
     }),

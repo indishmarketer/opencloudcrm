@@ -36,7 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     name, tagline, description, category_id, subcategory, pricing_type,
     website_url, featured, status,
     rating, review_count, pricing_summary, pricing_note,
-    highlights, who_its_for, limitations, quick_details, verified,
+    highlights, who_its_for, limitations, quick_details, verified, badge_page_url, listing_tier,
   } = body;
 
   if (pricing_type !== undefined) {
@@ -48,8 +48,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Invalid status." }, { status: 400 });
   }
 
-  if (website_url !== undefined && !cleanToolUrl(website_url)) {
-    return NextResponse.json({ error: "Enter a valid website or GitHub link starting with https://" }, { status: 400 });
+  if (badge_page_url !== undefined && badge_page_url !== null && badge_page_url !== "" && !cleanToolUrl(badge_page_url)) {
+    return NextResponse.json({ error: "Enter a valid badge page link starting with https://" }, { status: 400 });
+  }
+  if (listing_tier !== undefined && listing_tier !== "free" && listing_tier !== "paid") {
+    return NextResponse.json({ error: "Invalid listing tier." }, { status: 400 });
   }
 
   if (name !== undefined && (typeof name !== "string" || !name.trim() || name.length > 200)) {
@@ -121,6 +124,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       limitations = COALESCE($24, limitations),
       quick_details = COALESCE($25::jsonb, quick_details),
       verified_at = CASE WHEN $26::boolean THEN now() WHEN $11 = 'published' AND verified_at IS NULL THEN now() ELSE verified_at END,
+      badge_page_url = CASE WHEN $27::boolean THEN $28 ELSE badge_page_url END,
+      listing_tier = COALESCE($29, listing_tier),
       updated_at = now()
      WHERE id = $12 AND updated_at = $14::timestamptz
      RETURNING id, slug, status, logo_url, screenshots, screenshot_alts`,
@@ -151,6 +156,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       nextLimitations ?? null,
       nextQuickDetails ?? null,
       verified === true,
+      badge_page_url !== undefined,
+      badge_page_url ? cleanToolUrl(badge_page_url) : null,
+      listing_tier === "free" || listing_tier === "paid" ? listing_tier : null,
     ]
   ).catch(async (error) => {
     await releaseDirectoryAssets(uploaded);

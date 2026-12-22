@@ -10,7 +10,8 @@ import {
   cleanReviewCount,
   cleanTextList,
 } from "@/lib/directoryFields";
-import { cleanToolUrl } from "@/lib/directoryReview";
+import { cleanToolUrl, emitToolReviewEvent } from "@/lib/directoryReview";
+import { findToolLogo, uploadDirectoryAsset } from "@/lib/logoFetch";
 import { prepareDirectoryAssets, releaseDirectoryAssets } from "@/lib/directoryAdminAssets";
 
 export async function GET(req: NextRequest) {
@@ -53,6 +54,7 @@ export async function POST(req: NextRequest) {
   const {
     name, tagline, description, category_id, subcategory, pricing_type, website_url, featured, status,
     rating, review_count, pricing_summary, pricing_note, highlights, who_its_for, limitations, quick_details,
+    verified, auto_fetch_logo, badge_page_url, listing_tier,
   } = body;
 
   if (typeof name !== "string" || !name.trim() || name.length > 200) {
@@ -75,11 +77,25 @@ export async function POST(req: NextRequest) {
   let assets;
   try {
     assets = auth.via === "token" ? await prepareDirectoryAssets(body) : {
-      logoUrl: body.logo_url, screenshots: body.screenshots, screenshotAlts: body.screenshot_alts, uploaded: [],
+      logoUrl: body.logo_url, screenshots: body.screenshots, screenshotAlts: body.screenshot_alts, uploaded: [] as string[],
     };
+    if (auto_fetch_logo === true && !assets.logoUrl) {
+      const fetched = await findToolLogo(cleanUrl).catch(() => null);
+      if (fetched) {
+        const uploadedLogo = await uploadDirectoryAsset(fetched, "directory/logos");
+        assets.logoUrl = uploadedLogo;
+        assets.uploaded.push(uploadedLogo);
+      }
+    }
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid images." }, { status: 400 });
   }
+  const cleanBadgeUrl = typeof badge_page_url === "string" && badge_page_url.trim() ? cleanToolUrl(badge_page_url) : null;
+  if (typeof badge_page_url === "string" && badge_page_url.trim() && !cleanBadgeUrl) {
+    await releaseDirectoryAssets(assets.uploaded);
+    return NextResponse.json({ error: "Enter a valid badge page link starting with https://" }, { status: 400 });
+  }
+  const nextTier = listing_tier === "paid" ? "paid" : "free";
   const screenshots: string[] = Array.isArray(assets.screenshots) ? assets.screenshots : [];
   const alts = Object.fromEntries(screenshots.flatMap((url) => {
     const alt = assets.screenshotAlts?.[url];
@@ -91,10 +107,10 @@ export async function POST(req: NextRequest) {
     const result = await pool.query(
       `INSERT INTO directory_tools
         (slug, name, tagline, description, category_id, subcategory, pricing_type, website_url, logo_url, screenshots, featured, status, screenshot_alts, source,
-         rating, review_count, pricing_summary, pricing_note, highlights, who_its_for, limitations, quick_details, verified_at)
+         rating, review_count, pricing_summary, pricing_note, highlights, who_its_for, limitations, quick_details, verified_at, badge_page_url, listing_tier)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'manual',
-               $14, $15, $16, $17, $18, $19, $20, $21::jsonb, CASE WHEN $12 = 'published' THEN now() ELSE NULL END)
-       RETURNING id, slug, status`,
+               $14, $15, $16, $17, $18, $19, $20, $21::jsonb, CASE WHEN $22::boolean OR $12 = 'published' THEN now() ELSE NULL END, $23, $24)
+       RETURNING id, slug, status, logo_url, screenshots, screenshot_alts`,
       [
         slug,
         name.trim(),
@@ -117,9 +133,16 @@ export async function POST(req: NextRequest) {
         cleanTextList(who_its_for),
         cleanTextList(limitations),
         JSON.stringify(cleanQuickDetails(quick_details)),
+        verified === true,
+        cleanBadgeUrl,
+        nextTier,
       ]
     );
-    return NextResponse.json({ tool: result.rows[0] });
+    const created = result.rows[0];
+    if (created && nextStatus === "published") {
+      await emitToolReviewEvent(created.id, "published").catch(() => {});
+    }
+    return NextResponse.json({ tool: created });
   } catch (err) {
     await releaseDirectoryAssets(assets.uploaded);
     if (isUniqueViolation(err)) {

@@ -174,13 +174,21 @@ export function createTools(apiBase, token) {
     const base = "/api/v1/directory/manage";
     const body = JSON.stringify(args);
     switch (operation) {
-      case "categories": return call("/api/directory/categories");
+      case "categories": return call(`${base}/categories`);
+      case "create_category": return call(`${base}/categories`, { method: "POST", body });
+      case "update_category": return call(`${base}/categories/${id}`, { method: "PATCH", body });
+      case "delete_category": return call(`${base}/categories/${id}`, { method: "DELETE" });
+      case "fetch_logo": return call(`${base}/fetch-logo`, { method: "POST", body });
       case "list": return call(`${base}/tools${args.status ? `?status=${encodeURIComponent(args.status)}` : ""}`);
       case "create": return call(`${base}/tools`, { method: "POST", body });
       case "update": return call(`${base}/tools/${id}`, { method: "PATCH", body });
       case "review": return call(`${base}/tools/${id}/review`, { method: "POST", body });
+      case "check_badge": return call(`${base}/tools/${id}/check-backlink`, { method: "POST" });
       case "edits": return call(`${base}/edits`);
       case "review_edit": return call(`${base}/edits/${id}`, { method: "POST", body });
+      case "questions": return call(`${base}/questions`);
+      case "answer_question": return call(`${base}/questions/${id}`, { method: "PATCH", body });
+      case "delete_question": return call(`${base}/questions/${id}`, { method: "DELETE" });
       case "delete": return call(`${base}/tools/${id}?confirm=${args.confirm}`, { method: "DELETE" });
     }
   });

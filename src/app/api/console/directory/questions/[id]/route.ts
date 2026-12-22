@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 <p><a href="${escapeHtml(toolUrl)}">View ${escapeHtml(tool.name)} on ${escapeHtml(SITE_NAME)}</a></p>`;
       await sendEmail({
         to: row.asker_email,
-        subject: `Answer to your question about ${tool.name} — ${SITE_NAME}`,
+        subject: `Answer to your question about ${tool.name}: ${SITE_NAME}`,
         html,
         purpose: "transactional",
       }).catch(() => {});

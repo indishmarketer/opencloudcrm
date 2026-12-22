@@ -39,4 +39,16 @@ test("the local MCP client uses the scoped administration endpoints", async (t) 
   assert.deepEqual(JSON.parse(fetch.mock.calls[1].arguments[1].body), { tagline: "A new tagline" });
   assert.equal(fetch.mock.calls[2].arguments[0].pathname, "/api/v1/directory/manage/tools/3/review");
   assert.deepEqual(JSON.parse(fetch.mock.calls[2].arguments[1].body), { action: "approve" });
+
+  await tools.find((item) => item.name === "check_directory_badge").handler({ id: 3 });
+  await tools.find((item) => item.name === "create_directory_category").handler({ name: "AI Video" });
+  await tools.find((item) => item.name === "fetch_directory_tool_logo").handler({ domain: "n8n.io" });
+  await tools.find((item) => item.name === "list_directory_questions").handler({});
+  await tools.find((item) => item.name === "answer_directory_question").handler({ id: 9, answer: "Yes, REST API is supported." });
+
+  assert.equal(fetch.mock.calls[3].arguments[0].pathname, "/api/v1/directory/manage/tools/3/check-backlink");
+  assert.equal(fetch.mock.calls[4].arguments[0].pathname, "/api/v1/directory/manage/categories");
+  assert.equal(fetch.mock.calls[5].arguments[0].pathname, "/api/v1/directory/manage/fetch-logo");
+  assert.equal(fetch.mock.calls[6].arguments[0].pathname, "/api/v1/directory/manage/questions");
+  assert.equal(fetch.mock.calls[7].arguments[0].pathname, "/api/v1/directory/manage/questions/9");
 });
