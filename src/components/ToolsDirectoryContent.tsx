@@ -18,12 +18,41 @@ export default async function ToolsDirectoryContent({ blocks, pricing, category,
     listCategoriesWithCounts(), listPublishedTools(), getDirectoryListingPrice(),
   ]);
   const jsonLd = {
-    "@context": "https://schema.org", "@type": "CollectionPage",
-    name: "Tools & Software Directory", url: `${SITE_URL}/tools`,
-    mainEntity: { "@type": "ItemList", itemListElement: tools.map((tool, index) => ({
-      "@type": "ListItem", position: index + 1,
-      url: `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}`, name: tool.name,
-    })) },
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Tools Directory", item: `${SITE_URL}/tools` },
+        ],
+      },
+      {
+        "@type": "CollectionPage",
+        name: "Tools & Software Directory",
+        description:
+          "Browse reviewed AI tools, automation platforms, CRMs, and marketing software sorted by category and pricing.",
+        url: `${SITE_URL}/tools`,
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: `${SITE_URL}/tools?q={search_term_string}`,
+          },
+          "query-input": "required name=search_term_string",
+        },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: tools.length,
+          itemListElement: tools.map((tool, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            url: `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}`,
+            name: tool.name,
+          })),
+        },
+      },
+    ],
   };
   const data = {
     tools: tools.map((tool) => ({

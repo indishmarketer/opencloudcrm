@@ -2,7 +2,6 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { defaultOgImages } from "@/lib/ogImage";
 import {
   getPublishedToolBySlug,
   listCategoriesWithCounts,
@@ -16,6 +15,7 @@ import ToolPageQuickNav from "@/components/ToolPageQuickNav";
 import ToolScreenshotsGallery from "@/components/ToolScreenshotsGallery";
 import ToolAskQuestionButton from "@/components/ToolAskQuestionButton";
 import ToolHeroCompareButton from "@/components/ToolHeroCompareButton";
+import ToolShareButton from "@/components/ToolShareButton";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
@@ -23,7 +23,6 @@ import {
   PRICING_LABELS,
   metaFromDescription,
   parseStructuredToolContent,
-  screenshotAlt,
   type QuickDetailRow,
 } from "@/lib/directoryFields";
 import PageBlocks from "@/components/pageBlocks/PageBlocks";
@@ -63,20 +62,27 @@ export async function generateMetadata({
   const tool = await getPublishedToolBySlug(slug);
   if (!tool || tool.category_slug !== category) return {};
   const canonicalPath = `/tools/${tool.category_slug}/${tool.slug}`;
+  const ogImageUrl = `/tools/${tool.category_slug}/${tool.slug}/opengraph-image`;
   const description = metaFromDescription(tool.description) || tool.tagline || `${tool.name} in our tools directory.`;
+  const ogTitle = `${tool.name} — ${tool.category_name || "Software"} Review & Pricing`;
   return {
     title: tool.name,
     description,
     alternates: { canonical: canonicalPath },
     openGraph: {
-      title: tool.name,
+      type: "website",
+      title: ogTitle,
       description,
       url: canonicalPath,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      images: tool.screenshots[0]
-        ? [{ url: tool.screenshots[0], alt: screenshotAlt(tool.name, tool.screenshots[0], tool.screenshot_alts, 0) }]
-        : tool.logo_url ? [{ url: tool.logo_url, alt: tool.name }] : await defaultOgImages(),
+      images: [{ url: ogImageUrl, width: 1200, height: 630, alt: `${tool.name} overview` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: ogTitle,
+      description,
+      images: [ogImageUrl],
     },
   };
 }
@@ -142,19 +148,80 @@ export default async function DirectoryToolPage({
         },
       ];
 
+  const schemaImages = Array.from(
+    new Set([
+      ...tool.screenshots,
+      ...(tool.logo_url ? [tool.logo_url] : []),
+      `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}/opengraph-image`,
+    ]),
+  );
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: tool.name,
-    description: tool.tagline || metaFromDescription(tool.description) || undefined,
-    applicationCategory: tool.category_name,
-    operatingSystem: "Web",
-    url: `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}`,
-    sameAs: tool.website_url,
-    image: tool.logo_url || undefined,
-    ...(tool.pricing_type === "free" || tool.pricing_type === "free_api"
-      ? { offers: { "@type": "Offer", price: 0, priceCurrency: "USD" } }
-      : {}),
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Tools Directory", item: `${SITE_URL}/tools` },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: tool.category_name || "Category",
+            item: `${SITE_URL}/tools/${tool.category_slug}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: tool.name,
+            item: `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}`,
+          },
+        ],
+      },
+      {
+        "@type": "SoftwareApplication",
+        name: tool.name,
+        description: tool.tagline || metaFromDescription(tool.description) || undefined,
+        applicationCategory: tool.category_name,
+        operatingSystem: "Web",
+        url: `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}`,
+        sameAs: tool.website_url,
+        image: schemaImages,
+        ...(tool.screenshots.length > 0 ? { screenshot: tool.screenshots } : {}),
+        ...(highlights.length > 0 ? { featureList: highlights } : {}),
+        ...(tool.created_at ? { datePublished: tool.created_at } : {}),
+        ...(tool.updated_at ? { dateModified: tool.updated_at } : {}),
+        ...(tool.rating != null
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: Number(tool.rating),
+                bestRating: 5,
+                worstRating: 1,
+                ratingCount: Math.max(1, Number(tool.review_count) || 1),
+              },
+            }
+          : {}),
+        ...(tool.pricing_type === "free" || tool.pricing_type === "free_api"
+          ? { offers: { "@type": "Offer", price: 0, priceCurrency: "USD" } }
+          : {}),
+      },
+      ...(answeredQuestions.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: answeredQuestions.map((qa) => ({
+                "@type": "Question",
+                name: qa.question,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: qa.answer || "",
+                },
+              })),
+            },
+          ]
+        : []),
+    ],
   };
 
   return (
@@ -266,6 +333,13 @@ export default async function DirectoryToolPage({
                     rating: t.rating,
                     pricing_type: t.pricing_type,
                   }))}
+                />
+                <ToolShareButton
+                  title={`${tool.name} — ${tool.category_name || "Tool"} Review & Details`}
+                  subtitle={tool.tagline || undefined}
+                  path={`/tools/${tool.category_slug}/${tool.slug}`}
+                  variant="dark"
+                  label="Share Tool"
                 />
               </div>
               <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-xs text-paper/65">

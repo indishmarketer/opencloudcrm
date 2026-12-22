@@ -5,7 +5,7 @@ import { applyMergeTags } from "@/lib/pageBlocks";
 import type { PageSnapshot } from "@/lib/sitePagesShape";
 import { getPublishedPage } from "@/lib/sitePages";
 import PageBlocks, { mergeVars } from "@/components/pageBlocks/PageBlocks";
-import { ogImagesFrom, sharePageMetadata } from "@/lib/ogImage";
+import { dynamicOgCardUrl, ogImagesFrom, sharePageMetadata } from "@/lib/ogImage";
 import { OG_LOCALE } from "@/config/brand";
 
 /** Title/description/OG/robots for a page-builder page. The meta title
@@ -35,8 +35,10 @@ export async function sitePageMetadata(page: PageSnapshot, path: string, fallbac
     || `Learn more about ${title} from ${siteName}.`;
   const artwork = hero || page.blocks.find((block) => block.type === "image" && block.props.image);
   const artworkUrl = typeof artwork?.props.image === "string" ? artwork.props.image : "";
-  const images = page.ogImage ? [{ url: page.ogImage, alt: title }]
-    : fallbackImages || (artworkUrl ? [{ url: artworkUrl, alt: title }] : ogImagesFrom(identity.ogImageUrl));
+  const images = page.ogImage ? [{ url: page.ogImage, width: 1200, height: 630, alt: title }]
+    : fallbackImages || (artworkUrl ? [{ url: artworkUrl, width: 1200, height: 630, alt: title }]
+    : path !== "/" ? [{ url: dynamicOgCardUrl({ title, description, eyebrow: siteName }), width: 1200, height: 630, alt: title }]
+    : ogImagesFrom(identity.ogImageUrl));
   return {
     ...fallback,
     title: path === "/" ? { absolute: title } : title,

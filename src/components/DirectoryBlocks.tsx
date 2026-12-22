@@ -171,7 +171,7 @@ export function DirectoryLogosBlock({ props }: { props: Record<string, unknown> 
       <div className="tool-logo-marquee gap-4">
         {[...directory.heroLogos, ...directory.heroLogos].map((tool, index) => (
           <span key={`${tool.slug}-${index}`} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10 p-2">
-            <SafeImage src={tool.logo_url} alt="" width={40} height={40} className="h-9 w-9 object-contain opacity-80" />
+            <SafeImage src={tool.logo_url} alt={`${tool.name} logo`} width={40} height={40} className="h-9 w-9 object-contain opacity-80" />
           </span>
         ))}
       </div>

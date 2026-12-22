@@ -140,6 +140,14 @@ const websiteJsonLd = (siteName: string) => ({
   name: siteName,
   url: SITE_URL,
   publisher: { "@id": `${SITE_URL}/#organization` },
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE_URL}/tools?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
 });
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

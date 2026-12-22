@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { listCategoriesWithCounts } from "@/lib/directory";
 import ToolSubmitForm, { type SubmitCheckout } from "@/components/ToolSubmitForm";
-import { defaultOgImages } from "@/lib/ogImage";
+import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { getCheckoutRegion, accountPhone } from "@/lib/checkoutRegion";
@@ -25,12 +25,19 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     alternates: { canonical: "/tools/submit" },
     openGraph: {
+      type: "website",
       title: TITLE,
       description,
       url: "/tools/submit",
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      images: await defaultOgImages(),
+      images: [{ url: "/tools/submit/opengraph-image", width: 1200, height: 630, alt: TITLE }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: TITLE,
+      description,
+      images: ["/tools/submit/opengraph-image"],
     },
   };
 }
@@ -87,8 +94,29 @@ export default async function SubmitToolPage() {
     phone,
   };
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Tools Directory", item: `${SITE_URL}/tools` },
+          { "@type": "ListItem", position: 3, name: "Submit Your Tool", item: `${SITE_URL}/tools/submit` },
+        ],
+      },
+      {
+        "@type": "WebPage",
+        name: TITLE,
+        url: `${SITE_URL}/tools/submit`,
+        description: `Submit a software or AI tool to the ${SITE_NAME} directory without needing an account.`,
+      },
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       {mine.rows.length > 0 && (
         <DirectoryListingInProgress
           listings={mine.rows}

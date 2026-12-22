@@ -8,7 +8,6 @@ import { listCategories, listPublishedTools } from "@/lib/directory";
 import CategoryToolsGrid from "@/components/CategoryToolsGrid";
 import SubmitToolCta from "@/components/SubmitToolCta";
 import { getPublishedPage } from "@/lib/sitePages";
-import { defaultOgImages } from "@/lib/ogImage";
 
 export const revalidate = 300;
 
@@ -29,17 +28,26 @@ export async function generateMetadata({
   const description =
     category.description || `Compare the best ${category.name.toLowerCase()} for marketers, coaches, and small businesses.`;
   const canonicalPath = `/tools/${slug}`;
+  const ogImageUrl = `/tools/${slug}/opengraph-image`;
+  const title = `${category.name}: Compare the Best Options`;
   return {
-    title: `${category.name}: Compare the Best Options`,
+    title,
     description,
     alternates: { canonical: canonicalPath },
     openGraph: {
+      type: "website",
       title: category.name,
       description,
       url: canonicalPath,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      images: await defaultOgImages(),
+      images: [{ url: ogImageUrl, width: 1200, height: 630, alt: category.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImageUrl],
     },
     // An empty category is a thin page. Keep it out of search until it has tools.
     ...(tools.length === 0 ? { robots: { index: false, follow: true } } : {}),
@@ -65,19 +73,32 @@ export default async function DirectoryCategoryPage({
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: category.name,
-    ...(category.description ? { description: category.description } : {}),
-    url: `${SITE_URL}/tools/${slug}`,
-    mainEntity: {
-      "@type": "ItemList",
-      itemListElement: tools.map((t, i) => ({
-        "@type": "ListItem",
-        position: i + 1,
-        url: `${SITE_URL}/tools/${slug}/${t.slug}`,
-        name: t.name,
-      })),
-    },
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Tools Directory", item: `${SITE_URL}/tools` },
+          { "@type": "ListItem", position: 3, name: category.name, item: `${SITE_URL}/tools/${slug}` },
+        ],
+      },
+      {
+        "@type": "CollectionPage",
+        name: category.name,
+        ...(category.description ? { description: category.description } : {}),
+        url: `${SITE_URL}/tools/${slug}`,
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: tools.length,
+          itemListElement: tools.map((t, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: `${SITE_URL}/tools/${slug}/${t.slug}`,
+            name: t.name,
+          })),
+        },
+      },
+    ],
   };
 
   return (

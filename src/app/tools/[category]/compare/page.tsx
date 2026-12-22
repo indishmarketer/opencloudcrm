@@ -5,7 +5,9 @@ import { listCategories, listPublishedTools } from "@/lib/directory";
 import { getPublishedPage } from "@/lib/sitePages";
 import ToolComparisonMatrix from "@/components/ToolComparisonMatrix";
 import SubmitToolCta from "@/components/SubmitToolCta";
-import { SITE_NAME } from "@/config/brand";
+import { SITE_NAME, OG_LOCALE } from "@/config/brand";
+import { SITE_URL } from "@/lib/liveSiteUrl";
+import { serializeJsonLd } from "@/lib/jsonLd";
 
 export const revalidate = 300;
 
@@ -34,21 +36,45 @@ export async function generateMetadata({
   const matched = requested
     .map((s) => allTools.find((t) => t.slug === s))
     .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  const sortedSlugs = Array.from(new Set(matched.map((t) => t.slug))).sort();
 
   const title =
     matched.length >= 2
-      ? `Compare ${matched.map((t) => t.name).join(" vs ")} — ${category.name}`
+      ? `${matched.map((t) => t.name).join(" vs ")} — ${category.name} Comparison`
       : `Compare ${category.name} Tools`;
   const description =
     matched.length >= 2
-      ? `Side-by-side comparison of ${matched.map((t) => t.name).join(", ")}: pricing, features, who each tool is for, and limitations.`
+      ? `Side-by-side comparison of ${matched.map((t) => t.name).join(", ")}: pricing, ratings, features, who each tool is for, and limitations.`
       : `Compare the top ${category.name.toLowerCase()} side by side on ${SITE_NAME}.`;
+  const canonicalUrl =
+    matched.length >= 2
+      ? `/tools/${slug}/compare?tools=${sortedSlugs.map(encodeURIComponent).join(",")}`
+      : `/tools/${slug}/compare`;
+  const ogImageUrl =
+    matched.length >= 2
+      ? `/api/og/tools/compare?category=${encodeURIComponent(slug)}&tools=${encodeURIComponent(sortedSlugs.join(","))}`
+      : `/tools/${slug}/compare/opengraph-image`;
 
   return {
     title,
     description,
-    alternates: { canonical: `/tools/${slug}/compare` },
-    robots: { index: false, follow: true },
+    alternates: { canonical: canonicalUrl },
+    robots: { index: matched.length >= 2, follow: true },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: SITE_NAME,
+      locale: OG_LOCALE,
+      images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImageUrl],
+    },
   };
 }
 
@@ -71,8 +97,71 @@ export default async function DirectoryCategoryComparePage({
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const matched = selectedSlugs
+    .map((s) => allTools.find((t) => t.slug === s))
+    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  const schemaTools =
+    matched.length >= 2
+      ? matched.slice(0, 4)
+      : matched.length === 1
+        ? [matched[0], ...allTools.filter((t) => t.slug !== matched[0].slug).slice(0, 1)]
+        : allTools.slice(0, 3);
+  const canonicalUrl =
+    matched.length >= 2
+      ? `${SITE_URL}/tools/${category.slug}/compare?tools=${Array.from(new Set(matched.map((t) => t.slug))).sort().map(encodeURIComponent).join(",")}`
+      : `${SITE_URL}/tools/${category.slug}/compare`;
+  const pageTitle =
+    schemaTools.length >= 2
+      ? `Compare ${schemaTools.map((t) => t.name).join(" vs ")} — ${category.name}`
+      : `Compare ${category.name}`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Tools Directory", item: `${SITE_URL}/tools` },
+          { "@type": "ListItem", position: 3, name: category.name, item: `${SITE_URL}/tools/${category.slug}` },
+          { "@type": "ListItem", position: 4, name: "Compare", item: canonicalUrl },
+        ],
+      },
+      {
+        "@type": "ItemList",
+        name: pageTitle,
+        url: canonicalUrl,
+        numberOfItems: schemaTools.length,
+        itemListElement: schemaTools.map((t, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          item: {
+            "@type": "SoftwareApplication",
+            name: t.name,
+            url: `${SITE_URL}/tools/${category.slug}/${t.slug}`,
+            applicationCategory: category.name,
+            operatingSystem: "Web",
+            ...(t.logo_url ? { image: t.logo_url } : {}),
+            ...(t.rating != null
+              ? {
+                  aggregateRating: {
+                    "@type": "AggregateRating",
+                    ratingValue: Number(t.rating),
+                    bestRating: 5,
+                    worstRating: 1,
+                    ratingCount: Math.max(1, Number(t.review_count) || 1),
+                  },
+                }
+              : {}),
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-12 sm:py-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sm text-ink-soft">
           <Link

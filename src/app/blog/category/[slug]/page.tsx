@@ -2,7 +2,7 @@ import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import SafeImage from "@/components/SafeImage";
 import type { Metadata } from "next";
-import { defaultOgImages } from "@/lib/ogImage";
+import { dynamicOgCardUrl } from "@/lib/ogImage";
 import { notFound } from "next/navigation";
 import { getPublicPosts } from "@/lib/blogPosts";
 import { getBlogCategories } from "@/lib/blogCategories";
@@ -31,17 +31,28 @@ export async function generateMetadata({
   const title = page > 1 ? `${category.name} - Page ${page}` : category.name;
   const description = category.description || `Read articles about ${category.name} from ${SITE_NAME}.`;
 
+  const images = category.image
+    ? [{ url: category.image, width: 1200, height: 650, alt: category.image_alt || category.name }]
+    : [{ url: dynamicOgCardUrl({ title: category.name, description, eyebrow: "Blog Category" }), width: 1200, height: 630, alt: category.name }];
+
   return {
     title,
     description,
     alternates: { canonical: canonicalUrl },
     openGraph: {
+      type: "website",
       title,
       description,
       url: canonicalUrl,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      images: category.image ? [{ url: category.image, width: 1200, height: 650, alt: category.image_alt || category.name }] : await defaultOgImages(),
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images,
     },
   };
 }
@@ -68,20 +79,32 @@ export default async function BlogCategoryPage({
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: category.name,
-    description: category.description,
-    url: `${BASE_URL}/blog/category/${category.slug}`,
-    ...(category.image ? { image: category.image } : {}),
-    mainEntity: {
-      "@type": "ItemList",
-      itemListElement: posts.map((p, i) => ({
-        "@type": "ListItem",
-        position: i + 1,
-        url: `${BASE_URL}/blog/${p.slug}`,
-        name: p.title,
-      })),
-    },
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: BASE_URL },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${BASE_URL}/blog` },
+          { "@type": "ListItem", position: 3, name: category.name, item: `${BASE_URL}/blog/category/${category.slug}` },
+        ],
+      },
+      {
+        "@type": "CollectionPage",
+        name: category.name,
+        description: category.description,
+        url: `${BASE_URL}/blog/category/${category.slug}`,
+        ...(category.image ? { image: category.image } : {}),
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: posts.map((p, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: `${BASE_URL}/blog/${p.slug}`,
+            name: p.title,
+          })),
+        },
+      },
+    ],
   };
 
   return (

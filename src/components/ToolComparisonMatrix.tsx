@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import SafeImage from "@/components/SafeImage";
 import BrandSelect from "@/components/BrandSelect";
 import { StarRating } from "@/components/DirectoryToolCard";
+import ToolShareButton from "@/components/ToolShareButton";
 import {
   PRICING_LABELS,
   parseStructuredToolContent,
@@ -99,9 +100,15 @@ export default function ToolComparisonMatrix({
   }, [enriched]);
 
   function updateSlugs(next: string[]) {
-    const unique = [...new Set(next)].slice(0, 4);
+    const unique = [...new Set(next)].slice(0, 4).sort();
     router.replace(`/tools/${categorySlug}/compare?tools=${unique.map(encodeURIComponent).join(",")}`);
   }
+
+  const sharePath = `/tools/${categorySlug}/compare?tools=${selectedTools
+    .map((t) => encodeURIComponent(t.slug))
+    .sort()
+    .join(",")}`;
+  const shareTitle = `${selectedTools.map((t) => t.name).join(" vs ")} — ${categoryName} Comparison`;
 
   const remainingOptions = allToolsInCategory
     .filter((t) => !selectedTools.some((s) => s.slug === t.slug))
@@ -131,7 +138,7 @@ export default function ToolComparisonMatrix({
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-soft px-3 py-1 text-xs font-medium text-ink"
             >
               {t.logo_url && (
-                <SafeImage src={t.logo_url} alt="" width={16} height={16} className="h-4 w-4 rounded-sm object-contain" />
+                <SafeImage src={t.logo_url} alt={`${t.name} logo`} width={16} height={16} className="h-4 w-4 rounded-sm object-contain" />
               )}
               <span>{t.name}</span>
               {selectedTools.length > 2 && (
@@ -148,17 +155,26 @@ export default function ToolComparisonMatrix({
           ))}
         </div>
 
-        {selectedTools.length < 4 && remainingOptions.length > 0 && (
-          <BrandSelect
-            value=""
-            onChange={(slug) => { if (slug) updateSlugs([...selectedTools.map((t) => t.slug), slug]); }}
-            options={remainingOptions}
-            placeholder="+ Add tool to compare"
-            searchable
-            searchPlaceholder={`Search ${categoryName}...`}
-            className="w-full sm:w-56"
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          {selectedTools.length < 4 && remainingOptions.length > 0 && (
+            <BrandSelect
+              value=""
+              onChange={(slug) => { if (slug) updateSlugs([...selectedTools.map((t) => t.slug), slug]); }}
+              options={remainingOptions}
+              placeholder="+ Add tool to compare"
+              searchable
+              searchPlaceholder={`Search ${categoryName}...`}
+              className="w-full sm:w-56"
+            />
+          )}
+          <ToolShareButton
+            title={shareTitle}
+            subtitle={`Share this side-by-side ${categoryName.toLowerCase()} comparison`}
+            path={sharePath}
+            variant="light"
+            label="Share comparison"
           />
-        )}
+        </div>
       </div>
 
       {/* Side-by-side matrix */}

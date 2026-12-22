@@ -46,19 +46,11 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
         label: "Servers",
         columns: [
           {
-            title: "Find Servers",
+            title: "",
             links: [
               link("VPS & GPU Server Finder", "/servers", "Compare cloud servers by workload, specs, and cost"),
               link("Compare VPS Plans", "/servers/vps", "Filter plans by CPU, RAM, storage, and pricing"),
               link("Compare GPU Rentals", "/servers/gpu", "Compare GPU models, VRAM, and hourly rates"),
-            ],
-          },
-          {
-            title: "Providers & Guides",
-            links: [
-              link("All Hosting Providers", "/servers/providers", "Browse verified VPS and GPU cloud hosts"),
-              link("Self-Host AI on a VPS", "/guides/host-uncensored-ai-on-vps", "Setup tutorials and commands for open AI models"),
-              link("Comparison Methodology", "/servers/methodology", "Pricing assumptions and benchmark verification"),
             ],
           },
         ],

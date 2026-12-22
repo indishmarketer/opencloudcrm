@@ -14,7 +14,7 @@ const SERVERS_DROPDOWN: HeaderItem = {
   label: "Servers",
   columns: [
     {
-      title: "Find Servers",
+      title: "",
       links: [
         {
           label: "VPS & GPU Server Finder",
@@ -30,26 +30,6 @@ const SERVERS_DROPDOWN: HeaderItem = {
           label: "Compare GPU Rentals",
           href: "/servers/gpu",
           description: "Compare GPU models, VRAM, and hourly rates",
-        },
-      ],
-    },
-    {
-      title: "Providers & Guides",
-      links: [
-        {
-          label: "All Hosting Providers",
-          href: "/servers/providers",
-          description: "Browse verified VPS and GPU cloud hosts",
-        },
-        {
-          label: "Self-Host AI on a VPS",
-          href: "/guides/host-uncensored-ai-on-vps",
-          description: "Setup tutorials and commands for open AI models",
-        },
-        {
-          label: "Comparison Methodology",
-          href: "/servers/methodology",
-          description: "Pricing assumptions and benchmark verification",
         },
       ],
     },
@@ -85,7 +65,9 @@ function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
     }
     const columns = item.columns
       .map((column) => {
-        const filteredLinks = column.links.filter((link) => !isRetiredPublicPath(link.href));
+        const filteredLinks = column.links.filter(
+          (link) => !isRetiredPublicPath(link.href) && link.href !== "/servers/methodology",
+        );
         // Add "Submit your tool" beside "Tools directory" if not already present.
         if (
           filteredLinks.some((l) => l.href === "/tools") &&

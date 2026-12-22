@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { defaultOgImages } from "@/lib/ogImage";
+import { dynamicOgCardUrl } from "@/lib/ogImage";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,6 +33,9 @@ export async function generateMetadata({
   if (!course.published && !(await getAdminSession())) return {};
   const canonicalPath = `/courses/${course.slug}`;
   const description = course.description || course.subtitle || `Explore ${course.title} from ${SITE_NAME}.`;
+  const images = course.cover_image_url
+    ? [{ url: course.cover_image_url, width: 1200, height: 630, alt: course.title }]
+    : [{ url: dynamicOgCardUrl({ title: course.title, description, eyebrow: "Course" }), width: 1200, height: 630, alt: course.title }];
   return {
     title: course.title,
     description,
@@ -44,7 +47,13 @@ export async function generateMetadata({
       url: canonicalPath,
       siteName: SITE_NAME,
       locale: OG_LOCALE,
-      images: course.cover_image_url ? [{ url: course.cover_image_url, alt: course.title }] : await defaultOgImages(),
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: course.title,
+      description,
+      images,
     },
     ...(!course.published ? { robots: { index: false, follow: false } } : {}),
   };

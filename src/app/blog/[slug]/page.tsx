@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { defaultOgImages } from "@/lib/ogImage";
+import { dynamicOgCardUrl } from "@/lib/ogImage";
 import { notFound } from "next/navigation";
 import { resolveImage } from "@/lib/images";
 import { getPublicPost, getPublicPosts, getPostBySlug } from "@/lib/blogPosts";
@@ -54,7 +54,7 @@ export async function generateMetadata({
   const post = toFullPost(row);
   const ogImageUrl = resolveImage(post.og_image || post.feature_image);
   const title = post.meta_title || post.title;
-  const description = post.meta_description || post.custom_excerpt || indexEntry.excerpt || `Read ${post.title} on ${SITE_NAME}.`;
+  const description = post.meta_description || post.custom_excerpt || indexEntry.excerpt || `Read ${post.title} on ${SITE_NAME}.`; const images = ogImageUrl ? [{ url: ogImageUrl, width: 1200, height: 650, alt: post.feature_image_alt || title }] : [{ url: dynamicOgCardUrl({ title, description, eyebrow: "Blog", badge: indexEntry.category || undefined }), width: 1200, height: 630, alt: title }];
   return {
     title,
     description,
@@ -64,14 +64,14 @@ export async function generateMetadata({
       description,
       url: SITE_URL + "/blog/" + post.slug,
       siteName: SITE_NAME,
-      locale: OG_LOCALE,
-      images: ogImageUrl
-        ? [{ url: ogImageUrl, width: 1200, height: 650, alt: title }]
-        : await defaultOgImages(),
+      locale: OG_LOCALE, images,
+      /* */
+      /* */
+      /* */
       type: "article",
       publishedTime: indexEntry.published_at,
       modifiedTime: post.sources_reviewed_at || undefined,
-    },
+    }, twitter: { card: "summary_large_image", title, description, images },
   };
 }
 

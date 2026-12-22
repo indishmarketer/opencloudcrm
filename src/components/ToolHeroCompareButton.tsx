@@ -59,7 +59,8 @@ export default function ToolHeroCompareButton({
   function goCompare() {
     if (picked.length === 0) return;
     setOpen(false);
-    router.push(`/tools/${categorySlug}/compare?tools=${[currentTool.slug, ...picked].map(encodeURIComponent).join(",")}`);
+    const ordered = [currentTool.slug, ...picked].map((s) => encodeURIComponent(s)).sort();
+    router.push(`/tools/${categorySlug}/compare?tools=${ordered.join(",")}`);
   }
 
   return (
@@ -126,7 +127,7 @@ export default function ToolHeroCompareButton({
                       }`}
                     >
                       {t.logo_url ? (
-                        <SafeImage src={t.logo_url} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-lg border border-line bg-white object-contain p-0.5" />
+                        <SafeImage src={t.logo_url} alt={`${t.name} logo`} width={28} height={28} className="h-7 w-7 shrink-0 rounded-lg border border-line bg-white object-contain p-0.5" />
                       ) : (
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-xs font-semibold text-accent">
                           {t.name.slice(0, 1).toUpperCase()}

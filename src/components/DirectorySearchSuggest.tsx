@@ -352,7 +352,7 @@ export default function DirectorySearchSuggest({
                         {item.logoUrl ? (
                           <SafeImage
                             src={item.logoUrl}
-                            alt=""
+                            alt={`${item.label} logo`}
                             width={28}
                             height={28}
                             className="h-7 w-7 shrink-0 rounded-lg border border-line bg-white object-contain p-0.5"

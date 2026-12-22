@@ -20,6 +20,28 @@ import { getSiteIdentity, resolveSiteName } from "@/lib/siteIdentity";
 /** Site-wide brand image, used when the console has no OG image set. */
 export const BRAND_OG_IMAGE = `${assetUrl("brand/og-default.png")}?v=${OG_ASSET_VERSION}`;
 
+export function dynamicOgCardUrl({
+  title,
+  description,
+  eyebrow,
+  badge,
+  theme = "dark",
+}: {
+  title: string;
+  description?: string;
+  eyebrow?: string;
+  badge?: string;
+  theme?: "dark" | "light";
+}): string {
+  const params = new URLSearchParams();
+  if (title.trim()) params.set("title", title.trim().slice(0, 120));
+  if (description?.trim()) params.set("subtitle", description.trim().slice(0, 200));
+  if (eyebrow?.trim()) params.set("eyebrow", eyebrow.trim().slice(0, 60));
+  if (badge?.trim()) params.set("badge", badge.trim().slice(0, 48));
+  if (theme === "light") params.set("theme", "light");
+  return `/api/og/card?${params.toString()}`;
+}
+
 /** 1200x630 is the size both Facebook and Twitter crop toward; stating it
  * lets a crawler lay out the card before it has fetched the file. */
 export function ogImagesFrom(ogImageUrl?: string | null) {
@@ -42,7 +64,12 @@ export async function sharePageMetadata(
   image?: string | null,
 ): Promise<Metadata> {
   const identity = await getSiteIdentity();
-  const images = image ? [{ url: image, alt: title }] : ogImagesFrom(identity.ogImageUrl);
+  const siteName = resolveSiteName(identity);
+  const images = image
+    ? [{ url: image, width: 1200, height: 630, alt: title }]
+    : path !== "/" && title
+    ? [{ url: dynamicOgCardUrl({ title, description, eyebrow: siteName }), width: 1200, height: 630, alt: title }]
+    : ogImagesFrom(identity.ogImageUrl);
   return {
     title,
     description,
@@ -52,7 +79,7 @@ export async function sharePageMetadata(
       title,
       description,
       url: path,
-      siteName: resolveSiteName(identity),
+      siteName,
       locale: OG_LOCALE,
       images,
     },
