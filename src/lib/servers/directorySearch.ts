@@ -7,13 +7,14 @@ import { moneyUnits } from "@/lib/servers/pricing";
 
 export const productDocumentSchema = z.object({
   facts: z.array(z.object({label:z.string(),value:z.string()})).default([]),
+  best_for: z.array(z.string()).default([]),
   id: z.number().int(), name: z.string(), slug: z.string(), provider_id: z.number().int(), provider_name: z.string(), provider_slug: z.string(),
   logo_url: z.string().nullable(), category: z.enum(["vps", "gpu", "cloud"]), summary: z.string(), aliases: z.array(z.string()), tags: z.array(z.string()),
   vcpu: z.number().nullable(), ram_gb: z.number().nullable(), storage_gb: z.number().nullable(), storage_type: z.string(), management: z.string(),
   gpu_model: z.string().nullable(), gpu_count: z.number().nullable(), vram_gb: z.number().nullable(), price: manualPriceSchema.nullable(), version: z.number(), path: z.string(),
 });
 export type DirectoryProduct = z.infer<typeof productDocumentSchema>;
-export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1) }).strict();
+export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1), sort: z.enum(["match", "cost"]).default("match") }).strict();
 export type DirectoryQuery = z.infer<typeof directoryQuerySchema>;
 export type DirectoryResult = { products: DirectoryProduct[]; total: number; page: number; suggestions: string[]; unresolved: boolean; version: string; notice: string };
 const phrase = (s: string) => searchWords(s).join(" ");
@@ -22,7 +23,7 @@ const contains = (text: string, term: string) => (` ${text} `).includes(` ${term
 export function nativeDirectorySearch(products: DirectoryProduct[], query: DirectoryQuery, version: string, now = Date.now()) {
   const facets = { providers: [...new Map(products.map((p) => [p.provider_slug, { value: p.provider_slug, label: p.provider_name }])).values()], regions: [], gpuModels: [...new Set(products.flatMap((p) => p.gpu_model ? [p.gpu_model] : []))], currencies: [], storageTypes: [] };
   const parsed = parseServerSearch(query.q, facets);
-  const f = { ...defaultFilters(), ...parsed.patch };
+  const f = { ...defaultFilters(), sort: query.sort, ...parsed.patch };
   const normalized = phrase(query.q);
   const namedProviders = products.filter((p) => contains(normalized, phrase(p.provider_name)) || contains(normalized, phrase(p.provider_slug))).map((p) => p.provider_id);
   const namedPlans = products.filter((p) => contains(normalized, phrase(p.name)) || p.aliases.some((a) => contains(normalized, phrase(a))));

@@ -16,7 +16,7 @@ export async function directoryProviders():Promise<DirectoryProvider[]> {
 }
 
 export async function directorySnapshot(): Promise<{ products: DirectoryProduct[]; version: string }> {
-  const result = await pool.query(`SELECT d.document || jsonb_build_object('facts',coalesce(p.content->'facts','[]'::jsonb)) AS document, x.version::text AS catalog_version FROM server_directory_version x
+  const result = await pool.query(`SELECT d.document || jsonb_build_object('facts',coalesce(p.content->'facts','[]'::jsonb),'best_for',coalesce(p.content->'best_for','[]'::jsonb)) AS document, x.version::text AS catalog_version FROM server_directory_version x
     LEFT JOIN (server_directory_documents d JOIN server_plans p ON p.id=d.plan_id JOIN server_providers v ON v.id=p.provider_id)
     ON p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL
     WHERE x.id=1 ORDER BY d.plan_id LIMIT 2000`);

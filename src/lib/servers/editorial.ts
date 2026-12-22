@@ -16,6 +16,10 @@ export const editorialSchema = z.object({
   gallery: z.array(z.object({ url, alt: z.string().max(300) }).strict()).max(12).default([]),
   faqs: z.array(z.object({ question: z.string().trim().min(1).max(200), answer: z.string().trim().min(1).max(2000) }).strict()).max(12).default([]),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  best_for: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
+  limitations: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
+  pros: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
+  cons: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
   manual_price: manualPriceSchema.nullable().default(null),
 }).strict();
 export type Editorial = z.infer<typeof editorialSchema>;

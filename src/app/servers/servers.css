@@ -345,11 +345,13 @@
 .sd-compare-tray{bottom:80px}.sd-compare-check input:disabled{opacity:.4}.sd-compare-check:has(input:disabled){opacity:.6}
 .sd-comparison th:first-child{min-width:155px}.sd-comparison td{min-width:230px}.sd-comparison .sf-button{white-space:nowrap}
 
-/* Price: compact headline + offer badge everywhere (listing cards, compare table, plan hero).
-   No fine print here -- it broke the compare table when it was collapsible, and the detail
-   lives in the admin's own article content and the compare table's explicit rows instead. */
+/* Price: compact headline everywhere (listing cards, compare table, plan hero), with a
+   "Verified" badge when the price was checked within the last 7 days. No fine print here --
+   it broke the compare table when it was collapsible, and that detail lives in the admin's
+   own article content and the compare table's explicit rows instead. */
 .sd-price-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.sd-offer-badge{display:inline-flex;align-items:center;padding:6px 13px;border-radius:999px;background:#e5f5e9;color:#1c7a34;font-size:12px;font-weight:700;white-space:nowrap}
+.sd-verified-badge{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:#e5f5e9;color:#1c7a34;font-size:11px;font-weight:700;white-space:nowrap}
+.sd-renewal-note{font-size:12px;color:var(--ink-soft);margin-top:6px}
 
 /* Plan-page hero: a big, unambiguous call to action next to the price. */
 .sd-detail-actions .sf-button.sd-cta-large{font-size:16px;font-weight:600;padding:17px 30px}
@@ -386,3 +388,53 @@
 .sq-results{padding:8px}.sq-results li a{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px}
 .sq-results li a:hover{background:var(--paper-soft)}.sq-result-name{font-size:14px;font-weight:600;color:var(--ink)}.sq-result-spec{font-size:12px;color:var(--ink-soft)}
 @media(max-width:640px){.sq-trigger{font-size:12px;padding:10px 14px}.sq-arrow{width:34px;height:34px}}
+
+/* Plan-page hero: side-by-side identity+description and price+CTA, replacing the old
+   stacked decorative-background header + separate price box. */
+.sd-hero-detail{display:flex;flex-wrap:wrap;justify-content:space-between;gap:30px;border-bottom:1px solid var(--line);padding-bottom:30px;margin-top:16px}
+.sd-hero-identity{display:flex;gap:16px;flex:1 1 360px;min-width:0}
+.sd-hero-identity img{border-radius:12px;flex-shrink:0}
+.sd-hero-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sd-hero-title-row h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.03em}
+.sd-hero-badge{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink-soft)}
+.sd-hero-by{font-size:13px;color:var(--ink-soft);margin:4px 0 10px}
+.sd-hero-identity>div>p:last-child{font-size:14px;line-height:1.8;color:var(--ink-soft);max-width:560px}
+.sd-hero-price{display:flex;flex-direction:column;align-items:flex-start;gap:16px;flex:0 0 auto}
+.sd-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin:34px 0 14px}
+
+/* Sort control next to the result count. */
+.sd-sort{margin-left:auto;display:flex;align-items:center}
+.sd-sort select{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:12px;background:var(--paper);color:var(--ink)}
+.sd-results-heading .sf-text-link{margin-left:0}
+
+/* Best For & Limitations / Pros & Cons: a two-column card with an icon list on each side. */
+.sd-split-card{margin:34px 0}
+.sd-split-card h2{font-size:20px;margin-bottom:16px}
+.sd-split-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sd-split-grid>div{background:var(--paper);padding:22px}
+.sd-split-grid h3{font-size:14px;margin-bottom:12px}
+.sd-split-grid ul{display:grid;gap:10px}
+.sd-split-grid li{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5}
+.sd-split-grid li svg{flex-shrink:0;margin-top:3px}
+.sd-check-list li svg{color:#1c7a34}
+.sd-warn-list li svg{color:#b36b00}
+.sd-minus-list li svg{color:#b3261e}
+@media(max-width:640px){.sd-split-grid{grid-template-columns:1fr}}
+
+/* Technical specifications: a plain striped table for the admin's free-form facts. */
+.sd-tech-specs{margin:34px 0}
+.sd-tech-specs h2{font-size:20px;margin-bottom:16px}
+.sd-tech-specs table{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+.sd-tech-specs th,.sd-tech-specs td{padding:13px 18px;text-align:left;border-bottom:1px solid var(--line)}
+.sd-tech-specs th{width:38%;font-weight:500;color:var(--ink-soft)}
+.sd-tech-specs tr:last-child th,.sd-tech-specs tr:last-child td{border-bottom:0}
+.sd-tech-specs tr:nth-child(even){background:var(--paper-soft)}
+
+/* Card: 2x2 spec boxes and a one-line "Best for" teaser, replacing the long summary
+   paragraph the old card used -- matches the compact, scannable grid-card pattern. */
+.sd-card-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sd-card-specs>div{display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;background:var(--paper-soft);font-size:12px;color:var(--ink-soft)}
+.sd-card-specs svg{flex-shrink:0;color:var(--accent)}
+.sd-card-bestfor{font-size:12px;color:var(--ink-soft);line-height:1.6}
+.sd-card-bestfor strong{color:var(--ink)}
+.sd-card-footer{margin-top:auto;display:flex;flex-direction:column;gap:12px}

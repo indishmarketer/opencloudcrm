@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check, TriangleAlert, Plus, Minus } from "lucide-react";
+import SafeImage from "@/components/SafeImage";
 import { directoryProduct, directorySnapshot } from "@/lib/servers/directory";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
 import DirectoryArticle from "@/components/servers/DirectoryArticle";
 import DirectoryCards, { ProductPrice, ProductCompare } from "@/components/servers/DirectoryCards";
 import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
+import ServerSplitList from "@/components/servers/ServerSplitList";
+import TechSpecsTable from "@/components/servers/TechSpecsTable";
 import SpecGrid from "@/components/servers/SpecGrid";
 export const dynamic="force-dynamic";
 type Props={params:Promise<{providerSlug:string;planSlug:string}>};
@@ -15,8 +19,10 @@ export default async function PlanPage({params}:Props){
   const p=await directoryProduct(providerSlug,planSlug);if(!p)notFound();
   const {products}=await directorySnapshot();
   const doc=products.find(v=>v.id===p.id);
-  const specs:[string,string][]=[['vCPU',String(p.vcpu??'Not specified')],['RAM',p.ram_gb?`${p.ram_gb} GB`:'Not specified'],['Storage',p.storage_gb?`${p.storage_gb} GB ${p.storage_type}`:'Not specified'],['Management',p.management.replaceAll('_',' ')],...(p.category==='gpu'?[['GPU',`${p.gpu_count??'?'} × ${p.gpu_model??'Not specified'}`],['VRAM per GPU',`${p.vram_gb??'?'} GB`]] as [string,string][]:[])];
-  const facts:[string,string][]=p.content.facts.map((f:{label:string;value:string})=>[f.label,f.value]);
+  const bandwidthFact=p.content.facts.find((f:{label:string;value:string})=>/transfer|bandwidth/i.test(f.label));
+  const specs:[string,string][]=[['vCPU',String(p.vcpu??'Not specified')],['RAM',p.ram_gb?`${p.ram_gb} GB`:'Not specified'],['Storage',p.storage_gb?`${p.storage_gb} GB ${p.storage_type}`:'Not specified'],
+    ...(p.category==='gpu'?[['GPU',`${p.gpu_count??'?'} × ${p.gpu_model??'Not specified'}`],['VRAM per GPU',`${p.vram_gb??'?'} GB`]] as [string,string][]:bandwidthFact?[['Bandwidth',bandwidthFact.value]] as [string,string][]:[])];
+  const techRows:[string,string][]=[['Management',p.management.replaceAll('_',' ')],...p.content.facts.filter((f:{label:string;value:string})=>f!==bandwidthFact).map((f:{label:string;value:string})=>[f.label,f.value] as [string,string])];
   const sameProvider=products.filter(v=>v.provider_slug===providerSlug).sort((a,b)=>a.id-b.id);
   const idx=sameProvider.findIndex(v=>v.id===p.id);
   const hop=(product?:typeof sameProvider[number])=>product?{path:product.path,label:`${product.provider_name} ${product.name}`}:null;
@@ -24,9 +30,20 @@ export default async function PlanPage({params}:Props){
   const next=sameProvider.length>1?hop(idx<sameProvider.length-1?sameProvider[idx+1]:sameProvider[0]):null;
   return <>
     <ServerQuickSearch prev={prev} next={next}/>
-    <header className="sf-page-heading"><p className="sf-eyebrow">{p.provider_name} · {CATEGORY_LABELS[p.category as ProductCategory]}</p><h1>{p.name}</h1>{p.content.summary&&<p>{p.content.summary}</p>}</header>
-    <section className="sd-detail-price">{doc&&<ProductPrice product={doc}/>}<div className="sd-detail-actions"><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit provider →</Link>{doc&&<ProductCompare product={doc}/>}</div></section>
-    <SpecGrid items={[...specs,...facts]}/>
+    <section className="sd-hero-detail">
+      <div className="sd-hero-identity">
+        {doc?.logo_url&&<SafeImage src={doc.logo_url} alt={`${p.provider_name} logo`} width={56} height={56}/>}
+        <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{CATEGORY_LABELS[p.category as ProductCategory]}</span></div>
+        <p className="sd-hero-by">by {p.provider_name}</p>
+        {p.content.summary&&<p>{p.content.summary}</p>}</div>
+      </div>
+      <div className="sd-hero-price">{doc&&<ProductPrice product={doc} detailed/>}<div className="sd-detail-actions"><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit provider →</Link>{doc&&<ProductCompare product={doc}/>}</div></div>
+    </section>
+    <p className="sd-section-label">Hardware specifications</p>
+    <SpecGrid items={specs}/>
+    <ServerSplitList title="Best For & Limitations" leftLabel="Best For" leftItems={p.content.best_for} leftIcon={Check} leftClass="sd-check-list" rightLabel="Limitations" rightItems={p.content.limitations} rightIcon={TriangleAlert} rightClass="sd-warn-list"/>
+    <TechSpecsTable rows={techRows}/>
+    <ServerSplitList title="Pros & Cons" leftLabel="Pros" leftItems={p.content.pros} leftIcon={Plus} leftClass="sd-check-list" rightLabel="Cons" rightItems={p.content.cons} rightIcon={Minus} rightClass="sd-minus-list"/>
     <DirectoryArticle content={p.content} description={p.description}/>
     <section className="sd-cta-repeat"><h2>Ready to get started?</h2><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit provider →</Link></section>
     <section className="sd-results"><h2>More {CATEGORY_LABELS[p.category as ProductCategory]} products</h2><DirectoryCards products={products.filter(v=>v.id!==p.id&&v.category===p.category).slice(0,3)}/></section>
