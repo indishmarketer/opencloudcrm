@@ -6,7 +6,7 @@ import { isAuthorizedConsoleEmail } from "@/lib/consoleAdmins";
 import { isOwnedR2Url } from "@/lib/r2Upload";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { SITE_URL } from "@/lib/siteMeta";
-import { PRICING_TYPES, cleanQuickDetails, cleanTextList, cleanToolUrl, type QuickDetailRow } from "@/lib/directoryFields";
+import { PRICING_TYPES, cleanQuickDetails, cleanRating, cleanTextList, cleanToolUrl, type QuickDetailRow } from "@/lib/directoryFields";
 
 export { cleanToolUrl };
 
@@ -204,7 +204,8 @@ export type ReviewAction = "approve" | "request_changes" | "reject" | "waive_fee
 export async function reviewTool(
   toolId: number,
   action: ReviewAction,
-  note: string | null
+  note: string | null,
+  ratingInput?: unknown,
 ): Promise<{ ok: true; email: "sent" | "skipped" | "already" } | { ok: false; error: string }> {
   const tool = await loadTool(toolId);
   if (!tool) return { ok: false, error: "Tool not found." };
@@ -214,9 +215,10 @@ export async function reviewTool(
       "UPDATE directory_tools SET listing_tier = 'free', updated_at = now() WHERE id = $1 AND paid_at IS NULL",
       [toolId],
     );
-    return reviewTool(toolId, "approve", note);
+    return reviewTool(toolId, "approve", note, ratingInput);
   }
   const cleanNote = note?.trim().slice(0, 3000) || null;
+  const rating = cleanRating(ratingInput);
   const emitReviewed = (status: string) => emitToolReviewEvent(toolId, status, cleanNote).catch(() => {});
 
   if (action === "approve") {
@@ -228,8 +230,14 @@ export async function reviewTool(
     // and gets the payment email.
     if (tool.listing_tier === "paid" && !tool.paid_at) {
       const updated = await pool.query(
-        "UPDATE directory_tools SET status = 'approved_unpaid', review_note = NULL, reviewed_at = now(), updated_at = now() WHERE id = $1 AND status = $2 AND paid_at IS NULL",
-        [toolId, tool.status],
+        `UPDATE directory_tools
+         SET status = 'approved_unpaid',
+             review_note = NULL,
+             rating = COALESCE($3::numeric(3,2), rating),
+             reviewed_at = now(),
+             updated_at = now()
+         WHERE id = $1 AND status = $2 AND paid_at IS NULL`,
+        [toolId, tool.status, rating],
       );
       if (!updated.rowCount) return { ok: false, error: "Tool changed during review. Reload and try again." };
       await emitReviewed("approved_unpaid");
@@ -237,8 +245,15 @@ export async function reviewTool(
       return { ok: true, email: sent ? "sent" : "skipped" };
     }
     const updated = await pool.query(
-      "UPDATE directory_tools SET status = 'published', review_note = NULL, reviewed_at = now(), updated_at = now() WHERE id = $1 AND status = $2",
-      [toolId, tool.status]
+      `UPDATE directory_tools
+       SET status = 'published',
+           review_note = NULL,
+           rating = COALESCE($3::numeric(3,2), rating),
+           verified_at = COALESCE(verified_at, now()),
+           reviewed_at = now(),
+           updated_at = now()
+       WHERE id = $1 AND status = $2`,
+      [toolId, tool.status, rating]
     );
     if (!updated.rowCount) return { ok: false, error: "Tool changed during review. Reload and try again." };
     await emitReviewed("published");

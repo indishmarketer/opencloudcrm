@@ -4,7 +4,20 @@ import { pool, withTransaction } from "@/lib/db";
 import { deleteFromR2 } from "@/lib/r2Upload";
 import { emailSubmitter, toolUrls } from "@/lib/directoryReview";
 
-const FIELDS = ["name", "tagline", "description", "category_id", "pricing_type", "website_url", "screenshots"] as const;
+const FIELDS = [
+  "name",
+  "tagline",
+  "description",
+  "category_id",
+  "pricing_type",
+  "pricing_summary",
+  "website_url",
+  "highlights",
+  "who_its_for",
+  "limitations",
+  "quick_details",
+  "screenshots",
+] as const;
 
 /** Approve (apply the changes to the live tool) or decline an edit request,
  * then email the submitter. */
@@ -43,8 +56,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const values: unknown[] = [];
       for (const field of FIELDS) {
         if (changes[field] === undefined) continue;
-        values.push(changes[field]);
-        sets.push(`${field} = $${values.length}`);
+        if (field === "quick_details") {
+          values.push(JSON.stringify(changes[field]));
+          sets.push(`${field} = $${values.length}::jsonb`);
+        } else {
+          values.push(changes[field]);
+          sets.push(`${field} = $${values.length}`);
+        }
       }
       if (sets.length > 0) {
         values.push(edit.tool_id);

@@ -40,7 +40,7 @@ export default function DirectoryListingInProgress({
   if (listings.length === 0) return null;
 
   return (
-    <section className="mb-8 rounded-3xl border border-ink p-5 sm:p-6">
+    <section className="mb-8 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6">
       <h2 className="font-display text-lg font-semibold">You have a submission in progress</h2>
       <p className="mt-1 text-sm text-ink-soft">
         Pick up where you left off. Submitting the same tool again will not create a second
@@ -54,7 +54,7 @@ export default function DirectoryListingInProgress({
             !listing.paid_at &&
             (listing.status === "pending" || listing.status === "approved_unpaid");
           return (
-            <li key={listing.id} className="rounded-2xl border border-line bg-paper-soft p-4">
+            <li key={listing.id} className="rounded-xl border border-line bg-paper-soft/60 p-4">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p className="font-medium">{listing.name}</p>
                 <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs text-ink-soft">

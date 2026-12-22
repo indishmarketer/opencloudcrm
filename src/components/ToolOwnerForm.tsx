@@ -4,7 +4,13 @@ import { useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import { useRouter } from "next/navigation";
 import BrandSelect from "@/components/BrandSelect";
-import { PRICING_OPTIONS } from "@/lib/directoryFields";
+import {
+  PointerListEditor,
+  QuickDetailsEditor,
+  computePricingSummary,
+  isOpenSourceSummary,
+} from "@/components/DirectoryListEditors";
+import { PRICING_OPTIONS, type QuickDetailRow } from "@/lib/directoryFields";
 
 const MAX_SCREENSHOTS = 4;
 
@@ -17,6 +23,11 @@ export type OwnerTool = {
   description: string | null;
   category_id: number;
   pricing_type: string;
+  pricing_summary: string | null;
+  highlights: string[];
+  who_its_for: string[];
+  limitations: string[];
+  quick_details: QuickDetailRow[];
   website_url: string;
   screenshots: string[];
   status: string;
@@ -34,6 +45,19 @@ export default function ToolOwnerForm({ tool, categories }: { tool: OwnerTool; c
   const [description, setDescription] = useState(tool.description || "");
   const [categoryId, setCategoryId] = useState(String(tool.category_id));
   const [pricingType, setPricingType] = useState(tool.pricing_type);
+  const [openSource, setOpenSource] = useState(() => isOpenSourceSummary(tool.pricing_summary));
+  const [highlights, setHighlights] = useState<string[]>(
+    Array.isArray(tool.highlights) ? tool.highlights : []
+  );
+  const [whoItsFor, setWhoItsFor] = useState<string[]>(
+    Array.isArray(tool.who_its_for) ? tool.who_its_for : []
+  );
+  const [limitations, setLimitations] = useState<string[]>(
+    Array.isArray(tool.limitations) ? tool.limitations : []
+  );
+  const [quickDetails, setQuickDetails] = useState<QuickDetailRow[]>(
+    Array.isArray(tool.quick_details) ? tool.quick_details : []
+  );
   const [screenshots, setScreenshots] = useState<string[]>(tool.screenshots || []);
   const [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -76,6 +100,11 @@ export default function ToolOwnerForm({ tool, categories }: { tool: OwnerTool; c
           description,
           category_id: categoryId,
           pricing_type: pricingType,
+          pricing_summary: computePricingSummary(pricingType, openSource),
+          highlights,
+          who_its_for: whoItsFor,
+          limitations,
+          quick_details: quickDetails.filter((row) => row.label.trim() && row.value.trim()),
           screenshots,
           message,
         }),
@@ -90,42 +119,92 @@ export default function ToolOwnerForm({ tool, categories }: { tool: OwnerTool; c
     }
   }
 
-  const input = "mt-2 w-full rounded-lg border border-line bg-paper px-4 py-3 text-sm outline-none focus:border-ink";
+  const input =
+    "mt-1.5 w-full rounded-xl border border-line bg-paper-soft/40 px-4 py-2.5 text-sm outline-none transition-colors focus:border-ink focus:bg-white";
 
   return (
-    <form onSubmit={save} className="space-y-5 rounded-2xl border border-line p-8">
-      <div>
-        <label className="text-sm font-medium" htmlFor="name">Tool name</label>
-        <input id="name" required value={name} onChange={(e) => setName(e.target.value)} className={input} />
-      </div>
-      <div>
-        <label className="text-sm font-medium" htmlFor="website_url">Website or GitHub link</label>
-        <input id="website_url" type="url" required value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} className={input} />
-      </div>
-      <div>
-        <label className="text-sm font-medium" htmlFor="tagline">Tagline (one line)</label>
-        <input id="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} className={input} />
-      </div>
-      <div>
-        <label className="text-sm font-medium" htmlFor="description">Description</label>
-        <textarea id="description" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} className={input} />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={save} className="space-y-6 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8">
+      <div className="space-y-4">
         <div>
-          <p className="text-sm font-medium">Category</p>
-          <div className="mt-2">
-            <BrandSelect value={categoryId} onChange={setCategoryId} options={categories.map((c) => ({ value: String(c.id), label: c.name }))} />
-          </div>
+          <label className="text-sm font-medium" htmlFor="name">Tool name</label>
+          <input id="name" required value={name} onChange={(e) => setName(e.target.value)} className={input} />
         </div>
         <div>
-          <p className="text-sm font-medium">Pricing</p>
-          <div className="mt-2">
-            <BrandSelect value={pricingType} onChange={setPricingType} options={PRICING_OPTIONS} />
+          <label className="text-sm font-medium" htmlFor="website_url">Website or GitHub link</label>
+          <input id="website_url" type="url" required value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} className={input} />
+        </div>
+        <div>
+          <label className="text-sm font-medium" htmlFor="tagline">Tagline (one line)</label>
+          <input id="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} className={input} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-sm font-medium">Category</p>
+            <div className="mt-1.5">
+              <BrandSelect value={categoryId} onChange={setCategoryId} options={categories.map((c) => ({ value: String(c.id), label: c.name }))} />
+            </div>
+          </div>
+          <div>
+            <p className="text-sm font-medium">Pricing</p>
+            <div className="mt-1.5">
+              <BrandSelect value={pricingType} onChange={setPricingType} options={PRICING_OPTIONS} />
+            </div>
+            <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 text-xs text-ink-soft">
+              <input
+                type="checkbox"
+                checked={openSource}
+                onChange={(e) => setOpenSource(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-line accent-accent"
+              />
+              Open-source / Self-hosted
+            </label>
           </div>
         </div>
       </div>
-      <div>
-        <p className="text-sm font-medium">Screenshots (up to {MAX_SCREENSHOTS})</p>
+
+      <div className="space-y-4 border-t border-line pt-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+          About &amp; What You Can Do
+        </p>
+        <div>
+          <label className="text-sm font-medium" htmlFor="description">Short overview</label>
+          <textarea id="description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className={input} />
+        </div>
+        <PointerListEditor
+          id="owner-highlights"
+          label="What you can do"
+          placeholder="Add a key capability..."
+          items={highlights}
+          onChange={setHighlights}
+          tone="positive"
+        />
+      </div>
+
+      <div className="grid gap-5 border-t border-line pt-5 sm:grid-cols-2">
+        <PointerListEditor
+          id="owner-who"
+          label="Who it's for"
+          placeholder="Add an ideal user..."
+          items={whoItsFor}
+          onChange={setWhoItsFor}
+          tone="positive"
+        />
+        <PointerListEditor
+          id="owner-limits"
+          label="Limitations"
+          placeholder="Add an honest limitation..."
+          items={limitations}
+          onChange={setLimitations}
+          tone="warning"
+        />
+      </div>
+
+      <div className="border-t border-line pt-5">
+        <QuickDetailsEditor rows={quickDetails} onChange={setQuickDetails} />
+      </div>
+
+      <div className="border-t border-line pt-5">
+        <p className="text-sm font-medium">Screenshots (optional, up to {MAX_SCREENSHOTS})</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {screenshots.map((s, i) => (
             <div key={s} className="relative">
@@ -148,6 +227,7 @@ export default function ToolOwnerForm({ tool, categories }: { tool: OwnerTool; c
           )}
         </div>
       </div>
+
       {isLive && (
         <div>
           <label className="text-sm font-medium" htmlFor="message">What changed and why? (optional)</label>
@@ -167,7 +247,7 @@ export default function ToolOwnerForm({ tool, categories }: { tool: OwnerTool; c
       <button
         type="submit"
         disabled={saving || uploading}
-        className="w-full rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-opacity hover:opacity-80 disabled:opacity-50"
+        className="w-full rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {saving ? "Sending..." : isLive ? "Send edit request" : "Send back for review"}
       </button>

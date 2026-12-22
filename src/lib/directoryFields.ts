@@ -93,10 +93,15 @@ export const STATUS_LABELS: Record<string, string> = {
 export const EDITABLE_FIELDS: Record<string, string> = {
   name: "Name",
   tagline: "Tagline",
-  description: "Description",
+  description: "Overview",
   website_url: "Link",
   category_id: "Category",
   pricing_type: "Pricing",
+  pricing_summary: "Pricing label",
+  highlights: "What you can do",
+  who_its_for: "Who it's for",
+  limitations: "Limitations",
+  quick_details: "Quick details",
   screenshots: "Screenshots",
 };
 

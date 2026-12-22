@@ -6,8 +6,13 @@ import SafeImage from "@/components/SafeImage";
 import Turnstile from "@/components/Turnstile";
 import BrandSelect from "@/components/BrandSelect";
 import DirectoryListingCheckout from "@/components/DirectoryListingCheckout";
+import {
+  PointerListEditor,
+  QuickDetailsEditor,
+  computePricingSummary,
+} from "@/components/DirectoryListEditors";
 import { trackEvent } from "@/lib/gtag";
-import { HERO_PRICING_OPTIONS, PRICING_OPTIONS, type QuickDetailRow } from "@/lib/directoryFields";
+import { PRICING_OPTIONS, type QuickDetailRow } from "@/lib/directoryFields";
 
 const MAX_SCREENSHOTS = 4;
 const DRAFT_KEY = "directory-submit-draft";
@@ -36,11 +41,14 @@ type Draft = {
   looked_up: string;
   /** og:image found on their page, offered as a first screenshot. */
   image: string;
+  /** favicon or apple-touch-icon auto-loaded from their page. */
+  logo: string;
   name: string;
   tagline: string;
   description: string;
   category_id: string;
   pricing_type: string;
+  open_source: boolean;
   pricing_summary: string;
   highlights_text: string;
   who_its_for_text: string;
@@ -53,11 +61,13 @@ const EMPTY: Draft = {
   website_url: "",
   looked_up: "",
   image: "",
+  logo: "",
   name: "",
   tagline: "",
   description: "",
   category_id: "",
   pricing_type: "free",
+  open_source: false,
   pricing_summary: "",
   highlights_text: "",
   who_its_for_text: "",
@@ -122,6 +132,7 @@ export default function ToolSubmitForm({
 
   const [looking, setLooking] = useState(false);
   const [lookupNote, setLookupNote] = useState("");
+  const [logoFailed, setLogoFailed] = useState(false);
 
   const [screenshots, setScreenshots] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -208,6 +219,7 @@ export default function ToolSubmitForm({
     setLooking(true);
     setError("");
     setLookupNote("");
+    setLogoFailed(false);
     try {
       const res = await fetch("/api/directory/inspect", {
         method: "POST",
@@ -222,6 +234,7 @@ export default function ToolSubmitForm({
           website_url: body.url || typed,
           looked_up: typed,
           image: body.image || "",
+          logo: sameTool ? previous.logo || body.logo || "" : body.logo || "",
           // Only a repeat lookup of the same link keeps what they typed:
           // a person coming back to this step edited those on purpose.
           name: sameTool ? previous.name || body.name || "" : body.name || "",
@@ -231,7 +244,15 @@ export default function ToolSubmitForm({
             ? previous.pricing_type || body.pricing_type || "free"
             : body.pricing_type || "free",
           highlights_text: sameTool ? previous.highlights_text || autoHighlights : autoHighlights,
-          ...(sameTool ? {} : { who_its_for_text: "", limitations_text: "", quick_details: [], pricing_summary: "" }),
+          ...(sameTool
+            ? {}
+            : {
+                open_source: false,
+                who_its_for_text: "",
+                limitations_text: "",
+                quick_details: [],
+                pricing_summary: "",
+              }),
         }));
         if (!sameTool) setScreenshots([]);
         if (!body.name && !body.description) {
@@ -248,9 +269,11 @@ export default function ToolSubmitForm({
             ? {}
             : {
                 image: "",
+                logo: "",
                 name: "",
                 tagline: "",
                 description: "",
+                open_source: false,
                 highlights_text: "",
                 who_its_for_text: "",
                 limitations_text: "",
@@ -338,7 +361,8 @@ export default function ToolSubmitForm({
           description: draft.description,
           category_id: draft.category_id,
           pricing_type: draft.pricing_type,
-          pricing_summary: draft.pricing_summary,
+          pricing_summary:
+            draft.pricing_summary || computePricingSummary(draft.pricing_type, draft.open_source),
           listing_tier: draft.listing_tier,
           highlights: linesFromText(draft.highlights_text),
           who_its_for: linesFromText(draft.who_its_for_text),
@@ -384,7 +408,7 @@ export default function ToolSubmitForm({
       !already.paid &&
       (already.status === "pending" || already.status === "approved_unpaid");
     return (
-      <div className="rounded-2xl border border-line p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-line bg-white p-6 text-center shadow-xs sm:p-8">
         <p className="font-display text-lg font-semibold">
           {already.name} is already submitted
         </p>
@@ -451,7 +475,7 @@ export default function ToolSubmitForm({
     const payable =
       submitted.tier === "paid" && Number.isInteger(submitted.id) && checkout && checkout.method;
     return (
-      <div className="rounded-2xl border border-line p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-line bg-white p-6 text-center shadow-xs sm:p-8">
         <p className="font-display text-lg font-semibold">Thanks, it&apos;s in.</p>
         {payable ? (
           <>
@@ -503,9 +527,14 @@ export default function ToolSubmitForm({
   }
 
   const categoryOptions = categories.map((c) => ({ value: String(c.id), label: c.name }));
+  const selectedCategoryName = categories.find((c) => String(c.id) === draft.category_id)?.name || "";
+  const pricingBadge =
+    computePricingSummary(draft.pricing_type, draft.open_source) ||
+    PRICING_OPTIONS.find((o) => o.value === draft.pricing_type)?.label ||
+    "Free";
   const tiers = tiersFor(priceLabel);
   const inputClass =
-    "mt-2 w-full rounded-lg border border-line bg-paper px-4 py-3 text-sm outline-none focus:border-ink";
+    "mt-1.5 w-full rounded-xl border border-line bg-paper-soft/40 px-4 py-2.5 text-sm outline-none transition-colors focus:border-ink focus:bg-white";
   const detailsReady = Boolean(draft.name.trim() && draft.category_id);
   const stepIndex = STEPS.findIndex((s) => s.key === (step === "account" ? "tier" : step));
 
@@ -515,7 +544,11 @@ export default function ToolSubmitForm({
         <li key={s.key} className="flex items-center gap-2">
           <span
             className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold ${
-              index <= stepIndex ? "bg-ink text-paper" : "border border-line text-ink-soft"
+              index === stepIndex
+                ? "bg-accent text-accent-on"
+                : index < stepIndex
+                ? "bg-ink text-paper"
+                : "border border-line text-ink-soft"
             }`}
           >
             {index + 1}
@@ -530,7 +563,7 @@ export default function ToolSubmitForm({
   if (step === "link") {
     return (
       <div>
-        <form onSubmit={lookUp} className="rounded-2xl border border-line p-6 sm:p-8">
+        <form onSubmit={lookUp} className="rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8">
           {progress}
           <label className="text-sm font-medium" htmlFor="website_url">
             Your tool&apos;s web address
@@ -548,12 +581,12 @@ export default function ToolSubmitForm({
             className={inputClass}
           />
           <p className="mt-2 text-xs text-ink-soft">
-            We&apos;ll read the page and fill in what we can. You can change all of it. No account needed yet.
+            We&apos;ll read the page and pre-fill your logo, name, tagline, and features. No account needed yet.
           </p>
           <button
             type="submit"
             disabled={looking || !draft.website_url.trim()}
-            className="mt-5 w-full rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-opacity hover:opacity-80 disabled:opacity-50"
+            className="mt-5 w-full rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {looking ? "Reading your page..." : "Continue"}
           </button>
@@ -563,7 +596,7 @@ export default function ToolSubmitForm({
             The owner's point was that somebody pasting a link has no idea
             what happens next, what it costs, or what we will do with it,
             and finding that out should not require them to continue first. */}
-        <div className="mt-6 rounded-2xl border border-line bg-paper-soft p-6 sm:p-8">
+        <div className="mt-6 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8">
           <h2 className="font-display text-lg font-semibold">What happens after you paste it</h2>
           <ol className="mt-4 space-y-4">
             {[
@@ -642,24 +675,75 @@ export default function ToolSubmitForm({
 
   if (step === "details") {
     return (
-      <div className="space-y-5 rounded-2xl border border-line p-6 sm:p-8">
+      <div className="space-y-6 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8">
         {progress}
         <div className="flex items-baseline justify-between gap-3">
-          <p className="font-display text-lg font-semibold">Check the details</p>
+          <div>
+            <p className="font-display text-lg font-semibold">Check the details</p>
+            <p className="mt-0.5 break-all text-xs text-ink-soft">Read from {draft.website_url}</p>
+          </div>
           <button
             type="button"
             onClick={() => setStep("link")}
-            className="text-xs font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline"
+            className="shrink-0 text-xs font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline"
           >
             Change link
           </button>
         </div>
-        <p className="break-all text-xs text-ink-soft">Read from {draft.website_url}</p>
-        {lookupNote && <p className="text-sm text-ink-soft">{lookupNote}</p>}
+        {lookupNote && (
+          <p className="rounded-xl border border-line bg-paper-soft/70 px-3.5 py-2.5 text-xs text-ink-soft">
+            {lookupNote}
+          </p>
+        )}
 
-        {/* 1. Hero & Identity */}
-        <div className="space-y-4 rounded-xl border border-line bg-paper-soft/30 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">1. Tool Identity &amp; Category</p>
+        {/* Live Hero Preview (no rating shown -- editorial ratings are assigned in review) */}
+        <div className="relative overflow-hidden rounded-2xl bg-ink p-5 text-paper">
+          <div aria-hidden="true" className="directory-hero-grid absolute inset-0 opacity-40" />
+          <div className="relative flex items-start gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white text-lg font-semibold text-ink">
+              {draft.logo && !logoFailed ? (
+                <SafeImage
+                  src={draft.logo}
+                  alt={`${draft.name || "Tool"} logo`}
+                  width={56}
+                  height={56}
+                  unoptimized
+                  onError={() => setLogoFailed(true)}
+                  className="h-full w-full object-contain p-1.5"
+                />
+              ) : (
+                <span>{(draft.name || draft.website_url || "T").trim().charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-paper/55">
+                Listing header preview
+              </p>
+              <p className="mt-0.5 truncate font-display text-xl font-semibold text-paper">
+                {draft.name || "Your tool name"}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                {selectedCategoryName && (
+                  <span className="rounded-full bg-accent/90 px-2.5 py-0.5 font-medium text-accent-on">
+                    {selectedCategoryName}
+                  </span>
+                )}
+                <span className="rounded-full border border-white/20 px-2.5 py-0.5 text-paper/85">
+                  {pricingBadge}
+                </span>
+              </div>
+              {draft.tagline && (
+                <p className="mt-2 line-clamp-2 text-sm text-paper/75">{draft.tagline}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 1. Identity, Category & Pricing */}
+        <div className="space-y-4 border-t border-line pt-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            1. Identity &amp; Pricing
+          </p>
           <div>
             <label className="text-sm font-medium" htmlFor="name">
               Tool name
@@ -680,15 +764,16 @@ export default function ToolSubmitForm({
             <input
               id="tagline"
               type="text"
+              placeholder="Automate workflows between your CRM and email tools."
               value={draft.tagline}
               onChange={(event) => set("tagline", event.target.value)}
               className={inputClass}
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium">Category</p>
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <BrandSelect
                   value={draft.category_id}
                   onChange={(value) => set("category_id", value)}
@@ -700,31 +785,47 @@ export default function ToolSubmitForm({
               </div>
             </div>
             <div>
-              <p className="text-sm font-medium">Pricing type</p>
-              <div className="mt-2">
+              <p className="text-sm font-medium">Pricing</p>
+              <div className="mt-1.5">
                 <BrandSelect
                   value={draft.pricing_type}
-                  onChange={(value) => set("pricing_type", value)}
+                  onChange={(value) => {
+                    const summary = computePricingSummary(value, draft.open_source);
+                    setDraft((previous) => ({
+                      ...previous,
+                      pricing_type: value,
+                      pricing_summary: summary,
+                    }));
+                  }}
                   options={PRICING_OPTIONS}
                 />
               </div>
-            </div>
-            <div>
-              <p className="text-sm font-medium">Pricing label</p>
-              <div className="mt-2">
-                <BrandSelect
-                  value={draft.pricing_summary}
-                  onChange={(value) => set("pricing_summary", value)}
-                  options={HERO_PRICING_OPTIONS}
+              <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 text-xs text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={draft.open_source}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    const summary = computePricingSummary(draft.pricing_type, checked);
+                    setDraft((previous) => ({
+                      ...previous,
+                      open_source: checked,
+                      pricing_summary: summary,
+                    }));
+                  }}
+                  className="h-3.5 w-3.5 rounded border-line accent-accent"
                 />
-              </div>
+                Open-source / Self-hosted
+              </label>
             </div>
           </div>
         </div>
 
         {/* 2. About & What You Can Do */}
-        <div className="space-y-4 rounded-xl border border-line p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">2. About &amp; What You Can Do</p>
+        <div className="space-y-4 border-t border-line pt-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            2. About &amp; What You Can Do
+          </p>
           <div>
             <label className="text-sm font-medium" htmlFor="description">
               Short overview
@@ -738,101 +839,55 @@ export default function ToolSubmitForm({
               className={inputClass}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium" htmlFor="highlights">
-              What you can do pointers (one per line)
-            </label>
-            <textarea
-              id="highlights"
-              rows={4}
-              placeholder="Drag-and-drop workflow builder&#10;Connects with 200+ apps&#10;Export reports in one click"
-              value={draft.highlights_text}
-              onChange={(event) => set("highlights_text", event.target.value)}
-              className={inputClass}
-            />
-          </div>
+          <PointerListEditor
+            id="highlights"
+            label="What you can do"
+            hint="Add short pointers that show up with checkmarks on your listing page."
+            placeholder="e.g. Visual drag-and-drop workflow builder"
+            items={linesFromText(draft.highlights_text)}
+            onChange={(items) => set("highlights_text", items.join("\n"))}
+            tone="positive"
+          />
         </div>
 
         {/* 3. Who It's For & Limitations */}
-        <div className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft sm:col-span-2">3. Who It&apos;s For &amp; Limitations</p>
-          <div>
-            <label className="text-sm font-medium" htmlFor="who_its_for">
-              Who it&apos;s for (one per line)
-            </label>
-            <textarea
+        <div className="space-y-4 border-t border-line pt-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            3. Who It&apos;s For &amp; Limitations
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <PointerListEditor
               id="who_its_for"
-              rows={4}
-              placeholder="Growth &amp; marketing teams&#10;Agencies managing multiple clients"
-              value={draft.who_its_for_text}
-              onChange={(event) => set("who_its_for_text", event.target.value)}
-              className={inputClass}
+              label="Who it's for"
+              placeholder="e.g. Growth & marketing teams"
+              items={linesFromText(draft.who_its_for_text)}
+              onChange={(items) => set("who_its_for_text", items.join("\n"))}
+              tone="positive"
             />
-          </div>
-          <div>
-            <label className="text-sm font-medium" htmlFor="limitations">
-              Limitations (one per line)
-            </label>
-            <textarea
+            <PointerListEditor
               id="limitations"
-              rows={4}
-              placeholder="Free plan caps monthly runs&#10;Requires paid tier for team seats"
-              value={draft.limitations_text}
-              onChange={(event) => set("limitations_text", event.target.value)}
-              className={inputClass}
+              label="Limitations"
+              placeholder="e.g. Free plan caps monthly runs"
+              items={linesFromText(draft.limitations_text)}
+              onChange={(items) => set("limitations_text", items.join("\n"))}
+              tone="warning"
             />
           </div>
         </div>
 
-        {/* 4. Quick Details & Pricing */}
-        <div className="rounded-xl border border-line p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">4. Quick Details &amp; Pricing</p>
-              <p className="mt-0.5 text-xs text-ink-soft">Add key details like Deployment, Integrations, or Alternatives.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => set("quick_details", [...draft.quick_details, { label: "", value: "" }])}
-              className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:border-ink"
-            >
-              + Add row
-            </button>
-          </div>
-          {draft.quick_details.length > 0 && (
-            <div className="mt-3 space-y-2">
-              {draft.quick_details.map((row, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <input
-                    placeholder="Label (e.g. Integrations)"
-                    value={row.label}
-                    onChange={(e) => set("quick_details", draft.quick_details.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))}
-                    className="w-40 rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
-                  />
-                  <input
-                    placeholder="Value (e.g. Slack, Zapier, REST API)"
-                    value={row.value}
-                    onChange={(e) => set("quick_details", draft.quick_details.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)))}
-                    className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-xs outline-none focus:border-ink"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => set("quick_details", draft.quick_details.filter((_, i) => i !== idx))}
-                    className="text-xs text-red-600 hover:underline"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+        {/* 4. Quick Details */}
+        <div className="border-t border-line pt-5">
+          <QuickDetailsEditor
+            rows={draft.quick_details}
+            onChange={(rows) => set("quick_details", rows)}
+          />
         </div>
 
         <button
           type="button"
           disabled={!detailsReady}
           onClick={() => setStep("tier")}
-          className="w-full rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-opacity hover:opacity-80 disabled:opacity-50"
+          className="w-full rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           Continue
         </button>
@@ -842,7 +897,7 @@ export default function ToolSubmitForm({
 
   if (step === "tier") {
     return (
-      <div className="rounded-2xl border border-line p-6 sm:p-8">
+      <div className="rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8">
         {progress}
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-display text-lg font-semibold">How do you want it listed?</p>
@@ -869,7 +924,7 @@ export default function ToolSubmitForm({
                 onClick={() => set("listing_tier", tier.value)}
                 aria-pressed={active}
                 className={`flex h-full flex-col rounded-2xl border p-5 text-left transition-colors ${
-                  active ? "border-ink bg-paper-soft" : "border-line hover:border-ink/40"
+                  active ? "border-accent bg-paper-soft/70" : "border-line hover:border-ink/40"
                 }`}
               >
                 <div className="flex items-baseline justify-between gap-3">
@@ -880,7 +935,7 @@ export default function ToolSubmitForm({
                 <ul className="mt-4 space-y-2 text-sm leading-6">
                   {tier.includes.map((line) => (
                     <li key={line} className="flex gap-2">
-                      <span aria-hidden="true" className="mt-0.5 shrink-0 font-medium">
+                      <span aria-hidden="true" className="mt-0.5 shrink-0 font-medium text-emerald-600">
                         &#10003;
                       </span>
                       <span>{line}</span>
@@ -897,7 +952,7 @@ export default function ToolSubmitForm({
                 </ul>
                 <span
                   className={`mt-5 rounded-full px-4 py-2 text-center text-xs font-medium ${
-                    active ? "bg-ink text-paper" : "border border-line text-ink-soft"
+                    active ? "bg-accent text-accent-on" : "border border-line text-ink-soft"
                   }`}
                 >
                   {active ? "Selected" : "Choose this"}
@@ -916,7 +971,7 @@ export default function ToolSubmitForm({
         <button
           type="button"
           onClick={() => setStep(loggedIn ? "assets" : "account")}
-          className="mt-6 w-full rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-opacity hover:opacity-80"
+          className="mt-6 w-full rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-opacity hover:opacity-90"
         >
           Continue with the {draft.listing_tier === "paid" ? `${priceLabel} paid` : "free"} listing
         </button>
@@ -927,7 +982,7 @@ export default function ToolSubmitForm({
   if (step === "account") {
     const back = encodeURIComponent("/tools/submit");
     return (
-      <div className="rounded-2xl border border-line p-6 text-center sm:p-8">
+      <div className="rounded-2xl border border-line bg-white p-6 text-center shadow-xs sm:p-8">
         <p className="font-display text-lg font-semibold">Almost there</p>
         <p className="mt-2 text-sm text-ink-soft">
           Your listing for <span className="font-medium text-ink">{draft.name}</span> is saved in this
@@ -940,7 +995,7 @@ export default function ToolSubmitForm({
         <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
           <Link
             href={`/signup?redirect=${back}`}
-            className="rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-opacity hover:opacity-80"
+            className="rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-opacity hover:opacity-90"
           >
             Create an account
           </Link>
@@ -965,7 +1020,7 @@ export default function ToolSubmitForm({
   const selectedTier = tiers.find((t) => t.value === draft.listing_tier);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-line p-6 sm:p-8">
+    <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8">
       {progress}
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-display text-lg font-semibold">Images and submit</p>
@@ -978,12 +1033,12 @@ export default function ToolSubmitForm({
         </button>
       </div>
 
-      <div className="rounded-xl border border-line bg-paper-soft p-4 text-sm">
+      <div className="rounded-xl border border-line bg-paper-soft/60 p-4 text-sm">
         <p className="font-medium">{draft.name}</p>
         {draft.tagline && <p className="mt-1 text-ink-soft">{draft.tagline}</p>}
         <p className="mt-1 break-all text-xs text-ink-soft">{draft.website_url}</p>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-ink px-2.5 py-1 font-medium text-paper">
+          <span className="rounded-full bg-accent px-2.5 py-1 font-medium text-accent-on">
             {selectedTier?.title} · {selectedTier?.price}
           </span>
           <button
@@ -999,15 +1054,15 @@ export default function ToolSubmitForm({
       <div>
         <p className="text-sm font-medium">Screenshots (optional, up to {MAX_SCREENSHOTS})</p>
         <p className="mt-1 text-xs text-ink-soft">
-          A listing with a screenshot gets clicked more. We fetch your logo ourselves, so this is
-          the product itself: a dashboard, the editor, the result it produces.
+          Add product screenshots now if you have them handy, or skip this step—our review team can
+          capture screenshots for you before publishing.
         </p>
         {draft.image && screenshots.length < MAX_SCREENSHOTS && (
           <button
             type="button"
             onClick={useFoundImage}
             disabled={uploading}
-            className="mt-3 w-full rounded-lg border border-dashed border-line px-4 py-2.5 text-sm text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-50"
+            className="mt-3 w-full rounded-xl border border-dashed border-line px-4 py-2.5 text-sm text-ink-soft transition-colors hover:border-ink hover:text-ink disabled:opacity-50"
           >
             {uploading ? "Fetching..." : "Use the image from your page"}
           </button>
@@ -1056,7 +1111,7 @@ export default function ToolSubmitForm({
       <button
         type="submit"
         disabled={status === "submitting" || !detailsReady || !turnstileToken}
-        className="w-full rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-opacity hover:opacity-80 disabled:opacity-50"
+        className="w-full rounded-full bg-accent px-6 py-3 text-sm font-medium text-accent-on transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {status === "submitting"
           ? "Submitting..."

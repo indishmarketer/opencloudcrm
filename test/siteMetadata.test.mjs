@@ -122,3 +122,20 @@ test("drops the tool name from the end of a tagline too", () => {
   assert.equal(meta.name, "Notion");
   assert.equal(meta.tagline, "The AI workspace that works for you.");
 });
+
+test("extracts apple-touch-icon or icon link as the logo URL", () => {
+  const withApple = at(
+    `<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch.png">`,
+    "https://acme.dev/product",
+  );
+  assert.equal(withApple.logo, "https://acme.dev/apple-touch.png");
+
+  const iconOnly = at(
+    `<link href="https://cdn.acme.dev/icon.svg" rel="shortcut icon">`,
+    "https://acme.dev/",
+  );
+  assert.equal(iconOnly.logo, "https://cdn.acme.dev/icon.svg");
+
+  const badLogo = at(`<link rel="icon" href="data:image/svg+xml,<svg></svg>">`);
+  assert.equal(badLogo.logo, null);
+});

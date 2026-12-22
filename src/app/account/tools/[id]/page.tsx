@@ -16,8 +16,9 @@ export default async function EditMyToolPage({ params }: { params: Promise<{ id:
   if (!Number.isInteger(toolId)) notFound();
   const [result, categories] = await Promise.all([
     pool.query(
-      `SELECT t.id, t.name, t.tagline, t.description, t.category_id, t.pricing_type, t.website_url, t.screenshots,
-              t.status, t.review_note,
+      `SELECT t.id, t.name, t.tagline, t.description, t.category_id, t.pricing_type, t.pricing_summary,
+              t.highlights, t.who_its_for, t.limitations, t.quick_details,
+              t.website_url, t.screenshots, t.status, t.review_note,
               EXISTS (SELECT 1 FROM directory_tool_edits e WHERE e.tool_id = t.id AND e.status = 'pending') AS edit_pending
        FROM directory_tools t WHERE t.id = $1 AND t.submitted_by_user_id = $2`,
       [toolId, session.userId]
@@ -52,7 +53,7 @@ export default async function EditMyToolPage({ params }: { params: Promise<{ id:
         {canEdit ? (
           <ToolOwnerForm tool={tool} categories={categories} />
         ) : (
-          <div className="rounded-2xl border border-line p-8 text-center text-sm text-ink-soft">
+          <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-ink-soft shadow-xs">
             {tool.edit_pending
               ? "Your last edit request is still waiting for review. You can send another once we've handled it."
               : tool.status === "pending"

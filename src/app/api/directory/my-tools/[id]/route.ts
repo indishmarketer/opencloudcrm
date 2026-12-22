@@ -22,7 +22,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!Number.isInteger(toolId)) return NextResponse.json({ error: "Tool not found." }, { status: 404 });
 
   const current = await pool.query(
-    `SELECT id, name, tagline, description, category_id, pricing_type, website_url, screenshots, status
+    `SELECT id, name, tagline, description, category_id, pricing_type, pricing_summary, website_url,
+            screenshots, highlights, who_its_for, limitations, quick_details, status
      FROM directory_tools WHERE id = $1 AND submitted_by_user_id = $2`,
     [toolId, session.userId]
   );
@@ -36,10 +37,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   if (tool.status === "changes_requested") {
     await pool.query(
-      `UPDATE directory_tools SET name = $1, tagline = $2, description = $3, category_id = $4, pricing_type = $5,
-         website_url = $6, screenshots = $7, status = 'pending', updated_at = now()
-       WHERE id = $8`,
-      [fields.name, fields.tagline, fields.description, fields.category_id, fields.pricing_type, fields.website_url, fields.screenshots, toolId]
+      `UPDATE directory_tools
+       SET name = $1, tagline = $2, description = $3, category_id = $4, pricing_type = $5,
+           pricing_summary = $6, website_url = $7, screenshots = $8, highlights = $9,
+           who_its_for = $10, limitations = $11, quick_details = $12::jsonb,
+           status = 'pending', updated_at = now()
+       WHERE id = $13`,
+      [
+        fields.name, fields.tagline, fields.description, fields.category_id, fields.pricing_type,
+        fields.pricing_summary, fields.website_url, fields.screenshots, fields.highlights,
+        fields.who_its_for, fields.limitations, JSON.stringify(fields.quick_details), toolId,
+      ]
     );
     const dropped = (tool.screenshots as string[]).filter((s) => !fields.screenshots.includes(s));
     await Promise.all(dropped.map((url) => deleteFromR2(url)));

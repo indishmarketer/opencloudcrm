@@ -191,7 +191,7 @@ export default async function SubmitToolPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-3xl border border-line p-5 sm:p-6">
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-ink-soft">
               What a listing gets you
             </p>
@@ -204,7 +204,7 @@ export default async function SubmitToolPage() {
                 "Edit requests whenever your product changes",
               ].map((line) => (
                 <li key={line} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-0.5 shrink-0 font-medium">
+                  <span aria-hidden="true" className="mt-0.5 shrink-0 font-medium text-emerald-600">
                     &#10003;
                   </span>
                   <span>{line}</span>
@@ -213,7 +213,7 @@ export default async function SubmitToolPage() {
             </ul>
           </div>
 
-          <div className="rounded-3xl border border-line bg-paper-soft p-5 sm:p-6">
+          <div className="rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6">
             <p className="text-sm font-medium">No pay-to-rank, either tier</p>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
               Paying moves you up the review queue and nothing else. It does not move you up a
@@ -223,14 +223,14 @@ export default async function SubmitToolPage() {
           </div>
 
           {liveCategories.length > 0 && (
-            <div className="rounded-3xl border border-line p-5 sm:p-6">
+            <div className="rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6">
               <p className="text-sm font-medium">Where you would sit</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {liveCategories.slice(0, 12).map((c) => (
                   <li key={c.id}>
                     <Link
                       href={`/tools/${c.slug}`}
-                      className="inline-block rounded-full border border-line px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                      className="inline-block rounded-full border border-line bg-paper-soft/50 px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-ink hover:text-ink"
                     >
                       {c.name}
                     </Link>

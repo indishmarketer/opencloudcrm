@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ ok: true, email });
   }
 
-  const result = await reviewTool(toolId, action as ReviewAction, typeof body.note === "string" ? body.note : null);
+  const result = await reviewTool(toolId, action as ReviewAction, typeof body.note === "string" ? body.note : null, body?.rating);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
   return NextResponse.json(result);
 }

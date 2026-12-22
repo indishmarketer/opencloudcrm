@@ -161,6 +161,8 @@ export type SiteMetadata = {
   highlights: string[];
   /** Best-effort pricing guess from page copy. */
   pricing_type: "free" | "freemium" | "paid" | null;
+  /** An absolute icon/logo URL found in <link rel="icon|apple-touch-icon">. */
+  logo: string | null;
   /** An absolute og:image URL, offered as a first screenshot. */
   image: string | null;
   /** The URL after redirects, so a pasted http link is stored as https. */
@@ -254,12 +256,32 @@ export function parseSiteMetadata(html: string, finalUrl: URL): SiteMetadata {
   else if (/\b(free tier|free plan|freemium|start for free|try for free)\b/.test(combinedText)) pricing_type = "freemium";
   else if (/\b(pricing|per month|\/mo|subscription)\b/.test(combinedText)) pricing_type = "paid";
 
+  let logo: string | null = null;
+  for (const relPattern of [
+    /<link\b[^>]*\brel\s*=\s*["'][^"']*\bapple-touch-icon\b[^"']*["'][^>]*>/i,
+    /<link\b[^>]*\brel\s*=\s*["'][^"']*\bicon\b[^"']*["'][^>]*>/i,
+  ]) {
+    const linkTag = html.match(relPattern)?.[0];
+    const href = linkTag?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (!href) continue;
+    try {
+      const resolved = new URL(href, finalUrl);
+      if (["http:", "https:"].includes(resolved.protocol)) {
+        logo = resolved.toString();
+        break;
+      }
+    } catch {
+      // ignore malformed icon href
+    }
+  }
+
   return {
     name: trim(name, 80),
     tagline: trim(tagline, 120),
     description: trim(description, 600),
     highlights,
     pricing_type,
+    logo,
     image,
     url: finalUrl.toString(),
   };

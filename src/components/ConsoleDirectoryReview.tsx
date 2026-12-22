@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import SafeImage from "@/components/SafeImage";
-import { EDITABLE_FIELDS, PRICING_OPTIONS, STATUS_LABELS } from "@/lib/directoryFields";
+import { EDITABLE_FIELDS, PRICING_OPTIONS, STATUS_LABELS, type QuickDetailRow } from "@/lib/directoryFields";
 
 type Category = { id: number; name: string };
 
@@ -13,6 +13,12 @@ export type ReviewTool = {
   description: string | null;
   category_name: string;
   pricing_type: string;
+  pricing_summary?: string | null;
+  rating?: number | null;
+  highlights?: string[];
+  who_its_for?: string[];
+  limitations?: string[];
+  quick_details?: QuickDetailRow[];
   website_url: string;
   logo_url: string | null;
   screenshots: string[];
@@ -57,6 +63,7 @@ export default function ConsoleDirectoryReview({
   const [noteFor, setNoteFor] = useState<{ key: string; action: string } | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
+  const [ratings, setRatings] = useState<Record<number, string>>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const mountedRef = useRef(true);
@@ -134,6 +141,14 @@ export default function ConsoleDirectoryReview({
     if (field === "category_id") return categories.find((c) => c.id === Number(value))?.name || "Unknown";
     if (field === "pricing_type") return pricingLabel(value);
     if (field === "screenshots") return `${Array.isArray(value) ? value.length : 0} screenshot(s)`;
+    if (field === "quick_details" && Array.isArray(value)) {
+      if (value.length === 0) return "(empty)";
+      return (value as QuickDetailRow[]).map((r) => `${r.label}: ${r.value}`).join("\n");
+    }
+    if ((field === "highlights" || field === "who_its_for" || field === "limitations") && Array.isArray(value)) {
+      if (value.length === 0) return "(empty)";
+      return (value as string[]).map((line) => `• ${line}`).join("\n");
+    }
     return value ? String(value) : "(empty)";
   }
 
@@ -162,7 +177,11 @@ export default function ConsoleDirectoryReview({
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
-                    {t.name} <span className="text-xs font-normal text-ink-soft">{t.category_name} · {pricingLabel(t.pricing_type)}{t.listing_tier === "paid" ? " · paid priority" : ""}</span>
+                    {t.name}{" "}
+                    <span className="text-xs font-normal text-ink-soft">
+                      {t.category_name} · {t.pricing_summary || pricingLabel(t.pricing_type)}
+                      {t.listing_tier === "paid" ? " · paid priority" : ""}
+                    </span>
                   </p>
                   <p className="text-xs text-ink-soft">
                     {t.submitted_by_email ? `Submitted by ${t.submitted_by_email}` : "Added by an admin or the API"}
@@ -181,6 +200,56 @@ export default function ConsoleDirectoryReview({
                   </a>
                   {t.tagline && <p className="mt-2 text-sm">{t.tagline}</p>}
                   {t.description && <p className="mt-1 whitespace-pre-line text-sm text-ink-soft">{t.description}</p>}
+                  {((t.highlights && t.highlights.length > 0) ||
+                    (t.who_its_for && t.who_its_for.length > 0) ||
+                    (t.limitations && t.limitations.length > 0) ||
+                    (t.quick_details && t.quick_details.length > 0)) && (
+                    <div className="mt-3 grid gap-3 rounded-lg border border-line bg-paper-soft/50 p-3 text-xs sm:grid-cols-2">
+                      {t.highlights && t.highlights.length > 0 && (
+                        <div>
+                          <p className="font-medium text-ink">What you can do</p>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                            {t.highlights.map((line, idx) => (
+                              <li key={idx}>{line}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {t.who_its_for && t.who_its_for.length > 0 && (
+                        <div>
+                          <p className="font-medium text-ink">Who it&apos;s for</p>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                            {t.who_its_for.map((line, idx) => (
+                              <li key={idx}>{line}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {t.limitations && t.limitations.length > 0 && (
+                        <div>
+                          <p className="font-medium text-ink">Limitations</p>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-soft">
+                            {t.limitations.map((line, idx) => (
+                              <li key={idx}>{line}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {t.quick_details && t.quick_details.length > 0 && (
+                        <div>
+                          <p className="font-medium text-ink">Quick details</p>
+                          <dl className="mt-1 space-y-0.5 text-ink-soft">
+                            {t.quick_details.map((row, idx) => (
+                              <div key={idx} className="flex gap-1.5">
+                                <dt className="font-medium text-ink">{row.label}:</dt>
+                                <dd>{row.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {t.review_note && (
                     <p className="mt-2 rounded-lg bg-paper-soft p-2 text-xs text-ink-soft">You asked: {t.review_note}</p>
                   )}
@@ -195,11 +264,31 @@ export default function ConsoleDirectoryReview({
                   )}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-xs text-ink-soft">
+                  <span>Rating</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    placeholder="4.5"
+                    value={ratings[t.id] ?? (t.rating != null ? String(t.rating) : "")}
+                    onChange={(e) => setRatings((prev) => ({ ...prev, [t.id]: e.target.value }))}
+                    className="w-12 bg-transparent font-medium text-ink outline-none"
+                  />
+                </label>
                 <button
                   type="button"
                   disabled={busy === key}
-                  onClick={() => act(key, url, { action: "approve" })}
+                  onClick={() => {
+                    const rawRating = (ratings[t.id] ?? (t.rating != null ? String(t.rating) : "")).trim();
+                    const parsedRating = rawRating === "" ? undefined : Number(rawRating);
+                    act(key, url, {
+                      action: "approve",
+                      ...(parsedRating !== undefined && Number.isFinite(parsedRating) ? { rating: parsedRating } : {}),
+                    });
+                  }}
                   className="rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:opacity-80 disabled:opacity-50"
                 >
                   {busy === key && !noteFor ? "Approving..." : "Approve and publish"}
