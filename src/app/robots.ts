@@ -3,6 +3,8 @@ import { SITE_URL } from "@/lib/liveSiteUrl";
 import { getCrawlSettings } from "@/lib/siteCrawlSettings";
 import { isServerDirectoryPreview, SERVER_DIRECTORY_PUBLIC_DISCOVERY } from "@/lib/serverDirectoryVisibility";
 
+export const dynamic = "force-dynamic";
+
 export default async function robots(): Promise<MetadataRoute.Robots> {
   // getCrawlSettings never throws (readCrawlSettings falls back to no
   // extra rules on a DB hiccup) -- the protected disallow list below
