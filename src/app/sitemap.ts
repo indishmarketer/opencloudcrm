@@ -6,6 +6,7 @@ import { listDiscoverableAuthors } from "@/lib/blogAuthors";
 import { pool } from "@/lib/db";
 import { PUBLIC_SITE_PAGES } from "@/lib/publicSitePages";
 import { isServerDirectoryPreview, SERVER_DIRECTORY_PUBLIC_DISCOVERY } from "@/lib/serverDirectoryVisibility";
+import { compareSlug } from "@/lib/servers/comparison";
 import { listPublishedPageEntries } from "@/lib/sitePages";
 import { BUILT_IN_PATHS } from "@/lib/defaultPages";
 import { SITE_URL as BASE_URL } from "@/lib/liveSiteUrl";
@@ -146,8 +147,8 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  const serverPlans = SERVER_DIRECTORY_PUBLIC_DISCOVERY ? await safeRows<{ slug: string; provider_slug: string }>("server plans",
-    `SELECT p.slug, v.slug AS provider_slug FROM server_plans p
+  const serverPlans = SERVER_DIRECTORY_PUBLIC_DISCOVERY ? await safeRows<{ slug: string; provider_slug: string; category: string }>("server plans",
+    `SELECT p.slug, v.slug AS provider_slug, p.category FROM server_plans p
      JOIN server_providers v ON v.id = p.provider_id
      WHERE p.status = 'published' AND v.status = 'published' AND v.affiliate_approved = true AND v.affiliate_url IS NOT NULL`
   ) : [];
@@ -157,6 +158,12 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const serverRoutes: MetadataRoute.Sitemap = [
     ...serverPlans.map((p) => ({ url: `${BASE_URL}/servers/plans/${p.provider_slug}/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...serverProviders.map((p) => ({ url: `${BASE_URL}/servers/providers/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    // Head-to-head comparison pages for every pair of plans in the same category,
+    // so "X vs Y" searches can land straight on the comparison.
+    ...serverPlans.flatMap((a, i) => serverPlans.slice(i + 1).filter((b) => b.category === a.category).map((b) => ({
+      url: `${BASE_URL}/servers/compare/${compareSlug([{ path: `/servers/plans/${a.provider_slug}/${a.slug}` }, { path: `/servers/plans/${b.provider_slug}/${b.slug}` }])}`,
+      changeFrequency: "weekly" as const, priority: 0.4,
+    }))),
   ];
 
   const allRoutes: MetadataRoute.Sitemap = [

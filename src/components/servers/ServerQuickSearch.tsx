@@ -5,6 +5,7 @@ import { Search, ChevronLeft, Home, X } from "lucide-react";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 
 type Hop = { path: string; label: string };
+const POPULAR = ["cheapest VPS", "VPS with 8 GB RAM", "Hostinger KVM 2", "managed VPS", "GPU server for AI", "VPS under $10/month", "cloud hosting for n8n"];
 
 /** The site-wide search (GlobalSearch.tsx) indexes static pages, not the DB-backed
  * catalog, so plan/provider/compare pages get their own trigger here -- same visual
@@ -53,6 +54,8 @@ export default function ServerQuickSearch({ backTo, showHome, homeSide = "left" 
     return () => { clearTimeout(id); controller.abort(); };
   }, [query, open]);
 
+  const lower = query.trim().toLowerCase();
+  const hints = (lower ? POPULAR.filter((h) => h.toLowerCase().includes(lower) && h.toLowerCase() !== lower) : POPULAR).slice(0, lower ? 3 : 6);
   const home = <Link href="/servers" className="sq-arrow" aria-label="Server directory home"><Home size={18}/></Link>;
   const empty = <span className="sq-arrow sq-arrow-empty" aria-hidden/>;
   return <div className="sq-nav">
@@ -71,7 +74,8 @@ export default function ServerQuickSearch({ backTo, showHome, homeSide = "left" 
           {loading ? <p className="sq-modal-note">Searching…</p>
             : results.length ? <ul className="sq-results">{results.slice(0, 8).map((p) => <li key={p.id}><Link href={p.path} onClick={() => setOpen(false)}><span className="sq-result-name">{p.provider_name} {p.name}</span><span className="sq-result-spec">{p.vcpu ?? "?"} vCPU · {p.ram_gb ?? "?"} GB RAM</span></Link></li>)}</ul>
             : query.trim() ? <p className="sq-modal-note">No products match &quot;{query}&quot;.</p>
-            : <p className="sq-modal-note">Search by provider, plan name, or requirement.</p>}
+            : null}
+          {!loading && hints.length > 0 && <><p className="sq-hint-title">{query.trim() ? "Try searching" : "Popular searches"}</p><ul className="sq-results">{hints.map((h) => <li key={h}><button type="button" className="sq-hint" onClick={() => setQuery(h)}><Search size={14}/> {h}</button></li>)}</ul></>}
         </div>
       </div>
     </div>}

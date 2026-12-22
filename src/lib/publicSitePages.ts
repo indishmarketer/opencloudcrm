@@ -28,6 +28,7 @@ export const PUBLIC_SITE_PAGES: PublicSitePage[] = [
   { type: "tool", title: "VPS & GPU Server Finder", desc: "Find and compare server offers by workload, hardware, region, and estimated cost.", url: "/servers", changeFrequency: "daily", priority: 0.8 },
   { type: "tool", title: "Compare VPS Servers", desc: "Filter VPS plans by CPU, RAM, storage, management, and cost.", url: "/servers/vps", changeFrequency: "daily", priority: 0.7 },
   { type: "tool", title: "Compare GPU Rentals", desc: "Compare GPU models, VRAM per GPU, billable hours, and pricing.", url: "/servers/gpu", changeFrequency: "daily", priority: 0.7 },
+  { type: "tool", title: "Compare Cloud & Dedicated Servers", desc: "Compare cloud and dedicated server plans by resources and price.", url: "/servers/cloud", changeFrequency: "daily", priority: 0.7 },
   { type: "tool", title: "Compare Your Server Shortlist", desc: "Compare selected server offers using the same usage assumptions.", url: "/servers/compare", changeFrequency: "monthly", priority: 0.5, noindex: true },
   { type: "page", title: "All Hosting Providers", desc: "Browse every verified hosting provider in the directory.", url: "/servers/providers", changeFrequency: "daily", priority: 0.6 },
   { type: "page", title: "How Server Comparisons Work", desc: "Pricing assumptions, partner coverage, verification, and affiliate disclosure.", url: "/servers/methodology", changeFrequency: "monthly", priority: 0.5 },

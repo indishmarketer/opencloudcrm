@@ -22,3 +22,19 @@ export function comparisonRows(products: DirectoryProduct[]) {
   for(const [key,label] of labels) rows.push(row(label,p=>p.facts.find(f=>f.label.trim().toLowerCase()===key)?.value??"Not specified"));
   return rows;
 }
+
+/** Readable, shareable comparison URLs: /servers/compare/hostinger-kvm-1-vs-hosting-com-linux-vps-4gb.
+ * Each side is "<provider slug>-<plan slug>", taken from the product's own path. */
+export function productCompareKey(p: { path: string }) {
+  const [, , , provider, plan] = p.path.split("/");
+  return `${provider}-${plan}`;
+}
+export function compareSlug(products: { path: string }[]) {
+  return products.map(productCompareKey).sort().join("-vs-");
+}
+export function productsFromCompareSlug<T extends { path: string }>(slug: string, all: T[]) {
+  const byKey = new Map(all.map((p) => [productCompareKey(p), p]));
+  const parts = slug.split("-vs-").slice(0, 4);
+  const found = parts.flatMap((k) => { const p = byKey.get(k); return p ? [p] : []; });
+  return found.length === parts.length ? [...new Set(found)] : [];
+}

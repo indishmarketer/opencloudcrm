@@ -48,13 +48,14 @@ export default async function ProviderPage({params}:Props){
       <div className="sd-provider-hero-identity">
         {p.logo_url?<SafeImage src={p.logo_url} alt={`${p.name} logo`} width={64} height={64} className="sd-provider-hero-logo"/>:<span className="sd-provider-initial">{p.name[0]}</span>}
         <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{meta?.categories[0]?`${CATEGORY_LABELS[meta.categories[0]]} Provider`:'Hosting provider'}</span><span className="sd-title-share"><ShareButton path={path} title={`${p.name} server plans and pricing`}/></span></div>
-        {p.content.summary&&<p>{p.content.summary}</p>}
+        </div>
+        {p.content.summary&&<p className="sd-provider-summary">{p.content.summary}</p>}
         <div className="sd-provider-pills">
           <span>{own.length} {own.length===1?'Plan':'Plans'}</span>
           {meta?.starting_price&&<span>From {formatMoney(meta.starting_price.amount,meta.starting_price.currency)}/{meta.starting_price.period==='month'?'mo':'hr'}</span>}
           {meta?.management_summary&&<span>{meta.management_summary}</span>}
           {p.content.regions.length>0&&<span>{p.content.regions.join(' · ')}</span>}
-        </div></div>
+        </div>
       </div>
       <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} <ArrowUpRight size={18}/></a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note"><CheckCircle2 size={13}/> Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
     </section>

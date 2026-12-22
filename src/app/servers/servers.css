@@ -567,3 +567,40 @@
 .sd-title-share{margin-left:auto}
 .sd-hero .sf-search .sd-suggest button{color:var(--ink);font-weight:500;font-size:14px;padding:10px 12px;border-radius:10px;flex-shrink:1}
 .sd-hero .sf-search .sd-suggest .sd-suggest-sub{color:var(--ink-soft);font-weight:400;font-size:11px}
+
+/* Provider hero: same grid as the plan hero -- logo column, then summary and pills
+   under the title on desktop, full width on phones. */
+.sd-provider-hero-identity{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:16px;align-content:start}
+.sd-provider-hero-identity>.sd-provider-summary,.sd-provider-hero-identity>.sd-provider-pills{grid-column:2}
+.sd-provider-summary{font-size:14px;line-height:1.8;color:var(--ink-soft);max-width:560px;margin:8px 0}
+.sd-provider-pills span{white-space:nowrap}
+@media(max-width:640px){
+  .sd-provider-hero{padding:18px;gap:18px}
+  .sd-provider-hero-identity{grid-template-columns:56px minmax(0,1fr)}
+  .sd-provider-hero-identity img,.sd-provider-hero-identity .sd-provider-initial{width:56px;height:56px}
+  .sd-provider-hero-identity>.sd-provider-summary,.sd-provider-hero-identity>.sd-provider-pills{grid-column:1/-1}
+  .sd-provider-summary{max-width:none;margin:14px 0 4px}
+  .sd-provider-pills{flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .sd-provider-pills::-webkit-scrollbar{display:none}
+  .sd-provider-pills span{font-size:11px;padding:5px 10px;flex-shrink:0}
+  .sd-provider-hero-cta{flex:1 1 100%;min-width:0;align-items:stretch;padding:14px}
+  .sd-provider-hero-cta .sf-button.sd-cta-large{width:100%;justify-content:center;display:flex;align-items:center;gap:6px}
+  .sd-provider-hero-cta .sd-renewal-note{justify-content:center}
+  .sd-hero-title-row h1{font-size:28px}
+  /* Category pills on one line under the plans heading. */
+  .sd-provider-plan-controls .sd-categories{flex-wrap:nowrap;gap:5px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;max-width:100%}
+  .sd-provider-plan-controls .sd-categories::-webkit-scrollbar{display:none}
+  .sd-provider-plan-controls .sd-categories button{white-space:nowrap;flex-shrink:0;font-size:11px;padding:8px 10px}
+  .sd-provider-plan-controls{gap:10px}
+  /* Heading + "View all" button stay on one row. */
+  .sd-results-heading:has(.sd-outline-btn){flex-wrap:nowrap;gap:10px}
+  .sd-results-heading:has(.sd-outline-btn) h2{font-size:19px;min-width:0}
+  .sd-outline-btn{padding:7px 12px;font-size:12px}
+}
+/* Title row: share sits at the end on the same line on phones too. */
+@media(max-width:640px){.sd-hero-title-row{flex-wrap:nowrap}.sd-title-share .sd-share-btn span{display:none}}
+.sd-hero-title-row h1{min-width:0}
+.sq-hint-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);padding:12px 22px 2px}
+.sq-hint{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:12px;font-size:14px;color:var(--ink);text-align:left}
+.sq-hint:hover{background:var(--paper-soft)}.sq-hint svg{color:var(--ink-soft)}
+.sd-compare-share{display:flex;justify-content:center;margin-top:18px}

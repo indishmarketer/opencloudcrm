@@ -32,7 +32,7 @@ export default function ServerProviderLogo({ name, url, referenceUrl, onReferenc
     finally { setBusy(null); onBusy(false); if (fileRef.current) fileRef.current.value = ""; }
   }
 
-  return <section className="space-y-4 rounded-xl border border-line p-4" aria-labelledby={`${id}-title`}>
+  return <section className="space-y-4 rounded-xl border border-line p-4 bg-white" aria-labelledby={`${id}-title`}>
     <div className="flex items-center gap-4">
       {url && <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg border border-line bg-white p-2"><SafeImage src={url} alt={`${name || "Provider"} logo preview`} width={80} height={64} className="max-h-16 w-auto object-contain" /></div>}
       <div><h4 id={`${id}-title`} className="text-sm font-medium">Provider logo</h4><p className="mt-1 text-xs leading-relaxed text-ink-soft">Upload an image, choose an existing one, or fetch from a reference URL.</p></div>

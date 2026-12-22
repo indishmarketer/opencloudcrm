@@ -2,7 +2,7 @@
  * anything unrecognised gets the website globe. */
 export const SOCIAL_PLATFORMS = ["Website", "YouTube", "Instagram", "X", "LinkedIn", "Facebook", "TikTok", "GitHub"] as const;
 
-const FILLED: Record<string, string> = {
+export const SOCIAL_ICON_PATHS: Record<string, string> = {
   youtube:
     "M22 12s0-3.2-.4-4.7a2.9 2.9 0 0 0-2-2.1C17.9 4.8 12 4.8 12 4.8s-5.9 0-7.6.4a2.9 2.9 0 0 0-2 2C2 8.8 2 12 2 12s0 3.2.4 4.7a2.9 2.9 0 0 0 2 2.1c1.7.4 7.6.4 7.6.4s5.9 0 7.6-.4a2.9 2.9 0 0 0 2-2 17 17 0 0 0 .4-4.8ZM10 15.3V8.7l6 3.3Z",
   x: "M4 3l7.3 9.6L4.4 21h2.1l6-6.9 4.5 6.9H21l-7.6-10L20 3h-2.1l-5.5 6.3L8.4 3H4z",
@@ -18,7 +18,7 @@ const FILLED: Record<string, string> = {
 
 function Icon({ label }: { label: string }) {
   const key = label.trim().toLowerCase();
-  const filled = FILLED[key];
+  const filled = SOCIAL_ICON_PATHS[key];
   if (filled) {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
