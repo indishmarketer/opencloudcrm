@@ -20,12 +20,19 @@ export function ProductPrice({product,detailed=false}:{product:DirectoryProduct;
   const verified=Number.isFinite(checked)&&(Date.now()-checked)<7*86400000;
   return <div className="sd-price-block">
     <div className="sd-price-row"><p className="sd-price">{formatMoney(p.amount,p.currency)}<span> / {p.period}</span></p>{verified&&<span className="sd-verified-badge"><Check size={12}/> Verified</span>}</div>
-    {detailed&&p.renewal!==null&&<p className="sd-renewal-note">Renews at {formatMoney(p.renewal,p.currency)} / {p.period}{p.renewal===p.amount?' (locked price)':''}</p>}
+    {detailed&&p.renewal!==null&&<p className="sd-renewal-note">Renews at {formatMoney(p.renewal,p.currency)} / {p.period}</p>}
   </div>;
 }
-export function ProductCompare({product}:{product:DirectoryProduct}) {
+/** `large` renders a full-width bordered "Compare Plan" button matching the plan page's
+ * Visit-provider button (the reference design for that page); everywhere else (card
+ * footers, compact listings) keeps the small inline checkbox. Same underlying shortlist
+ * toggle either way. */
+export function ProductCompare({product,large=false}:{product:DirectoryProduct;large?:boolean}) {
   const {ids,toggle}=useServerShortlist();
-  return <label className="sd-compare-check"><input type="checkbox" aria-label={`Compare ${product.provider_name} ${product.name}`} checked={ids.includes(product.id)} disabled={ids.length>=4&&!ids.includes(product.id)} onChange={()=>toggle(product.id)}/> Compare</label>;
+  const active=ids.includes(product.id);
+  const disabled=ids.length>=4&&!active;
+  if(large) return <button type="button" className={`sf-button sf-button-secondary sd-cta-large sd-compare-btn${active?' active':''}`} disabled={disabled} aria-pressed={active} onClick={()=>toggle(product.id)}>{active?'✓ Added to Compare':'Compare Plan'}</button>;
+  return <label className="sd-compare-check"><input type="checkbox" aria-label={`Compare ${product.provider_name} ${product.name}`} checked={active} disabled={disabled} onChange={()=>toggle(product.id)}/> Compare</label>;
 }
 export function bandwidthFact(p: DirectoryProduct) {
   return p.facts.find((f) => /transfer|bandwidth/i.test(f.label))?.value ?? null;

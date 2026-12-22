@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, ChevronLeft, ChevronRight, Home, X } from "lucide-react";
+import { Search, ChevronLeft, Home, X } from "lucide-react";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 
 type Hop = { path: string; label: string };
@@ -9,10 +9,10 @@ type Hop = { path: string; label: string };
 /** The site-wide search (GlobalSearch.tsx) indexes static pages, not the DB-backed
  * catalog, so plan/provider/compare pages get their own trigger here -- same visual
  * language (a button that opens a centered overlay), scoped to products instead.
- * The plan page passes prev/next to cycle a provider's other plans; the provider page
- * passes showHome instead -- a single home icon on the left is the same destination as
- * a text "All Servers" link would be, so there's no need for both. */
-export default function ServerQuickSearch({ prev, next, showHome }: { prev?: Hop | null; next?: Hop | null; showHome?: boolean }) {
+ * The provider page passes only showHome (home icon, left). The plan page passes
+ * backTo (its provider's page, left) plus showHome with homeSide="right" -- back on
+ * one side, home on the other, rather than cycling through sibling plans. */
+export default function ServerQuickSearch({ backTo, showHome, homeSide = "left" }: { backTo?: Hop | null; showHome?: boolean; homeSide?: "left" | "right" }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DirectoryProduct[]>([]);
@@ -53,13 +53,13 @@ export default function ServerQuickSearch({ prev, next, showHome }: { prev?: Hop
     return () => { clearTimeout(id); controller.abort(); };
   }, [query, open]);
 
+  const home = <Link href="/servers" className="sq-arrow" aria-label="Server directory home"><Home size={18}/></Link>;
+  const empty = <span className="sq-arrow sq-arrow-empty" aria-hidden/>;
   return <div className="sq-nav">
-    {showHome ? <Link href="/servers" className="sq-arrow" aria-label="Server directory home"><Home size={18}/></Link>
-      : prev ? <Link href={prev.path} className="sq-arrow" aria-label={`Previous: ${prev.label}`}><ChevronLeft size={18}/></Link>
-      : <span className="sq-arrow sq-arrow-empty" aria-hidden/>}
+    {backTo ? <Link href={backTo.path} className="sq-arrow" aria-label={`Back to ${backTo.label}`}><ChevronLeft size={18}/></Link>
+      : showHome && homeSide === "left" ? home : empty}
     <button type="button" className="sq-trigger" onClick={() => setOpen(true)}><Search size={16}/> Search servers...</button>
-    {next ? <Link href={next.path} className="sq-arrow" aria-label={`Next: ${next.label}`}><ChevronRight size={18}/></Link>
-      : <span className="sq-arrow sq-arrow-empty" aria-hidden/>}
+    {showHome && homeSide === "right" ? home : empty}
     {open && <div className="sq-overlay" role="dialog" aria-modal="true">
       <div className="sq-modal" ref={modalRef}>
         <div className="sq-modal-head">

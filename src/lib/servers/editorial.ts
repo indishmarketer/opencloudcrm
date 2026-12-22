@@ -23,6 +23,9 @@ export const editorialSchema = z.object({
   highlights: z.array(z.object({ heading: z.string().trim().min(1).max(80), body: z.string().trim().min(1).max(300) }).strict()).max(6).default([]),
   regions: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
   manual_price: manualPriceSchema.nullable().default(null),
+  /** Our own editorial score (product only), never a stand-in for aggregated customer
+   * reviews -- there's no review count alongside it for exactly that reason. */
+  rating: z.number().min(1).max(5).multipleOf(0.1).nullable().default(null),
 }).strict();
 export type Editorial = z.infer<typeof editorialSchema>;
 export const emptyEditorial = (): Editorial => editorialSchema.parse({});

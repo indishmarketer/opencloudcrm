@@ -11,6 +11,9 @@
 .sf-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; border-radius: 9px; padding: 11px 15px; font-size: 12px; font-weight: 550; line-height: 1.35; white-space: nowrap; transition: opacity .15s, border-color .15s; }
 .sf-button:hover { opacity: .82; }
 .sf-button-primary { background: var(--accent); color: var(--accent-on); border: 1px solid var(--accent); }
+.sf-button-secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.sd-compare-btn.active { border-color: var(--accent); color: var(--accent); }
+.sd-compare-btn:disabled { opacity: .5; }
 .sf-button-light { background: var(--paper); border: 1px solid var(--line); }
 .sf-button-selected { background: var(--accent-soft); border: 1px solid var(--accent); }
 .sf-text-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
@@ -368,7 +371,7 @@
 
 /* Icon spec cards replacing the old plain dt/dd grid. */
 .sq-spec-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:30px 0}
-.sq-spec-card{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.sq-spec-card{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
 .sq-spec-card svg{color:var(--accent);flex-shrink:0;margin-top:2px}
 .sq-spec-card dt{font-size:11px;color:var(--ink-soft);margin-top:4px;font-weight:400}
 .sq-spec-card dd{font-size:15px;font-weight:600;color:var(--ink);line-height:1.4}
@@ -399,7 +402,8 @@
    stacked decorative-background header + separate price box. */
 .sd-hero-detail{display:flex;flex-wrap:wrap;justify-content:space-between;gap:30px;border-bottom:1px solid var(--line);padding-bottom:30px;margin-top:16px}
 .sd-hero-identity{display:flex;gap:16px;flex:1 1 360px;min-width:0}
-.sd-hero-identity img{border-radius:12px;flex-shrink:0}
+.sd-hero-identity img.sd-hero-logo{border-radius:12px;flex-shrink:0;object-fit:contain;width:56px;height:56px;border:1px solid var(--line);padding:4px;box-sizing:border-box}
+.sd-hero-identity .sd-provider-initial.sd-hero-logo{width:56px;height:56px;font-size:22px;border-radius:12px}
 .sd-hero-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sd-hero-title-row h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.03em}
 .sd-hero-badge{font-size:11px;font-weight:600;border:0;border-radius:999px;padding:5px 11px;background:var(--accent-soft);color:var(--accent)}
