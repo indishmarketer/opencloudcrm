@@ -37,7 +37,7 @@ export default function ToolScreenshotsGallery({
   return (
     <section className="mt-8">
       <h2 className="font-display text-lg font-semibold text-ink">Screenshots</h2>
-      <div className="mt-3 rounded-2xl border border-line bg-paper p-5 shadow-xs sm:p-7">
+      <div className="mt-3 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-7">
         <div className="relative mx-auto max-w-[520px]">
           <button
             type="button"
@@ -93,7 +93,7 @@ export default function ToolScreenshotsGallery({
               onClick={() => setActive(idx)}
               aria-label={`Show screenshot ${idx + 1}`}
               aria-pressed={idx === index}
-              className={`relative aspect-video w-24 overflow-hidden rounded-xl border bg-paper p-1 transition-all ${
+              className={`relative aspect-video w-24 overflow-hidden rounded-xl border bg-white p-1 transition-all ${
                 idx === index
                   ? "border-accent ring-2 ring-accent/25"
                   : "border-line opacity-75 hover:border-ink/40 hover:opacity-100"

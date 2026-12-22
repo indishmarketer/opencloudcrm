@@ -25,7 +25,7 @@ export default async function RelatedBlogPosts({
             <Link
               key={post.slug}
               href={`/blog/${post.slug}`}
-              className="group flex items-center gap-3.5 rounded-2xl border border-line bg-paper p-3 shadow-xs transition-all hover:border-accent"
+              className="group flex items-center gap-3.5 rounded-2xl border border-line bg-white p-3 shadow-xs transition-all hover:border-accent"
             >
               {img ? (
                 <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-paper-soft">

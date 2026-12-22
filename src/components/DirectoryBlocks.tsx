@@ -6,6 +6,7 @@ import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import BrandSelect from "@/components/BrandSelect";
 import DirectoryToolCard, { type DirectoryToolCardData } from "@/components/DirectoryToolCard";
+import ToolCompareTray from "@/components/ToolCompareTray";
 import { surfaceStyle } from "@/lib/colorValue";
 
 export type DirectoryData = {
@@ -88,9 +89,9 @@ export function DirectorySearchBlock({ props }: { props: Record<string, unknown>
   const placeholder = str(props, "placeholder", "Search tools, categories, or use cases...");
   const searchLabel = str(props, "searchLabel", "Search");
   const rawSearchBg = str(props, "searchBackgroundColor", "#ffffff");
-  const searchBg = rawSearchBg === "#262626" ? "#ffffff" : rawSearchBg;
+  const searchBg = rawSearchBg === "#262626" || rawSearchBg === "#211f1a" ? "#ffffff" : rawSearchBg;
   const rawBorder = str(props, "searchBorderColor", "#e2e2e0");
-  const searchBorder = rawBorder === "#565656" ? "#e2e2e0" : rawBorder;
+  const searchBorder = rawBorder === "#565656" || rawBorder === "#5a4a30" ? "#e2e2e0" : rawBorder;
   const rawBtnBg = str(props, "searchButtonColor");
   const btnBg = !rawBtnBg || rawBtnBg === "#ffffff" ? "var(--accent)" : rawBtnBg;
   const rawBtnText = str(props, "searchButtonTextColor");
@@ -98,8 +99,8 @@ export function DirectorySearchBlock({ props }: { props: Record<string, unknown>
   const isLightField = /^#(fff|ffffff|f[0-9a-f]{5}|e[0-9a-f]{5})$/i.test(searchBg);
 
   const variables = {
-    "--directory-input-height": `${number(props, "inputHeight", 56)}px`,
-    "--directory-input-padding-x": `${number(props, "inputPaddingX", 18)}px`,
+    "--directory-input-height": `${number(props, "inputHeight", 62)}px`,
+    "--directory-input-padding-x": `${number(props, "inputPaddingX", 20)}px`,
     "--directory-button-radius": `${number(props, "buttonRadius", 12)}px`,
     "--directory-search-bg": searchBg,
     "--directory-search-border": searchBorder,
@@ -115,8 +116,9 @@ export function DirectorySearchBlock({ props }: { props: Record<string, unknown>
     event.preventDefault();
     document.getElementById("directory-results-top")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  const maxWidth = Math.max(1040, number(props, "searchWidth", 1040));
   return (
-    <div style={{ ...elementStyle(props), ...variables, maxWidth: number(props, "searchWidth", 760) || 760, marginInline: "auto" }} className={str(props, "mobileClass") || undefined}>
+    <div style={{ ...elementStyle(props), ...variables, maxWidth, marginInline: "auto" }} className={`w-full ${str(props, "mobileClass")}`}>
       <form onSubmit={showResults} role="search" className="min-w-0">
         <div
           className="flex min-w-0 items-center gap-2.5 border shadow-lg"
@@ -281,6 +283,7 @@ function DirectorySubmitPopup({ priceLabel }: { priceLabel: string }) {
 
 export function DirectoryResultsBlock({ props }: { props: Record<string, unknown> }) {
   const directory = useDirectory();
+  const [compareSlugs, setCompareSlugs] = useState<string[]>([]);
   const results = useMemo(() => {
     if (!directory) return [];
     const query = directory.query.trim().toLowerCase();
@@ -308,6 +311,28 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
   useEffect(() => { setPage?.(1); }, [query, pricing, category, sort, setPage]);
   if (!directory) return null;
 
+  // Compare is strictly category-scoped: enabled only when a specific category
+  // is selected (never in "All categories"). Keep selections belonging only to
+  // the currently active category so switching categories starts fresh.
+  const canCompare = Boolean(directory.category);
+  const activeCompareSlugs = canCompare
+    ? compareSlugs.filter((slug) => results.some((t) => t.slug === slug))
+    : [];
+
+  function toggleCompare(slug: string) {
+    if (!canCompare) return;
+    setCompareSlugs((prev) => {
+      const validPrev = prev.filter((s) => results.some((t) => t.slug === s));
+      if (validPrev.includes(slug)) return validPrev.filter((s) => s !== slug);
+      if (validPrev.length >= 4) return validPrev;
+      return [...validPrev, slug];
+    });
+  }
+
+  const compareSelectedTools = activeCompareSlugs
+    .map((slug) => directory.tools.find((t) => t.slug === slug))
+    .filter((t): t is DirectoryToolCardData => Boolean(t));
+
   const featuredTools = results.filter((tool) => tool.featured);
   const pageCount = Math.max(1, Math.ceil(results.length / PER_PAGE));
   const currentPage = Math.min(directory.page, pageCount);
@@ -322,6 +347,15 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
   return (
     <section style={outerStyle} id={str(props, "anchor") || undefined} className={str(props, "mobileClass") || undefined}>
       <DirectorySubmitPopup priceLabel={directory.priceLabel} />
+      {canCompare && (
+        <ToolCompareTray
+          categorySlug={directory.category}
+          categoryName={activeCategoryName}
+          selected={compareSelectedTools}
+          onRemove={(slug) => setCompareSlugs((prev) => prev.filter((s) => s !== slug))}
+          onClear={() => setCompareSlugs([])}
+        />
+      )}
       <div className="mx-auto" style={{ maxWidth: number(props, "maxWidth", 1152) || 1152, paddingLeft, paddingRight }}>
         <div id="directory-results-top" className="scroll-mt-24" />
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -345,7 +379,7 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
         </div>
 
         {results.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-dashed border-line p-10 text-center">
+          <div className="mt-10 rounded-2xl border border-dashed border-line bg-white p-10 text-center">
             <p className="font-display text-lg font-semibold">{directory.tools.length === 0 ? "The directory is being built right now" : "Nothing matches that yet"}</p>
             <p className="mt-2 text-sm text-ink-soft">{directory.tools.length === 0 ? "Check back soon." : "Try a shorter search, or clear the filters."}</p>
           </div>
@@ -361,7 +395,13 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
                 </h2>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   {featuredTools.map((tool) => (
-                    <DirectoryToolCard key={`featured-${tool.slug}`} tool={tool} variant="featured" />
+                    <DirectoryToolCard
+                      key={`featured-${tool.slug}`}
+                      tool={tool}
+                      variant="featured"
+                      compareSelected={canCompare ? activeCompareSlugs.includes(tool.slug) : undefined}
+                      onToggleCompare={canCompare ? () => toggleCompare(tool.slug) : undefined}
+                    />
                   ))}
                 </div>
               </div>
@@ -376,7 +416,12 @@ export function DirectoryResultsBlock({ props }: { props: Record<string, unknown
               </h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {visible.map((tool) => (
-                  <DirectoryToolCard key={tool.slug} tool={tool} />
+                  <DirectoryToolCard
+                    key={tool.slug}
+                    tool={tool}
+                    compareSelected={canCompare ? activeCompareSlugs.includes(tool.slug) : undefined}
+                    onToggleCompare={canCompare ? () => toggleCompare(tool.slug) : undefined}
+                  />
                 ))}
               </div>
             </div>
@@ -400,7 +445,7 @@ export function DirectoryCategoriesBlock({ props }: { props: Record<string, unkn
   if (!directory) return null;
   return <div style={elementStyle(props)} className={`flex flex-wrap gap-2 ${str(props, "mobileClass")}`}>
     {directory.categories.filter((item) => item.tool_count > 0).map((item) => (
-      <Link key={item.slug} href={`/tools/${item.slug}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-2 text-sm font-medium text-ink-soft transition-all hover:border-accent hover:bg-accent-soft hover:text-accent">
+      <Link key={item.slug} href={`/tools/${item.slug}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-2 text-sm font-medium text-ink-soft transition-all hover:border-accent hover:bg-accent-soft hover:text-accent">
         {item.name}<span className="font-semibold text-accent">{item.tool_count}</span>
       </Link>
     ))}

@@ -75,28 +75,41 @@ export default function ToolPageQuickNav({
   }
 
   const arrowClass =
-    "grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-paper text-ink-soft shadow-xs transition-colors hover:border-accent hover:text-ink";
+    "grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-ink-soft shadow-xs transition-colors hover:border-accent hover:text-ink";
 
   return (
-    <div className="flex items-center justify-between gap-3">
-      {prevTool ? (
+    <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2">
         <Link
-          href={`/tools/${prevTool.category_slug}/${prevTool.slug}`}
-          aria-label={`Previous tool: ${prevTool.name}`}
-          title={`Previous: ${prevTool.name}`}
+          href="/tools"
+          aria-label="Tools Directory Home"
+          title="All Tools Directory"
           className={arrowClass}
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2}>
-            <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M3 10.5 12 3l9 7.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
-      ) : (
-        <span aria-hidden="true" className="h-10 w-10 shrink-0" />
-      )}
+        {prevTool ? (
+          <Link
+            href={`/tools/${prevTool.category_slug}/${prevTool.slug}`}
+            aria-label={`Previous tool: ${prevTool.name}`}
+            title={`Previous: ${prevTool.name}`}
+            className={arrowClass}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+        ) : (
+          <span aria-hidden="true" className="h-10 w-10 shrink-0" />
+        )}
+      </div>
 
       <div ref={wrapRef} className="relative mx-auto w-full max-w-md">
         <form onSubmit={onSubmit} role="search">
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-paper px-3.5 py-2 shadow-xs focus-within:border-accent">
+          <div className="flex items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-2 shadow-xs focus-within:border-accent">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-soft" fill="none" stroke="currentColor" strokeWidth={2}>
               <circle cx="11" cy="11" r="7" />
               <path d="M21 21l-4.3-4.3" strokeLinecap="round" />
@@ -115,7 +128,7 @@ export default function ToolPageQuickNav({
         </form>
 
         {open && query.trim().length > 0 && (
-          <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-line bg-paper p-2 shadow-xl">
+          <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-2xl border border-line bg-white p-2 shadow-xl">
             {matches.cats.length === 0 && matches.items.length === 0 ? (
               <p className="px-3 py-2.5 text-xs text-ink-soft">No matching tools or categories.</p>
             ) : (

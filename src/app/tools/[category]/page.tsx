@@ -5,7 +5,7 @@ import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { listCategories, listPublishedTools } from "@/lib/directory";
-import DirectoryToolCard from "@/components/DirectoryToolCard";
+import CategoryToolsGrid from "@/components/CategoryToolsGrid";
 import SubmitToolCta from "@/components/SubmitToolCta";
 import { getPublishedPage } from "@/lib/sitePages";
 import { defaultOgImages } from "@/lib/ogImage";
@@ -91,19 +91,32 @@ export default async function DirectoryCategoryPage({
       </p>
       <h1 className="mt-2 font-display text-4xl font-semibold">{category.name}</h1>
       {category.description && <p className="mt-3 max-w-2xl text-ink-soft">{category.description}</p>}
-      <p className="mt-3 text-sm text-ink-soft">
-        {allTools.length} {allTools.length === 1 ? "tool" : "tools"} listed.{" "}
-        <Link href="/tools/submit" className="underline hover:text-ink">
-          Submit your tool
-        </Link>
-      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-soft">
+          {allTools.length} {allTools.length === 1 ? "tool" : "tools"} listed.{" "}
+          <Link href="/tools/submit" className="underline hover:text-ink">
+            Submit your tool
+          </Link>
+        </p>
+        {tools.length >= 2 && (
+          <Link
+            href={`/tools/${slug}/compare`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-xs font-semibold text-ink shadow-xs transition-colors hover:border-accent hover:text-accent"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M12 3v18M3 7h18M6 7l-3 7h6l-3-7Zm12 0-3 7h6l-3-7Z" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Compare {category.name}
+          </Link>
+        )}
+      </div>
 
       {subcategories.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-2">
           <Link
             href={`/tools/${slug}`}
             className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
-              !activeSubcategory ? "border-accent bg-accent text-accent-on shadow-sm" : "border-line text-ink-soft hover:border-accent hover:text-accent"
+              !activeSubcategory ? "border-accent bg-accent text-accent-on shadow-sm" : "border-line bg-white text-ink-soft hover:border-accent hover:text-accent"
             }`}
           >
             All
@@ -113,7 +126,7 @@ export default async function DirectoryCategoryPage({
               key={s}
               href={`/tools/${slug}?subcategory=${encodeURIComponent(s)}`}
               className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
-                activeSubcategory === s ? "border-accent bg-accent text-accent-on shadow-sm" : "border-line text-ink-soft hover:border-accent hover:text-accent"
+                activeSubcategory === s ? "border-accent bg-accent text-accent-on shadow-sm" : "border-line bg-white text-ink-soft hover:border-accent hover:text-accent"
               }`}
             >
               {s}
@@ -126,11 +139,23 @@ export default async function DirectoryCategoryPage({
         {tools.length === 0 ? (
           <p className="text-sm text-ink-soft">No tools in this category yet.</p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tools.map((t) => (
-              <DirectoryToolCard key={t.slug} tool={t} />
-            ))}
-          </div>
+          <CategoryToolsGrid
+            categorySlug={slug}
+            categoryName={category.name}
+            tools={tools.map((t) => ({
+              id: t.id,
+              slug: t.slug,
+              name: t.name,
+              tagline: t.tagline,
+              logo_url: t.logo_url,
+              pricing_type: t.pricing_type,
+              category_slug: t.category_slug,
+              category_name: t.category_name,
+              subcategory: t.subcategory,
+              featured: t.featured,
+              rating: t.rating,
+            }))}
+          />
         )}
       </div>
 

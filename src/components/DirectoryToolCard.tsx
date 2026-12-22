@@ -45,88 +45,117 @@ export function StarRating({ rating, dark = false, size = "sm" }: {
 export default function DirectoryToolCard({
   tool,
   variant = "grid",
+  compareSelected,
+  onToggleCompare,
 }: {
   tool: DirectoryToolCardData;
   variant?: "grid" | "featured";
+  compareSelected?: boolean;
+  onToggleCompare?: () => void;
 }) {
   const pricingLabel = PRICING_LABELS[tool.pricing_type] || tool.pricing_type;
+  const href = `/tools/${tool.category_slug}/${tool.slug}`;
 
   return (
-    <Link
-      href={`/tools/${tool.category_slug}/${tool.slug}`}
-      className="group flex min-h-48 flex-col rounded-2xl border border-line bg-paper p-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in srgb,var(--accent)_22%,transparent)]"
+    <div
+      className={`group flex min-h-48 flex-col rounded-2xl border bg-white p-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_16px_36px_-12px_color-mix(in_srgb,var(--accent)_22%,transparent)] ${
+        compareSelected ? "border-accent ring-2 ring-accent/20" : "border-line"
+      }`}
     >
-      <div className="flex items-start gap-3">
-        {tool.logo_url ? (
-          <SafeImage
-            src={tool.logo_url}
-            alt={`${tool.name} logo`}
-            width={48}
-            height={48}
-            className="h-12 w-12 shrink-0 rounded-xl border border-line bg-paper object-contain p-1 transition-transform group-hover:scale-105"
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft font-display text-lg font-semibold text-accent"
-          >
-            {tool.name.slice(0, 1).toUpperCase()}
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate font-display text-base font-semibold leading-tight text-ink transition-colors group-hover:text-accent">
-                {tool.name}
-              </p>
-              <div className="mt-1 flex items-center gap-2">
-                <StarRating rating={tool.rating} />
-              </div>
+      <Link href={href} className="block flex-1">
+        <div className="flex items-start gap-3">
+          {tool.logo_url ? (
+            <SafeImage
+              src={tool.logo_url}
+              alt={`${tool.name} logo`}
+              width={48}
+              height={48}
+              className="h-12 w-12 shrink-0 rounded-xl border border-line bg-white object-contain p-1 transition-transform group-hover:scale-105"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft font-display text-lg font-semibold text-accent"
+            >
+              {tool.name.slice(0, 1).toUpperCase()}
             </div>
-            {variant === "featured" && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-on shadow-xs">
-                <span aria-hidden="true">★</span> Featured
-              </span>
-            )}
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate font-display text-base font-semibold leading-tight text-ink transition-colors group-hover:text-accent">
+                  {tool.name}
+                </p>
+                <div className="mt-1 flex items-center gap-2">
+                  <StarRating rating={tool.rating} />
+                </div>
+              </div>
+              {variant === "featured" && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-on shadow-xs">
+                  <span aria-hidden="true">★</span> Featured
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-        {variant === "featured" ? (
-          <>
-            {tool.category_name && (
-              <span className="rounded-md border border-line bg-paper-soft px-2 py-0.5 text-xs font-medium text-ink-soft">
-                {tool.category_name}
+        <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+          {variant === "featured" ? (
+            <>
+              {tool.category_name && (
+                <span className="rounded-md border border-line bg-paper-soft px-2 py-0.5 text-xs font-medium text-ink-soft">
+                  {tool.category_name}
+                </span>
+              )}
+              <span className="rounded-md border border-accent/20 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
+                {pricingLabel}
               </span>
-            )}
-            <span className="rounded-md border border-accent/20 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-              {pricingLabel}
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="rounded-md border border-accent/20 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-              {pricingLabel}
-            </span>
-            {tool.category_name && (
-              <span className="rounded-md border border-line bg-paper-soft px-2 py-0.5 text-xs font-medium text-ink-soft">
-                {tool.category_name}
+            </>
+          ) : (
+            <>
+              <span className="rounded-md border border-accent/20 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
+                {pricingLabel}
               </span>
-            )}
-          </>
+              {tool.category_name && (
+                <span className="rounded-md border border-line bg-paper-soft px-2 py-0.5 text-xs font-medium text-ink-soft">
+                  {tool.category_name}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+
+        {tool.tagline && (
+          <p className="mt-3 line-clamp-2 text-sm leading-5 text-ink-soft">{tool.tagline}</p>
+        )}
+      </Link>
+
+      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+        <Link
+          href={href}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-accent transition-transform group-hover:translate-x-0.5"
+        >
+          View details <span aria-hidden="true">→</span>
+        </Link>
+        {onToggleCompare && (
+          <button
+            type="button"
+            onClick={onToggleCompare}
+            aria-pressed={Boolean(compareSelected)}
+            title={compareSelected ? `Remove ${tool.name} from comparison` : `Compare ${tool.name}`}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              compareSelected
+                ? "border-accent bg-accent text-accent-on"
+                : "border-line bg-white text-ink-soft hover:border-accent hover:text-accent"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M12 3v18M3 7h18M6 7l-3 7h6l-3-7Zm12 0-3 7h6l-3-7Z" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {compareSelected ? "Added" : "Compare"}
+          </button>
         )}
       </div>
-
-      {tool.tagline && (
-        <p className="mt-3 line-clamp-2 text-sm leading-5 text-ink-soft">{tool.tagline}</p>
-      )}
-
-      <div className="mt-auto pt-4">
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent transition-transform group-hover:translate-x-0.5">
-          View details <span aria-hidden="true">→</span>
-        </span>
-      </div>
-    </Link>
+    </div>
   );
 }

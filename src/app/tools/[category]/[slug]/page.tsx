@@ -15,6 +15,7 @@ import SubmitToolCta from "@/components/SubmitToolCta";
 import ToolPageQuickNav from "@/components/ToolPageQuickNav";
 import ToolScreenshotsGallery from "@/components/ToolScreenshotsGallery";
 import ToolAskQuestionButton from "@/components/ToolAskQuestionButton";
+import ToolHeroCompareButton from "@/components/ToolHeroCompareButton";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
@@ -104,9 +105,8 @@ export default async function DirectoryToolPage({
     ? allTools[(currentIdx + 1) % allTools.length]
     : null;
 
-  const related = allTools
-    .filter((t) => t.category_slug === categorySlug && t.slug !== slug)
-    .slice(0, 3);
+  const sameCategoryTools = allTools.filter((t) => t.category_slug === categorySlug);
+  const related = sameCategoryTools.filter((t) => t.slug !== slug).slice(0, 3);
 
   const pricingLabel = PRICING_LABELS[tool.pricing_type] || tool.pricing_type;
   const domain = cleanDomain(tool.website_url);
@@ -249,6 +249,18 @@ export default async function DirectoryToolPage({
                   <span aria-hidden="true">↗</span>
                 </a>
                 <ToolAskQuestionButton toolSlug={tool.slug} toolName={tool.name} />
+                <ToolHeroCompareButton
+                  currentTool={{ slug: tool.slug, name: tool.name }}
+                  categorySlug={tool.category_slug || categorySlug}
+                  categoryName={tool.category_name || "this category"}
+                  sameCategoryTools={sameCategoryTools.map((t) => ({
+                    slug: t.slug,
+                    name: t.name,
+                    logo_url: t.logo_url,
+                    rating: t.rating,
+                    pricing_type: t.pricing_type,
+                  }))}
+                />
               </div>
               <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-xs text-paper/65">
                 <span className="truncate">{domain}</span>
@@ -274,7 +286,7 @@ export default async function DirectoryToolPage({
         {/* About & What You Can Do — concise summary + 2-column green checkmark pointers */}
         <section className="mt-8">
           <h2 className="font-display text-lg font-semibold text-ink">About &amp; What You Can Do</h2>
-          <div className="mt-3 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-7">
+          <div className="mt-3 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-7">
             <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
               {aboutSummary || `${tool.name} is a ${pricingLabel.toLowerCase()} ${tool.category_name?.toLowerCase() || "software"} tool.`}
             </p>
@@ -297,7 +309,7 @@ export default async function DirectoryToolPage({
         {/* Who It's For & Limitations — always rendered */}
         <section className="mt-10">
           <h2 className="font-display text-xl font-semibold text-ink">Who It&apos;s For &amp; Limitations</h2>
-          <div className="mt-4 grid gap-8 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-8 md:grid-cols-2">
+          <div className="mt-4 grid gap-8 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8 md:grid-cols-2">
             <div>
               <h3 className="font-display text-base font-semibold text-ink">Who It&apos;s For</h3>
               <ul className="mt-3 space-y-2.5">
@@ -331,7 +343,7 @@ export default async function DirectoryToolPage({
         {/* Quick Details & Pricing */}
         <section className="mt-10">
           <h2 className="font-display text-xl font-semibold text-ink">Quick Details &amp; Pricing</h2>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-paper shadow-xs">
+          <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-xs">
             <dl className="divide-y divide-line">
               {quickDetails.map((row, idx) => (
                 <div key={`${row.label}-${idx}`} className="grid gap-1 px-6 py-3.5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4">
@@ -349,7 +361,7 @@ export default async function DirectoryToolPage({
             <h2 className="font-display text-xl font-semibold text-ink">Questions &amp; Answers</h2>
             <div className="mt-4 space-y-3">
               {answeredQuestions.map((qa) => (
-                <div key={qa.id} className="rounded-2xl border border-line bg-paper p-5 shadow-xs">
+                <div key={qa.id} className="rounded-2xl border border-line bg-white p-5 shadow-xs">
                   <p className="text-sm font-semibold text-ink">{qa.question}</p>
                   <p className="mt-2 text-sm leading-6 text-ink-soft">{qa.answer}</p>
                 </div>
@@ -364,7 +376,7 @@ export default async function DirectoryToolPage({
             <h2 className="font-display text-xl font-semibold text-ink">More in {tool.category_name}</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               {related.map((item) => (
-                <div key={item.slug} className="flex flex-col rounded-2xl border border-line bg-paper p-5 shadow-xs">
+                <div key={item.slug} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-xs">
                   <div className="flex items-start gap-3">
                     {item.logo_url ? (
                       <SafeImage
@@ -372,7 +384,7 @@ export default async function DirectoryToolPage({
                         alt={`${item.name} logo`}
                         width={40}
                         height={40}
-                        className="h-10 w-10 shrink-0 rounded-xl border border-line bg-paper object-contain p-1"
+                        className="h-10 w-10 shrink-0 rounded-xl border border-line bg-white object-contain p-1"
                       />
                     ) : (
                       <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent-soft font-display text-sm font-semibold text-accent">
