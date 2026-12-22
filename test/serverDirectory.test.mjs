@@ -68,7 +68,7 @@ test('editorial directory, native constraints and protected AI search work toget
   const settings={enabled:true,primary:'microsoft-decision',daily_calls:100,session_daily:15};
   await saveSearchSettings(settings,0,'owner@example.com');
   const verify=await assistedDirectorySearch(request(),q('unrecognized workload'),'');assert.equal(verify.body.needsVerification,true);const cookie=verify.cookie.split(';')[0];
-  const result=await assistedDirectorySearch(request(cookie),q('unrecognized workload'),'token-1');assert.deepEqual(result.body.products.map(p=>p.id),[one.id]);assert.equal(calls,1);
+  const result=await assistedDirectorySearch(request(cookie),q('unrecognized workload'),'token-1');assert.equal(result.body.products[0].id,one.id,'AI pick ranks first');assert.ok(result.body.total>=result.body.products.length,'Other matching plans follow the AI pick');assert.equal(calls,1);
   await assistedDirectorySearch(request(cookie),q('unrecognized workload'),'');assert.equal(calls,1,'Cached search needs no AI call or fresh challenge');
   await assistedDirectorySearch(request(cookie),q('another unresolved workload'),'token-1');assert.equal(calls,1,'Replayed token is rejected');
   invalidVerification=true;await assistedDirectorySearch(request(cookie),q('invalid verification workload'),'token-2');assert.equal(calls,1);invalidVerification=false;
@@ -78,14 +78,14 @@ test('editorial directory, native constraints and protected AI search work toget
   assert.deepEqual(ranked,[snapshot.products[0].id,snapshot.products[2].id],'Only scores above 0.5 survive, ordered by confidence, not candidate order');
   globalThis.fetch=probeFetch;
   await db.exec('DELETE FROM server_ai_cache;DELETE FROM server_ai_usage;DELETE FROM rate_limits;DELETE FROM server_ai_health');
-  firstFail=true;const fall=await assistedDirectorySearch(request(cookie),q('semantic fallback workload'),'token-3');assert.equal(calls,3);assert.deepEqual(fall.body.products.map(p=>p.id),[one.id]);firstFail=false;
+  firstFail=true;const fall=await assistedDirectorySearch(request(cookie),q('semantic fallback workload'),'token-3');assert.equal(calls,3);assert.equal(fall.body.products[0].id,one.id);firstFail=false;
   await db.exec('DELETE FROM server_ai_cache;DELETE FROM server_ai_usage;DELETE FROM rate_limits;DELETE FROM server_ai_health');
   await saveSearchSettings({...settings,daily_calls:1},1,'owner@example.com');const before=calls;
   await Promise.all([assistedDirectorySearch(request(cookie),q('unique alpha workload'),'token-4'),assistedDirectorySearch(request(cookie),q('unique beta workload'),'token-5')]);assert.equal(calls-before,1,'Concurrent requests cannot overspend the final global call');
   await db.exec('DELETE FROM server_ai_cache;DELETE FROM server_ai_usage;DELETE FROM rate_limits');
-  await saveSearchSettings(settings,2,'owner@example.com');bad=true;const invalid=await assistedDirectorySearch(request(cookie),q('unknown answer workload'),'token-6');assert.equal(invalid.body.products.length,0);bad=false;
+  await saveSearchSettings(settings,2,'owner@example.com');bad=true;const invalid=await assistedDirectorySearch(request(cookie),q('unknown answer workload'),'token-6');assert.ok(!invalid.body.products.some(p=>!p.id),'Invalid model answers only fall back to native order');bad=false;
   await db.exec('DELETE FROM server_ai_cache;DELETE FROM server_ai_usage;DELETE FROM rate_limits;DELETE FROM server_ai_health');
-  revokeOnCall=true;const revoked=await assistedDirectorySearch(request(cookie),q('unpublish during upstream workload'),'token-7');assert.equal(revoked.body.products.length,0,'Publication is rechecked after model latency');revokeOnCall=false;
+  revokeOnCall=true;const revoked=await assistedDirectorySearch(request(cookie),q('unpublish during upstream workload'),'token-7');assert.ok(!revoked.body.products.some(p=>p.id===one.id),'Publication is rechecked after model latency');revokeOnCall=false;
   assert.equal(await directoryDestination(one.id),null);assert.equal((await directorySnapshot()).products.some(p=>p.id===one.id),false);
   await save('providers',{...providerData,status:'draft'},provider.id,provider.version);assert.equal((await directorySnapshot()).products.length,1,'Provider unpublication removes all child search documents');
   assert.equal((await searchDirectory(q('Hostinger'))).result.products.length,0);

@@ -31,7 +31,6 @@ export const PUBLIC_SITE_PAGES: PublicSitePage[] = [
   { type: "tool", title: "Compare Cloud & Dedicated Servers", desc: "Compare cloud and dedicated server plans by resources and price.", url: "/servers/cloud", changeFrequency: "daily", priority: 0.7 },
   { type: "tool", title: "Compare Your Server Shortlist", desc: "Compare selected server offers using the same usage assumptions.", url: "/servers/compare", changeFrequency: "monthly", priority: 0.5, noindex: true },
   { type: "page", title: "All Hosting Providers", desc: "Browse every verified hosting provider in the directory.", url: "/servers/providers", changeFrequency: "daily", priority: 0.6 },
-  { type: "page", title: "How Server Comparisons Work", desc: "Pricing assumptions, partner coverage, verification, and affiliate disclosure.", url: "/servers/methodology", changeFrequency: "monthly", priority: 0.5 },
   { type: "page", title: "How to host uncensored AI on a VPS", desc: "Hostinger and Vultr video tutorials, CPU installation commands for four AI models, and a deployment prompt for your AI agent.", url: "/guides/host-uncensored-ai-on-vps", changeFrequency: "monthly", priority: 0.7 },
   { type: "page", title: "Courses", desc: "Practical courses for marketers and business owners.", url: "/courses", changeFrequency: "monthly", priority: 0.8 },
   { type: "page", title: "Reviews", desc: `Client stories and reviews of ${SITE_NAME}.`, url: "/reviews", changeFrequency: "monthly", priority: 0.7 },

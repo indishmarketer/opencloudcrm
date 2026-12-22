@@ -604,3 +604,7 @@
 .sq-hint{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:12px;font-size:14px;color:var(--ink);text-align:left}
 .sq-hint:hover{background:var(--paper-soft)}.sq-hint svg{color:var(--ink-soft)}
 .sd-compare-share{display:flex;justify-content:center;margin-top:18px}
+.sd-searching{display:flex;flex-direction:column;align-items:center;gap:14px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:56px 24px;text-align:center;font-size:14px;color:var(--ink-soft)}
+.sd-spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sd-spin .8s linear infinite}
+@keyframes sd-spin{to{transform:rotate(360deg)}}
+.sd-verification-quiet{margin:0 0 12px}

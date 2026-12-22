@@ -5,7 +5,7 @@ import { consumeRateLimit } from "@/lib/rateLimit";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { getSearchSettings, searchReadiness, type SearchSettings } from "@/lib/servers/aiSettings";
 import { searchDirectory } from "@/lib/servers/directory";
-import type { DirectoryQuery, DirectoryProduct } from "@/lib/servers/directorySearch";
+import { DIRECTORY_PAGE_SIZE, type DirectoryQuery, type DirectoryProduct } from "@/lib/servers/directorySearch";
 import { z } from "zod";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -51,16 +51,24 @@ async function reserveAttempt(settings: SearchSettings, modelKey: string) {
   });
 }
 
+/** AI picks are ranked first, then every other plan that passed the hard filters, so a
+ * visitor sees the full matching set (paged like normal search), never a short AI-only list. */
+function rankedPage(ids:number[],candidates:DirectoryProduct[],page:number){
+  const picked=ids.flatMap((id)=>candidates.find((p)=>p.id===id)??[]);
+  const all=[...picked,...candidates.filter((p)=>!ids.includes(p.id))];
+  return {products:all.slice((page-1)*DIRECTORY_PAGE_SIZE,page*DIRECTORY_PAGE_SIZE),total:all.length,page};
+}
+
 /** AI is gated here, rather than in client code or the generic public API. */
 export async function assistedDirectorySearch(req: Request, query: DirectoryQuery, token: string) {
-  const {result,candidates}=await searchDirectory(query);
+  const {result,candidates,hardCandidates}=await searchDirectory(query);
   const base={...result,needsVerification:false};
   if(!result.unresolved) return {body:base};
   const {settings,version}=await getSearchSettings(); const ready=searchReadiness(settings);
   if(!settings.enabled || !ready.protection || !ready.decision) return {body:base};
   const key=hash(JSON.stringify([query.q.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim(),query.category,result.version,version]));
   const cached=(await pool.query("SELECT ids,status FROM server_ai_cache WHERE key=$1 AND expires_at>now()",[key])).rows[0];
-  const apply=(ids:number[])=>{const chosen=ids.flatMap((id)=>candidates.find((p)=>p.id===id)??[]);return {...base,products:chosen,total:chosen.length,page:1,unresolved:false,suggestions:chosen.length?[]:base.suggestions};};
+  const apply=(ids:number[])=>{const r=rankedPage(ids,hardCandidates,query.page);return {...base,...r,unresolved:false,suggestions:r.total?[]:base.suggestions};};
   if(cached?.status==='ready') return {body:apply(cached.ids)};
   if(cached?.status==='pending') return {body:{...base,notice:'A similar search is being processed. Please try again shortly.'}};
   const ip=req.headers.get('cf-connecting-ip') ?? '';
@@ -98,8 +106,8 @@ export async function assistedDirectorySearch(req: Request, query: DirectoryQuer
     await pool.query("UPDATE server_ai_cache SET status='ready',ids=$2::jsonb,expires_at=now()+CASE WHEN $3 THEN interval '1 hour' ELSE interval '1 minute' END WHERE key=$1",[key,JSON.stringify(ids),succeeded]);
     // Reread current publication, prices and hard constraints after upstream latency.
     const fresh=await searchDirectory(query);
-    const chosen=ids.flatMap((id)=>fresh.hardCandidates.find((p)=>p.id===id)??[]);
-    return {body:{...fresh.result,needsVerification:false,products:chosen,total:chosen.length,page:1,unresolved:false,suggestions:chosen.length?[]:fresh.result.suggestions},cookie};
+    const r=rankedPage(ids,fresh.hardCandidates,query.page);
+    return {body:{...fresh.result,needsVerification:false,...r,unresolved:false,suggestions:r.total?[]:fresh.result.suggestions},cookie};
   } catch {
     await pool.query('DELETE FROM server_ai_cache WHERE key=$1',[key]); return {body:base,cookie};
   }

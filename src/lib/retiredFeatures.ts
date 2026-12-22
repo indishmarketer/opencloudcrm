@@ -18,5 +18,7 @@ export function isRetiredPublicPath(href: string): boolean {
   return (
     /^\/(?:community|webinars|new-newsletter|services|products|resources|guide)(?:\/|$)/.test(href)
     || /^\/console\/(?:community|webinars)(?:\/|$)/.test(href)
+    // Server comparison methodology page, removed 2026-12-22 at the owner's request.
+    || /^\/servers\/methodology(?:\/|$)/.test(href)
   );
 }

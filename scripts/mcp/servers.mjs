@@ -16,6 +16,19 @@ export function createServerMcpTools(call) {
     { name: "server_catalog_schema", description: "Get schemas for providers, products, manual pricing and page content. Includes publication rules and defaults. Requires servers:read.", inputSchema: {}, handler: () => call("schema", {}) },
     { name: "list_server_catalog", description: "List providers, plans and regional offers, including drafts, approval, prices, logos, search terms, IDs and current versions. Requires servers:read.", inputSchema: {}, handler: () => call("catalog", {}) },
     save("providers", "provider"), save("plans", "plan"),
+    { name: "update_server_record", description: "Change only some fields of an existing provider or plan without resending the whole record. fields holds top-level changes (e.g. name, vcpu, status); content holds content changes that are merged into the current content (e.g. best_for, limitations, pros, cons, faqs, summary, rating, manual_price, facts). Lists you pass replace that list. Everything else, including prices' checked_at, is kept. Pass the current version from list_server_catalog.", inputSchema: { entity: z.enum(["providers", "plans"]), id, version: id, fields: data.optional(), content: data.optional() }, handler: async (args) => {
+      const catalog = /** @type {Record<string, any[]>} */ (await call("catalog", {}));
+      const record = (catalog[args.entity] ?? []).find((r) => r.id === args.id);
+      if (!record) throw new Error(`No ${args.entity} record with id ${args.id}.`);
+      const keys = args.entity === "plans"
+        ? ["provider_id", "name", "slug", "url", "search_keywords", "category", "description", "content", "vcpu", "ram_gb", "storage_gb", "storage_type", "architecture", "cpu_allocation", "management", "gpu_model", "gpu_count", "vram_gb", "status"]
+        : ["name", "slug", "url", "reference_url", "logo_url", "affiliate_approved", "description", "content", "status"];
+      const contentKeys = ["facts", "summary", "article_html", "gallery", "faqs", "tags", "best_for", "limitations", "pros", "cons", "highlights", "regions", "manual_price", "rating"];
+      const base = Object.fromEntries(keys.filter((k) => k in record).map((k) => [k, record[k]]));
+      const merged = { ...(record.content ?? {}), ...(args.content ?? {}) };
+      const content = Object.fromEntries(contentKeys.map((k) => [k, merged[k] ?? (["summary", "article_html"].includes(k) ? "" : ["manual_price", "rating"].includes(k) ? null : [])]));
+      return call("save", { entity: args.entity, id: args.id, version: args.version, data: { ...base, ...(args.fields ?? {}), content } });
+    } },
     { name: "get_server_record_history", description: "Read catalog audit history and price observations for a record.", inputSchema: { entity: z.enum(["providers", "plans", "offers"]), id }, handler: (args) => call("history", args) },
     { name: "get_server_finder_content", description: "Read the directory heading, description, information sections, FAQs and current content version.", inputSchema: {}, handler: () => call("content", {}) },
     { name: "save_server_finder_content", description: "Update directory text, information sections and FAQs. data uses finder_content schema; pass the current version. Does not enable search-engine indexing.", inputSchema: { version: z.number().int().nonnegative(), data }, handler: (args) => call("save_content", { version: args.version, content: args.data }) },
