@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CheckCircle2 } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 import { directoryProvider, directorySnapshot, directoryProviders } from "@/lib/servers/directory";
 import ServerFaqSection from "@/components/servers/ServerFaqSection";
@@ -22,16 +23,15 @@ export default async function ProviderPage({params}:Props){
   const lastChecked=own.map(v=>Date.parse(v.price?.checked_at??'')).filter(Number.isFinite).sort((a,b)=>b-a)[0];
   const otherProviders=providers.filter(v=>v.id!==p.id);
   return <>
-    <ServerQuickSearch/>
-    <Link href="/servers" className="sf-back-link">← All Servers</Link>
+    <ServerQuickSearch backLink={{path:'/servers',label:'All Servers'}} showHome/>
     <section className="sd-provider-hero">
       <div className="sd-provider-hero-identity">
-        {p.logo_url?<SafeImage src={p.logo_url} alt={`${p.name} logo`} width={64} height={64}/>:<span className="sd-provider-initial">{p.name[0]}</span>}
+        {p.logo_url?<SafeImage src={p.logo_url} alt={`${p.name} logo`} width={64} height={64} className="sd-provider-hero-logo"/>:<span className="sd-provider-initial">{p.name[0]}</span>}
         <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{meta?.categories[0]?`${CATEGORY_LABELS[meta.categories[0]]} Provider`:'Hosting provider'}</span></div>
         {p.content.summary&&<p>{p.content.summary}</p>}
         <p className="sd-provider-pills">{own.length} {own.length===1?'Plan':'Plans'}{meta?.starting_price&&<> · From {formatMoney(meta.starting_price.amount,meta.starting_price.currency)}/{meta.starting_price.period==='month'?'mo':'hr'}</>}{meta?.management_summary&&<> · {meta.management_summary}</>}{p.content.regions.length>0&&<> · {p.content.regions.join(' · ')}</>}</p></div>
       </div>
-      <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} ↗</a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note">Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
+      <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} ↗</a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note"><CheckCircle2 size={13}/> Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
     </section>
     <h2 className="sd-section-label">{p.name} {own.length&&own.every(v=>v.category===own[0].category)?`${CATEGORY_LABELS[own[0].category]} `:''}Plans ({own.length})</h2>
     <ProviderPlansSection products={own}/>

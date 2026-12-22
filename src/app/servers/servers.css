@@ -352,9 +352,9 @@
 .sd-price-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sd-verified-badge{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:#e5f5e9;color:#1c7a34;font-size:11px;font-weight:700;white-space:nowrap;line-height:1}
 .sd-verified-badge svg{flex-shrink:0;display:block}
-.sd-price-row{align-items:baseline}
-.sd-price-row .sd-verified-badge{align-self:center}
-.sd-renewal-note{font-size:12px;color:var(--ink-soft);margin-top:6px}
+.sd-price-row{align-items:center}
+.sd-renewal-note{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-soft);margin-top:6px}
+.sd-renewal-note svg{color:#1c7a34;flex-shrink:0}
 
 /* Plan-page hero: a big, unambiguous call to action next to the price. */
 .sd-detail-actions .sf-button.sd-cta-large{font-size:16px;font-weight:600;padding:17px 30px}
@@ -381,6 +381,8 @@
 .sq-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 6px}
 .sq-arrow{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);border-radius:999px;color:var(--ink-soft);flex-shrink:0}
 .sq-arrow:hover{border-color:var(--accent);color:var(--accent)}.sq-arrow-empty{visibility:hidden}
+.sq-back{display:flex;align-items:center;gap:6px;padding:11px 18px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:13px;white-space:nowrap;flex-shrink:0}
+.sq-back:hover{border-color:var(--accent);color:var(--accent)}
 .sq-trigger{display:flex;align-items:center;gap:10px;flex:1;max-width:420px;padding:12px 18px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink-soft);font-size:13px;text-align:left}
 .sq-trigger:hover{border-color:var(--accent);color:var(--ink)}
 .sq-overlay{position:fixed;inset:0;z-index:100;display:flex;justify-content:center;align-items:flex-start;padding:10vh 16px 16px;background:rgba(20,16,10,.4);backdrop-filter:blur(2px)}
@@ -458,11 +460,12 @@
 /* Provider hero: logo/name/badge/description/pills on the left, Visit CTA on the right. */
 .sd-provider-hero{display:flex;flex-wrap:wrap;justify-content:space-between;gap:30px;border-bottom:1px solid var(--line);padding-bottom:30px;margin-top:16px}
 .sd-provider-hero-identity{display:flex;gap:16px;flex:1 1 360px;min-width:0}
-.sd-provider-hero-identity img{border-radius:12px;flex-shrink:0}
+.sd-provider-hero-identity img{border-radius:12px;flex-shrink:0;object-fit:contain;width:64px;height:64px}
 .sd-provider-hero-identity .sd-provider-initial{width:64px;height:64px;font-size:26px;border-radius:12px}
 .sd-provider-hero-identity>div>p:nth-of-type(1){font-size:14px;line-height:1.8;color:var(--ink-soft);max-width:560px;margin:8px 0}
 .sd-provider-pills{font-size:12px;color:var(--ink-soft)}
-.sd-provider-hero-cta{display:flex;flex-direction:column;align-items:flex-start;gap:10px;flex:0 0 auto}
+.sd-provider-hero-cta{display:flex;flex-direction:column;align-items:stretch;gap:10px;flex:0 0 auto;border:1px solid var(--line);border-radius:14px;padding:18px;min-width:220px;background:#fff}
+.sd-provider-hero-cta .sf-button{text-align:center}
 
 /* Provider page: category pills + sort row above that provider's own plan grid. */
 .sd-provider-plan-controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:16px 0 24px}
