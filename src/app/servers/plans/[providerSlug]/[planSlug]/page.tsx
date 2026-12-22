@@ -21,6 +21,7 @@ export default async function PlanPage({params}:Props){
   const {products}=await directorySnapshot();
   const doc=products.find(v=>v.id===p.id);
   const fact=(re:RegExp)=>p.content.facts.find((f:{label:string;value:string})=>re.test(f.label));
+  const plain=(v?:string)=>v?.replace(/\s*\badvertised\b/gi,'').trim();
   const bandwidthFact=fact(/transfer|bandwidth/i),cpuFamilyFact=fact(/cpu family/i),networkPortFact=fact(/network port/i);
   const specs=[
     {label:'vCPU',value:p.vcpu?`${p.vcpu} vCPU`:'—',caption:cpuFamilyFact?.value},
@@ -28,18 +29,18 @@ export default async function PlanPage({params}:Props){
     {label:'Storage',value:p.storage_gb?`${p.storage_gb} GB ${p.storage_type==='unknown'?'':p.storage_type.toUpperCase()}`.trim():'—'},
     ...(p.category==='gpu'
       ?[{label:'GPU',value:p.gpu_model?`${p.gpu_count??'?'} × ${p.gpu_model}`:'—'},{label:'VRAM per GPU',value:p.vram_gb?`${p.vram_gb} GB VRAM`:'—'}]
-      :bandwidthFact?[{label:'Bandwidth',value:shortValue(bandwidthFact.value)?`${shortValue(bandwidthFact.value)} Bandwidth`:'—',caption:networkPortFact?.value}]:[]),
+      :bandwidthFact?[{label:'Bandwidth',value:shortValue(bandwidthFact.value)?`${shortValue(bandwidthFact.value)} Bandwidth`:'—',caption:plain(networkPortFact?.value)}]:[]),
   ];
   const excluded=new Set([bandwidthFact,cpuFamilyFact,networkPortFact].filter(Boolean));
-  const techRows:[string,string][]=[['Management',p.management.replaceAll('_',' ')],...p.content.facts.filter((f:{label:string;value:string})=>!excluded.has(f)).map((f:{label:string;value:string})=>[f.label,f.value] as [string,string])];
+  const techRows:[string,string][]=[['Management',p.management.replaceAll('_',' ')],...p.content.facts.filter((f:{label:string;value:string})=>!excluded.has(f)).map((f:{label:string;value:string})=>[f.label,plain(f.value)!] as [string,string])];
   return <>
     <ServerQuickSearch backTo={{path:`/servers/providers/${providerSlug}`,label:p.provider_name}} showHome homeSide="right"/>
     <section className="sd-hero-detail">
       <div className="sd-hero-identity">
         {doc?.logo_url?<SafeImage src={doc.logo_url} alt={`${p.provider_name} logo`} width={56} height={56} className="sd-hero-logo"/>:<span className="sd-provider-initial sd-hero-logo">{p.provider_name[0]}</span>}
         <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{CATEGORY_LABELS[p.category as ProductCategory]}</span></div>
-        <p className="sd-hero-by">by {p.provider_name}{p.content.rating!==null&&<> · <Star size={13} fill="currentColor"/> {p.content.rating.toFixed(1)}</>}</p>
-        {p.content.summary&&<p>{p.content.summary}</p>}</div>
+        <p className="sd-hero-by"><span>by {p.provider_name}</span>{p.content.rating!==null&&<><span aria-hidden>·</span><span className="sd-hero-rating"><Star size={16} fill="currentColor"/><strong>{p.content.rating.toFixed(1)}</strong></span></>}</p></div>
+        {p.content.summary&&<p className="sd-hero-summary">{p.content.summary}</p>}
       </div>
       <div className="sd-hero-price">{doc&&<ProductPrice product={doc} detailed/>}<div className="sd-detail-actions"><Link className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit/${p.id}`} rel="sponsored nofollow">Visit Provider <ArrowUpRight size={18}/></Link>{doc&&<ProductCompare product={doc} large/>}</div></div>
     </section>
