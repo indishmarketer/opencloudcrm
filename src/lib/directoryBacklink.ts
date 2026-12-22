@@ -25,13 +25,16 @@ export type BacklinkResult =
 /** Every spelling of a listing URL that should count as a match. */
 export function listingUrlVariants(categorySlug: string, slug: string): string[] {
   const path = `/tools/${categorySlug}/${slug}`;
+  const shortPath = `/tools/${slug}`;
   return [
     `${SITE_ORIGIN}${path}`,
     `https://${SITE_HOSTNAME}${path}`,
     `http://www.${SITE_HOSTNAME}${path}`,
     `http://${SITE_HOSTNAME}${path}`,
-    // A protocol-relative or root-relative copy of our own snippet.
     `//www.${SITE_HOSTNAME}${path}`,
+    `${SITE_ORIGIN}${shortPath}`,
+    `https://${SITE_HOSTNAME}${shortPath}`,
+    `//www.${SITE_HOSTNAME}${shortPath}`,
   ];
 }
 

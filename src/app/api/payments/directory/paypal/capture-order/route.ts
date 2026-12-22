@@ -1,24 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
-import { consumeRateLimit } from "@/lib/rateLimit";
+import { consumeRateLimit, privateRateLimitKey } from "@/lib/rateLimit";
 import { capturePaypalOrder } from "@/lib/paypal";
 import { getDirectoryListingOrder, settleDirectoryListingPayment } from "@/lib/directoryListingPayments";
+import { findSubmissionByToken } from "@/lib/directorySubmissions";
 
-const Schema = z.object({ orderId: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9-]+$/) }).strict();
+const Schema = z
+  .object({
+    orderId: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9-]+$/),
+    submissionToken: z.string().min(24).max(128).optional(),
+  })
+  .strict();
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Log in first." }, { status: 401 });
-  if (!(await consumeRateLimit(`directory-listing-paypal-capture:${session.userId}`, 20, 10 * 60 * 1000))) {
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown";
+  const rlKey = session
+    ? `directory-listing-paypal-capture:${session.userId}`
+    : `directory-listing-paypal-capture-ip:${privateRateLimitKey(ip)}`;
+  if (!(await consumeRateLimit(rlKey, 20, 10 * 60 * 1000))) {
     return NextResponse.json({ error: "Too many payment checks. Try again later." }, { status: 429 });
   }
+
   const parsed = Schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid order." }, { status: 400 });
   const order = await getDirectoryListingOrder("paypal", parsed.data.orderId);
-  if (!order || order.user_id !== session.userId) {
-    return NextResponse.json({ error: "Order does not match this account." }, { status: 400 });
+  if (!order) {
+    return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
+
+  let authorized = false;
+  if (parsed.data.submissionToken) {
+    const tokenMatch = await findSubmissionByToken(parsed.data.submissionToken);
+    if (tokenMatch && tokenMatch.id === order.tool_id) authorized = true;
+  } else if (session && order.user_id === session.userId) {
+    authorized = true;
+  }
+  if (!authorized) {
+    return NextResponse.json({ error: "Order does not match this submission." }, { status: 401 });
+  }
+
   if (order.status === "paid") return NextResponse.json({ ok: true });
 
   try {

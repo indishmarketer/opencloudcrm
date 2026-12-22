@@ -33,7 +33,24 @@ function assertPublicIp(address: string): void {
   }
 }
 
+export function assertPublicHostname(hostname: string): void {
+  const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !lower ||
+    lower === "localhost" ||
+    lower.endsWith(".localhost") ||
+    lower.endsWith(".local") ||
+    lower.endsWith(".internal")
+  ) {
+    throw new Error("That address is not reachable.");
+  }
+  if (ipaddr.isValid(lower)) {
+    assertPublicIp(lower);
+  }
+}
+
 async function pinnedDispatcher(hostname: string): Promise<Agent> {
+  assertPublicHostname(hostname);
   const records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
   if (records.length === 0) throw new Error("That domain did not resolve.");
   records.forEach(({ address }) => assertPublicIp(address));

@@ -17,6 +17,8 @@ type Props = {
   name: string;
   email: string;
   phone: string | null;
+  submissionToken?: string | null;
+  onPaid?: () => void;
 };
 
 const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
@@ -46,16 +48,17 @@ function loadRazorpay(): Promise<void> {
 }
 
 export default function DirectoryListingCheckout(props: Props) {
+  const { method, paypalClientId, toolId, submissionToken, onPaid } = props;
   const router = useRouter();
   const paypalMount = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (props.method !== "paypal" || !props.paypalClientId || !paypalMount.current) return;
+    if (method !== "paypal" || !paypalClientId || !paypalMount.current) return;
     let cancelled = false;
     let button: { render: (target: HTMLElement) => Promise<void>; close?: () => void } | null = null;
-    loadPaypalSdk(props.paypalClientId)
+    loadPaypalSdk(paypalClientId)
       .then((paypal) => {
         if (cancelled || !paypalMount.current) return;
         button = paypal.Buttons({
@@ -66,7 +69,10 @@ export default function DirectoryListingCheckout(props: Props) {
             const response = await fetch("/api/payments/directory/paypal/create-order", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ toolId: props.toolId }),
+              body: JSON.stringify({
+                toolId,
+                ...(submissionToken ? { submissionToken } : {}),
+              }),
             });
             const body = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(body.error || "Could not start checkout.");
@@ -79,11 +85,20 @@ export default function DirectoryListingCheckout(props: Props) {
               const response = await fetch("/api/payments/directory/paypal/capture-order", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ orderId: data.orderID }),
+                body: JSON.stringify({
+                  orderId: data.orderID,
+                  ...(submissionToken ? { submissionToken } : {}),
+                }),
               });
               const body = await response.json().catch(() => ({}));
               if (!response.ok) throw new Error(body.error || "Could not confirm payment.");
-              router.push("/account/tools?paid=1");
+              if (onPaid) {
+                onPaid();
+              } else if (submissionToken) {
+                router.refresh();
+              } else {
+                router.push("/account/tools?paid=1");
+              }
             } catch (cause) {
               setError(cause instanceof Error ? cause.message : "Could not confirm payment.");
             } finally {
@@ -101,7 +116,7 @@ export default function DirectoryListingCheckout(props: Props) {
       cancelled = true;
       button?.close?.();
     };
-  }, [props.method, props.paypalClientId, props.toolId, router]);
+  }, [method, paypalClientId, toolId, submissionToken, onPaid, router]);
 
   async function startRazorpay() {
     if (!props.razorpayKeyId) return;
@@ -113,7 +128,11 @@ export default function DirectoryListingCheckout(props: Props) {
         fetch("/api/payments/directory/razorpay/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ toolId: props.toolId, ...(props.quote ? { quote: props.quote } : {}) }),
+          body: JSON.stringify({
+            toolId: props.toolId,
+            ...(props.submissionToken ? { submissionToken: props.submissionToken } : {}),
+            ...(props.quote ? { quote: props.quote } : {}),
+          }),
         }),
       ]);
       const body = await response.json().catch(() => ({}));
@@ -127,7 +146,7 @@ export default function DirectoryListingCheckout(props: Props) {
         name: SITE_NAME,
         description: `Directory listing: ${props.toolName}`,
         prefill: { name: props.name, email: props.email, ...(props.phone ? { contact: props.phone } : {}) },
-        theme: { color: "#0a0a0a" },
+        theme: { color: "#9c5f1f" },
         handler: async (payment: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           setBusy(true);
           const verified = await fetch("/api/payments/directory/razorpay/verify", {
@@ -137,6 +156,7 @@ export default function DirectoryListingCheckout(props: Props) {
               orderId: payment.razorpay_order_id,
               paymentId: payment.razorpay_payment_id,
               signature: payment.razorpay_signature,
+              ...(props.submissionToken ? { submissionToken: props.submissionToken } : {}),
             }),
           }).catch(() => null);
           const result = verified ? await verified.json().catch(() => ({})) : {};
@@ -145,7 +165,13 @@ export default function DirectoryListingCheckout(props: Props) {
             setBusy(false);
             return;
           }
-          router.push("/account/tools?paid=1");
+          if (props.onPaid) {
+            props.onPaid();
+          } else if (props.submissionToken) {
+            router.refresh();
+          } else {
+            router.push("/account/tools?paid=1");
+          }
         },
         modal: { ondismiss: () => setBusy(false) },
       });
@@ -171,7 +197,7 @@ export default function DirectoryListingCheckout(props: Props) {
           type="button"
           onClick={startRazorpay}
           disabled={busy || !props.razorpayKeyId}
-          className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper disabled:opacity-50"
+          className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-on transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {busy ? "Opening checkout..." : label}
         </button>

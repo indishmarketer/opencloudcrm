@@ -33,7 +33,7 @@ const updateFields = {
 };
 
 /**
- * @typedef {"categories" | "list" | "create" | "update" | "delete" | "review" | "edits" | "review_edit"} DirectoryOperation
+ * @typedef {"categories" | "list" | "create" | "update" | "delete" | "review" | "edits" | "review_edit" | "check_badge"} DirectoryOperation
  * @param {(operation: DirectoryOperation, args: Record<string, unknown>) => Promise<unknown>} call
  * @returns {{name: string, description: string, inputSchema: Record<string, import("zod").ZodTypeAny>, handler: (args: Record<string, unknown>) => Promise<unknown>}[]}
  */
@@ -65,11 +65,13 @@ export function createDirectoryMcpTools(call) {
     },
     {
       name: "review_directory_tool",
-      description: "Approve, request changes, or reject a directory submission. Approval publishes eligible listings or records approval while awaiting the listing fee. Uses the same notifications as the console. Only use send_approval_email if explicitly asked to resend the manual approval message.",
+      description: "Approve, request changes, waive fee, cleanup rejected assets, or reject a directory submission. Supports setting personal rating (0-5) when approving.",
       inputSchema: {
         id,
-        action: z.enum(["approve", "request_changes", "reject", "send_approval_email", "waive_fee_and_publish"]).describe("waive_fee_and_publish converts an unpaid listing to free and publishes it. Use only when the owner explicitly waives its listing fee."),
+        action: z.enum(["approve", "request_changes", "reject", "send_approval_email", "waive_fee_and_publish", "cleanup_assets"]).describe("waive_fee_and_publish converts an unpaid listing to free and publishes it. cleanup_assets removes R2 images on rejected/pending tools."),
         note: z.string().max(3000).optional(),
+        rating: z.number().min(0).max(5).nullable().optional().describe("Admin personal star rating (0 to 5) assigned upon approval."),
+        delete_assets: z.boolean().optional().describe("When rejecting, also delete uploaded R2 screenshots."),
       },
       handler: (/** @type {Record<string, unknown>} */ args) => call("review", args),
     },
@@ -84,6 +86,12 @@ export function createDirectoryMcpTools(call) {
       description: "Approve or reject a pending edit request using its request ID. Approved changes update the listing and notify the submitter.",
       inputSchema: { id, action: z.enum(["approve", "reject"]), note: z.string().max(3000).optional() },
       handler: (/** @type {Record<string, unknown>} */ args) => call("review_edit", args),
+    },
+    {
+      name: "check_directory_badge",
+      description: "Verify whether a free-tier tool listing's badge link is present on its badge_page_url or website_url.",
+      inputSchema: { id },
+      handler: (/** @type {Record<string, unknown>} */ args) => call("check_badge", args),
     },
     {
       name: "delete_directory_tool",

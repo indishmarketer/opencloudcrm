@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangle, Check, Plus, X } from "lucide-react";
 import { PRICING_OPTIONS, type QuickDetailRow } from "@/lib/directoryFields";
 
@@ -17,14 +17,16 @@ export function isOpenSourceSummary(summary: string | null | undefined): boolean
 }
 
 /**
- * Interactive bullet-list editor used in /tools/submit and /account/tools/[id].
- * Avoids raw multiline textareas while syncing immediately to a clean string[].
+ * Interactive bullet-list editor matching Mockup Screen 2 ("Key Highlights",
+ * "Who It's For", "Limitations"). Clicking `+ Add ...` opens/focuses a fresh
+ * row immediately; blank items are cleaned automatically on blur.
  */
 export function PointerListEditor({
   id,
   label,
   hint,
   placeholder,
+  addLabel = "Add item",
   items,
   onChange,
   tone = "positive",
@@ -34,18 +36,25 @@ export function PointerListEditor({
   label: string;
   hint?: string;
   placeholder: string;
+  addLabel?: string;
   items: string[];
   onChange: (next: string[]) => void;
   tone?: "positive" | "warning";
   maxItems?: number;
 }) {
   const [draftItem, setDraftItem] = useState("");
+  const [adding, setAdding] = useState(items.length === 0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   function commitDraft() {
     const cleaned = draftItem.trim();
-    if (!cleaned || items.length >= maxItems) return;
+    if (!cleaned || items.length >= maxItems) {
+      if (!cleaned && items.length > 0) setAdding(false);
+      return;
+    }
     onChange([...items, cleaned]);
     setDraftItem("");
+    setAdding(false);
   }
 
   function updateItem(index: number, value: string) {
@@ -65,7 +74,7 @@ export function PointerListEditor({
     tone === "warning" ? (
       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
     ) : (
-      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+      <Check className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
     );
 
   return (
@@ -82,7 +91,7 @@ export function PointerListEditor({
           {items.map((item, idx) => (
             <li
               key={idx}
-              className="flex items-center gap-2 rounded-xl border border-line bg-paper-soft/40 px-3 py-1.5"
+              className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-3.5 py-2 focus-within:border-ink"
             >
               {icon}
               <input
@@ -90,13 +99,13 @@ export function PointerListEditor({
                 value={item}
                 onChange={(e) => updateItem(idx, e.target.value)}
                 onBlur={() => removeEmptyOnBlur(idx)}
-                className="min-w-0 flex-1 bg-transparent py-1 text-sm text-ink outline-none"
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
               />
               <button
                 type="button"
                 onClick={() => onChange(items.filter((_, i) => i !== idx))}
                 aria-label={`Remove item ${idx + 1}`}
-                className="rounded-md p-1 text-ink-soft transition-colors hover:bg-paper hover:text-ink"
+                className="rounded-md p-1 text-ink-soft transition-colors hover:bg-paper-soft hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -106,32 +115,51 @@ export function PointerListEditor({
       )}
 
       {items.length < maxItems && (
-        <div className="flex items-center gap-2">
-          <input
-            id={id}
-            type="text"
-            value={draftItem}
-            placeholder={placeholder}
-            onChange={(e) => setDraftItem(e.target.value)}
-            onBlur={commitDraft}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                commitDraft();
-              }
-            }}
-            className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3.5 py-2 text-sm outline-none transition-colors focus:border-ink"
-          />
+        adding || items.length === 0 ? (
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-white px-3.5 py-2 focus-within:border-ink">
+              {icon}
+              <input
+                ref={inputRef}
+                id={id}
+                type="text"
+                value={draftItem}
+                placeholder={placeholder}
+                onChange={(e) => setDraftItem(e.target.value)}
+                onBlur={commitDraft}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    commitDraft();
+                  }
+                }}
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft/60"
+              />
+            </div>
+            {draftItem.trim() && (
+              <button
+                type="button"
+                onClick={commitDraft}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Save
+              </button>
+            )}
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={commitDraft}
-            disabled={!draftItem.trim()}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition-colors hover:border-ink disabled:opacity-40"
+            onClick={() => {
+              setAdding(true);
+              window.setTimeout(() => inputRef.current?.focus(), 0);
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add
+            <span>{addLabel}</span>
           </button>
-        </div>
+        )
       )}
     </div>
   );
@@ -154,7 +182,7 @@ export function QuickDetailsEditor({
             Quick Details
           </p>
           <p className="mt-0.5 text-xs text-ink-soft">
-            Optional facts like Deployment, Integrations, or Alternatives.
+            Optional facts like Platforms / Deployment or Top Alternatives.
           </p>
         </div>
         {rows.length < maxRows && (
@@ -173,7 +201,7 @@ export function QuickDetailsEditor({
           {rows.map((row, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
               <input
-                placeholder="Label (e.g. Integrations)"
+                placeholder="Label (e.g. Platforms / Deployment)"
                 value={row.label}
                 onChange={(e) =>
                   onChange(rows.map((r, i) => (i === idx ? { ...r, label: e.target.value } : r)))
@@ -181,7 +209,7 @@ export function QuickDetailsEditor({
                 className="w-full rounded-xl border border-line bg-white px-3 py-2 text-xs outline-none transition-colors focus:border-ink sm:w-44"
               />
               <input
-                placeholder="Value (e.g. Slack, Zapier, REST API)"
+                placeholder="Value (e.g. Web, API, iOS, Android)"
                 value={row.value}
                 onChange={(e) =>
                   onChange(rows.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)))

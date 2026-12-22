@@ -9,6 +9,7 @@ import { GET as directoryCategoriesGET } from "@/app/api/directory/categories/ro
 import { GET as directoryAdminListGET, POST as directoryAdminCreatePOST } from "@/app/api/v1/directory/manage/tools/route";
 import { PATCH as directoryAdminUpdatePATCH, DELETE as directoryAdminDELETE } from "@/app/api/v1/directory/manage/tools/[id]/route";
 import { POST as directoryReviewPOST } from "@/app/api/v1/directory/manage/tools/[id]/review/route";
+import { POST as directoryCheckBadgePOST } from "@/app/api/console/directory/tools/[id]/check-backlink/route";
 import { GET as directoryEditsGET } from "@/app/api/v1/directory/manage/edits/route";
 import { POST as directoryEditReviewPOST } from "@/app/api/v1/directory/manage/edits/[id]/route";
 import { createDirectoryMcpTools } from "../../scripts/mcp/directory.mjs";
@@ -290,6 +291,7 @@ export function createMcpTools(authHeader: string): ToolDef[] {
         case "create": return unwrap(directoryAdminCreatePOST(fakeRequest(authHeader, args)));
         case "update": return unwrap(directoryAdminUpdatePATCH(fakeRequest(authHeader, args), ctx));
         case "review": return unwrap(directoryReviewPOST(fakeRequest(authHeader, args), ctx));
+        case "check_badge": return unwrap(directoryCheckBadgePOST(fakeRequest(authHeader, args), ctx));
         case "edits": return unwrap(directoryEditsGET(fakeRequest(authHeader)));
         case "review_edit": return unwrap(directoryEditReviewPOST(fakeRequest(authHeader, args), ctx));
         case "delete": return unwrap(directoryAdminDELETE(fakeRequest(authHeader, undefined, { confirm: String(args.confirm) }), ctx));

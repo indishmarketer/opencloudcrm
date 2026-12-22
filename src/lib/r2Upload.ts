@@ -128,6 +128,59 @@ export async function uploadWebpImageToR2(file: File, keyPrefix: string): Promis
   return { url: `${publicUrl}/${key}` };
 }
 
+const SUBMISSION_ALLOWED_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+};
+
+/** Validates and re-encodes a public directory submission image (PNG, WebP,
+ * or JPEG) to WebP via sharp, checking both MIME type and actual image magic
+ * bytes before decoding and stripping metadata. */
+export async function uploadSubmissionImageToR2(
+  file: File,
+  keyPrefix: string,
+  opts: { maxBytes?: number; maxWidth?: number } = {},
+): Promise<{ url: string } | { error: string }> {
+  const ext = SUBMISSION_ALLOWED_TYPES[file.type];
+  if (!ext) return { error: "Only PNG, WebP, or JPEG images are allowed." };
+  const maxBytes = opts.maxBytes ?? 2 * 1024 * 1024;
+  if (file.size <= 0) return { error: "Image file is empty." };
+  if (file.size > maxBytes) {
+    return { error: `Image must be under ${Math.round(maxBytes / (1024 * 1024))} MB.` };
+  }
+
+  const endpoint = process.env.R2_S3_ENDPOINT;
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  const bucket = process.env.R2_BUCKET;
+  const publicUrl = process.env.R2_PUBLIC_URL;
+  if (!endpoint || !accessKeyId || !secretAccessKey || !bucket || !publicUrl) {
+    return { error: "Image storage is not configured." };
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (!(await verifyImageBytes(bytes, file.type))) {
+    return { error: "That file isn't a valid PNG, WebP, or JPEG image." };
+  }
+
+  let webpBytes: Buffer;
+  try {
+    webpBytes = await sharp(bytes)
+      .rotate()
+      .resize({ width: opts.maxWidth ?? 1600, withoutEnlargement: true })
+      .webp({ quality: 84 })
+      .toBuffer();
+  } catch {
+    return { error: "Could not process that image." };
+  }
+
+  const s3 = getS3Client(endpoint, accessKeyId, secretAccessKey);
+  const key = `${keyPrefix}/${randomUUID()}.webp`;
+  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: webpBytes, ContentType: "image/webp" }));
+  return { url: `${publicUrl}/${key}` };
+}
+
 /** Downloads an arbitrary external image URL and re-hosts it on R2, so
  * the site never links straight to a third-party domain (same reasoning
  * as findRealLogo/uploadDirectoryAsset in src/lib/logoFetch.ts, but for

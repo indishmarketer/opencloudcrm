@@ -19,9 +19,9 @@ export const DIRECTORY_EMAILS = [
     key: "tool-submission-received",
     label: "Submission received",
     when: "Right after someone submits a tool.",
-    vars: ["first_name", "tool_name", "website_url", "edit_url", "site_name"],
+    vars: ["first_name", "tool_name", "website_url", "edit_url", "listing_tier_label", "badge_note", "site_name"],
     subject: "We received {{tool_name}}",
-    body: `<p>Hi {{first_name}},</p><p>Thank you for submitting your tool to the {{site_name}} tools directory. We have received the listing for <strong>{{tool_name}}</strong> ({{website_url}}).</p><p>We will review it and email you when the review is complete. If anything needs to change, we will tell you what to update.</p><p><a href="{{edit_url}}">View your submission</a></p><p>Thanks,<br>The {{site_name}} team</p>`,
+    body: `<p>Hi {{first_name}},</p><p>Thank you for submitting <strong>{{tool_name}}</strong> ({{website_url}}) under <strong>{{listing_tier_label}}</strong> to the {{site_name}} tools directory.</p><p>{{badge_note}}</p><p>You can track live review status, update your badge URL, or respond to reviewer notes anytime using your private link:</p><p><a href="{{edit_url}}">Open submission status</a></p><p>Thanks,<br>The {{site_name}} team</p>`,
   },
   {
     key: "tool-submission-approved",

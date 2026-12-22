@@ -1,23 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
-import { getAdminSessionEmail } from "@/lib/auth";
+import { authorizeRequest } from "@/lib/apiTokens";
 import { checkBacklink, listingUrlVariants } from "@/lib/directoryBacklink";
 
 /**
- * "Check badge" in the console: goes to the submitter's site and looks for
- * a link back to their listing. Owner-triggered, never on a schedule, in
- * line with the standing rule about not spending other people's bandwidth
- * (or ours) on background polling.
- *
- * The result is stored either way. `backlink_checked_at` without
- * `backlink_verified_at` is the "we looked and it was not there" state,
- * which is what the console shows as still waiting, and `backlink_error`
- * carries the reason so the owner can tell a missing badge apart from a
- * site that would not load at all.
+ * "Check badge" in the console: goes to the submitter's badge page (or
+ * website_url fallback) and looks for a link back to their listing.
  */
-export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const adminEmail = await getAdminSessionEmail();
-  if (!adminEmail) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await authorizeRequest(req, "directory_admin:write")).ok) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
@@ -25,9 +18,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const found = await pool.query<{
     slug: string;
     website_url: string;
+    badge_page_url: string | null;
     category_slug: string;
   }>(
-    `SELECT t.slug, t.website_url, c.slug AS category_slug
+    `SELECT t.slug, t.website_url, t.badge_page_url, c.slug AS category_slug
      FROM directory_tools t JOIN directory_categories c ON c.id = t.category_id
      WHERE t.id = $1`,
     [id],
@@ -35,7 +29,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const tool = found.rows[0];
   if (!tool) return NextResponse.json({ error: "No such tool." }, { status: 404 });
 
-  const result = await checkBacklink(tool.website_url, listingUrlVariants(tool.category_slug, tool.slug));
+  const targetUrl = tool.badge_page_url || tool.website_url;
+  const result = await checkBacklink(targetUrl, listingUrlVariants(tool.category_slug, tool.slug));
 
   await pool.query(
     `UPDATE directory_tools

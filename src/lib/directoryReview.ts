@@ -7,6 +7,7 @@ import { isOwnedR2Url } from "@/lib/r2Upload";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { SITE_URL } from "@/lib/siteMeta";
 import { PRICING_TYPES, cleanQuickDetails, cleanRating, cleanTextList, cleanToolUrl, type QuickDetailRow } from "@/lib/directoryFields";
+import { generateSubmissionToken } from "@/lib/directorySubmissionToken";
 
 export { cleanToolUrl };
 
@@ -26,6 +27,7 @@ export type ToolFields = {
   tagline: string | null;
   description: string | null;
   category_id: number;
+  subcategory: string | null;
   pricing_type: string;
   pricing_summary: string | null;
   website_url: string;
@@ -55,11 +57,12 @@ export async function parseToolFields(body: Record<string, unknown>): Promise<{ 
       tagline: text(body.tagline, 300),
       description: text(body.description, 6000),
       category_id: categoryId,
+      subcategory: text(body.subcategory, 100),
       pricing_type: pricing,
       pricing_summary: text(body.pricing_summary, 140),
       website_url: websiteUrl,
       screenshots: cleanScreenshots(body.screenshots),
-      highlights: cleanTextList(body.highlights),
+      highlights: cleanTextList(body.highlights, 6),
       who_its_for: cleanTextList(body.who_its_for),
       limitations: cleanTextList(body.limitations),
       quick_details: cleanQuickDetails(body.quick_details),
@@ -67,19 +70,46 @@ export async function parseToolFields(body: Record<string, unknown>): Promise<{ 
   };
 }
 
-type Submitter = { email: string; name: string | null; isAdmin: boolean };
+type Submitter = { email: string; name: string | null; userId: number | null; isAdmin: boolean };
 
-/** Who submitted a tool, and whether they're a console admin (admins
- * adding their own tools don't get submitter emails). Null for tools
- * added in the console or through the API. */
+/** Resolves submitter contact info from either guest fields or linked user
+ * account (`submitter_email || u.email`), never failing when user_id is null. */
 export async function getSubmitter(toolId: number): Promise<Submitter | null> {
-  const result = await pool.query(
-    `SELECT u.email, u.name FROM directory_tools t JOIN users u ON u.id = t.submitted_by_user_id WHERE t.id = $1`,
+  const result = await pool.query<{
+    email: string | null;
+    name: string | null;
+    user_id: number | null;
+  }>(
+    `SELECT COALESCE(t.submitter_email, u.email) AS email,
+            COALESCE(t.submitter_name, u.name) AS name,
+            t.submitted_by_user_id AS user_id
+     FROM directory_tools t
+     LEFT JOIN users u ON u.id = t.submitted_by_user_id
+     WHERE t.id = $1`,
     [toolId]
   );
   const row = result.rows[0];
-  if (!row) return null;
-  return { email: row.email, name: row.name, isAdmin: await isAuthorizedConsoleEmail(row.email) };
+  if (!row || !row.email) return null;
+  return {
+    email: row.email,
+    name: row.name,
+    userId: row.user_id,
+    isAdmin: await isAuthorizedConsoleEmail(row.email),
+  };
+}
+
+/** Rotates and stores a fresh hashed status token on a submission so emails can
+ * carry a self-service no-login link without storing plaintext tokens in DB. */
+export async function issueFreshSubmissionLink(toolId: number): Promise<string> {
+  const { rawToken, tokenHash, expiresAt } = generateSubmissionToken();
+  await pool.query(
+    `UPDATE directory_tools
+     SET submission_token_hash = $2,
+         submission_token_expires_at = $3
+     WHERE id = $1`,
+    [toolId, tokenHash, expiresAt],
+  );
+  return `${SITE_URL}/tools/submission/${rawToken}`;
 }
 
 /** Multi-line admin note, safe for the email body. */
@@ -87,17 +117,17 @@ export function noteHtml(note: string | null | undefined) {
   return note && note.trim() ? escapeHtml(note.trim()).replace(/\n/g, "<br>") : "";
 }
 
-export function toolUrls(tool: { id: number; slug: string; category_slug: string }) {
+export function toolUrls(tool: { id: number; slug: string; category_slug: string }, statusUrl?: string) {
   return {
     tool_url: `${SITE_URL}/tools/${tool.category_slug}/${tool.slug}`,
-    edit_url: `${SITE_URL}/account/tools/${tool.id}`,
-    manage_url: `${SITE_URL}/account/tools`,
+    edit_url: statusUrl || `${SITE_URL}/account/tools/${tool.id}`,
+    manage_url: statusUrl || `${SITE_URL}/account/tools`,
   };
 }
 
 /** Sends one built-in submitter email (see directoryEmails.ts). Skipped
- * when there's no submitter or the submitter is a console admin. `vars`
- * are plain text. Returns whether an email went out. */
+ * when there's no submitter or the submitter is a console admin. Failures are
+ * logged cleanly so email delivery never breaks DB transactions. */
 export async function emailSubmitter(
   toolId: number,
   key: DirectoryEmailKey,
@@ -105,9 +135,14 @@ export async function emailSubmitter(
 ): Promise<boolean> {
   const submitter = await getSubmitter(toolId);
   if (!submitter || submitter.isAdmin) return false;
-  const first = (submitter.name || "there").trim().split(/s+/)[0] || "there";
-  const result = await sendDirectoryEmail(key, submitter.email, { first_name: first, ...vars });
-  return result.ok && !result.skipped;
+  const first = (submitter.name || "there").trim().split(/\s+/)[0] || "there";
+  try {
+    const result = await sendDirectoryEmail(key, submitter.email, { first_name: first, ...vars });
+    return result.ok && !result.skipped;
+  } catch (err) {
+    console.error(`Directory email "${key}" failed for tool #${toolId}:`, err);
+    return false;
+  }
 }
 
 /** Tells the owner a tool needs review. Skipped when an admin did it. */
@@ -121,7 +156,9 @@ export async function notifyAdminOfTool(submitterEmail: string, eventText: strin
 
 async function loadTool(toolId: number) {
   const result = await pool.query(
-    `SELECT t.id, t.slug, t.name, t.website_url, t.pricing_type, t.status, t.listing_tier, t.paid_at, t.approved_email_sent_at, c.slug AS category_slug
+    `SELECT t.id, t.slug, t.name, t.website_url, t.pricing_type, t.status, t.listing_tier, t.paid_at,
+            t.approved_email_sent_at, t.submitted_by_user_id, t.rating::float8 AS rating,
+            t.screenshots, t.logo_url, c.slug AS category_slug
      FROM directory_tools t JOIN directory_categories c ON c.id = t.category_id WHERE t.id = $1`,
     [toolId]
   );
@@ -184,16 +221,19 @@ export async function sendApprovedEmail(toolId: number): Promise<"sent" | "skipp
   );
   if (claimed.rowCount === 0) return "already";
   try {
-    const urls = toolUrls(tool);
+    const statusUrl = tool.submitted_by_user_id ? undefined : await issueFreshSubmissionLink(toolId);
+    const urls = toolUrls(tool, statusUrl);
     const sent = await emailSubmitter(toolId, "tool-submission-approved", {
       tool_name: tool.name,
       tool_url: urls.tool_url,
       manage_url: urls.manage_url,
+      rating_note: tool.rating != null ? `Editorial rating: ${Number(tool.rating).toFixed(1)}/5.` : "",
     });
     return sent ? "sent" : "skipped";
   } catch (err) {
     await pool.query("UPDATE directory_tools SET approved_email_sent_at = NULL WHERE id = $1", [toolId]);
-    throw err;
+    console.error("Approval email failed:", err);
+    return "skipped";
   }
 }
 
@@ -241,7 +281,8 @@ export async function reviewTool(
       );
       if (!updated.rowCount) return { ok: false, error: "Tool changed during review. Reload and try again." };
       await emitReviewed("approved_unpaid");
-      const sent = await emailSubmitter(toolId, "tool-submission-approved-payment", { tool_name: tool.name, payment_url: toolUrls(tool).manage_url });
+      const paymentUrl = tool.submitted_by_user_id ? toolUrls(tool).manage_url : await issueFreshSubmissionLink(toolId);
+      const sent = await emailSubmitter(toolId, "tool-submission-approved-payment", { tool_name: tool.name, payment_url: paymentUrl });
       return { ok: true, email: sent ? "sent" : "skipped" };
     }
     const updated = await pool.query(
@@ -267,7 +308,8 @@ export async function reviewTool(
       "UPDATE directory_tools SET status = 'changes_requested', review_note = $1, reviewed_at = now(), updated_at = now() WHERE id = $2",
       [cleanNote, toolId]
     );
-    const sent = await emailSubmitter(toolId, "tool-submission-changes-requested", { tool_name: tool.name, note: cleanNote, edit_url: toolUrls(tool).edit_url });
+    const editUrl = tool.submitted_by_user_id ? toolUrls(tool).edit_url : await issueFreshSubmissionLink(toolId);
+    const sent = await emailSubmitter(toolId, "tool-submission-changes-requested", { tool_name: tool.name, note: cleanNote, edit_url: editUrl });
     await emitReviewed("changes_requested");
     return { ok: true, email: sent ? "sent" : "skipped" };
   }

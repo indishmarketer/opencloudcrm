@@ -38,6 +38,8 @@ type Tool = {
   status: string;
   source: string;
   submitted_by_email: string | null;
+  is_guest_submission?: boolean;
+  badge_page_url?: string | null;
   review_note: string | null;
   approved_email_sent_at: string | null;
   pending_edits: number;
@@ -770,6 +772,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
               {STATUS_LABELS[t.status] || t.status}
               {t.source === "api" ? " · via API" : ""}
               {t.source === "user" ? ` · submitted by ${t.submitted_by_email || "a user"}` : ""}
+              {t.is_guest_submission ? " (Guest)" : ""}
               {t.pending_edits > 0 ? " · edit requested" : ""}
             </span>
             {t.listing_tier === "free" && t.status !== "published" && (
@@ -811,9 +814,27 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
             <button onClick={() => startEdit(t)} className="shrink-0 text-xs font-medium text-ink hover:underline">
               Edit
             </button>
-            <Link href={`/console/directory/tools/${t.id}/page-sections`} className="shrink-0 text-xs font-medium text-ink hover:underline">
+              <Link href={`/console/directory/tools/${t.id}/page-sections`} className="shrink-0 text-xs font-medium text-ink hover:underline">
               Page sections
             </Link>
+            {t.status === "rejected" && t.screenshots.length > 0 && (
+              <button
+                onClick={async () => {
+                  setListBusy(`clean-${t.id}`);
+                  await fetch(`/api/console/directory/tools/${t.id}/review`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "cleanup_assets" }),
+                  });
+                  setListBusy("");
+                  load();
+                }}
+                disabled={listBusy === `clean-${t.id}`}
+                className="shrink-0 text-xs font-medium text-ink-soft hover:text-ink hover:underline"
+              >
+                Clean R2 images
+              </button>
+            )}
             <button
               onClick={() => handleDelete(t)}
               className="shrink-0 text-xs font-medium text-red-600 hover:underline"

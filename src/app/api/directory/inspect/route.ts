@@ -1,26 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, privateRateLimitKey } from "@/lib/rateLimit";
-import { readSiteMetadata } from "@/lib/siteMetadata";
+import { assertPublicHostname, readSiteMetadata } from "@/lib/siteMetadata";
+import { cleanSubmissionUrl, extractDomain } from "@/lib/directorySubmissionToken";
+import { findDuplicateListing } from "@/lib/directorySubmissions";
 
 /**
- * Reads a pasted URL and hands back a prefilled listing. Deliberately open
- * to logged-out visitors: the whole point of the new submit flow is that
- * nobody has to create an account to find out what submitting involves.
+ * Reads a pasted URL and returns prefilled tool details (logo, name, tagline,
+ * overview, suggested highlights, pricing guess). Open without login.
  *
- * That makes it an unauthenticated endpoint that fetches an attacker-chosen
- * URL, so two things carry the weight. `readSiteMetadata` pins the
- * connection to an already-checked public IP (the SSRF guard), and the rate
- * limit below keeps it from being used as a general purpose request proxy
- * or a way to scan with our server's address.
- *
- * Nothing is written to the database here. The result is a draft in the
- * submitter's browser until they finish the form and sign in.
+ * Protected by:
+ * 1) Strict http/https cleanup stripping tracking parameters.
+ * 2) Synchronous non-public IP/hostname block + DNS resolution SSRF pinning.
+ * 3) Per-IP rate limit.
+ * 4) Duplicate active/published domain check before scraping.
  */
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "unknown";
-  // Hashed: this key is stored, and a raw IP is personal data we have no
-  // reason to keep in a rate-limit table.
-  const limited = !(await checkRateLimit(`directory-inspect:${privateRateLimitKey(ip)}`, 20, 10 * 60 * 1000));
+  const limited = !(await checkRateLimit(`directory-inspect:${privateRateLimitKey(ip)}`, 30, 10 * 60 * 1000));
   if (limited) {
     return NextResponse.json(
       { error: "That is a lot of lookups. Give it a few minutes." },
@@ -32,25 +28,45 @@ export async function POST(req: NextRequest) {
   const raw = typeof body.url === "string" ? body.url.trim() : "";
   if (!raw) return NextResponse.json({ error: "Paste your tool's web address." }, { status: 400 });
 
-  // People type "example.com", not "https://example.com".
-  const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-  let parsed: URL;
-  try {
-    parsed = new URL(candidate);
-  } catch {
-    return NextResponse.json({ error: "That does not look like a web address." }, { status: 400 });
+  const cleanedUrl = cleanSubmissionUrl(raw);
+  if (!cleanedUrl) {
+    return NextResponse.json({ error: "Enter a valid website address (for example, yourtool.com)." }, { status: 400 });
   }
-  if (!parsed.hostname.includes(".")) {
-    return NextResponse.json({ error: "That does not look like a web address." }, { status: 400 });
+
+  const parsed = new URL(cleanedUrl);
+  try {
+    assertPublicHostname(parsed.hostname);
+  } catch {
+    return NextResponse.json({ error: "That address is not reachable." }, { status: 400 });
+  }
+
+  const domain = extractDomain(cleanedUrl);
+  const duplicate = await findDuplicateListing(cleanedUrl);
+  if (duplicate) {
+    const label = duplicate.status === "published" ? "already published" : "already submitted and awaiting review";
+    return NextResponse.json(
+      {
+        error: `${duplicate.name} (${domain}) is ${label} in our directory.`,
+        duplicate: {
+          name: duplicate.name,
+          status: duplicate.status,
+          url: duplicate.status === "published" ? `/tools/${duplicate.category_slug}/${duplicate.slug}` : null,
+        },
+      },
+      { status: 409 },
+    );
   }
 
   try {
-    const metadata = await readSiteMetadata(parsed.toString());
-    return NextResponse.json(metadata);
+    const metadata = await readSiteMetadata(cleanedUrl);
+    const finalClean = cleanSubmissionUrl(metadata.url) || metadata.url;
+    return NextResponse.json({
+      ...metadata,
+      url: finalClean,
+      domain: extractDomain(finalClean) || domain,
+    });
   } catch (err) {
-    // The message is written for the submitter, not for us: it tells them
-    // the site did not answer, and the form lets them carry on by hand.
     const message = err instanceof Error ? err.message : "We could not read that page.";
-    return NextResponse.json({ error: message, url: parsed.toString() }, { status: 422 });
+    return NextResponse.json({ error: message, url: cleanedUrl, domain }, { status: 422 });
   }
 }

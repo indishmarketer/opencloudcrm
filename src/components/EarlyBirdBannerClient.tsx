@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 // `position: fixed` keeps this out of normal document flow, so it never
 // causes layout shift (CLS) or affects SEO on any page -- this whole
@@ -16,6 +17,7 @@ export default function EarlyBirdBannerClient({
   link: string;
   version: string;
 }) {
+  const pathname = usePathname();
   const dismissKey = `earlybird-banner-dismissed-v${version}`;
   const [visible, setVisible] = useState(false);
 
@@ -27,7 +29,9 @@ export default function EarlyBirdBannerClient({
     if (!localStorage.getItem(dismissKey)) setVisible(true);
   }, [dismissKey]);
 
-  if (!visible) return null;
+  if (!visible || pathname === "/tools/submit" || pathname.startsWith("/tools/submission")) {
+    return null;
+  }
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-ink text-paper">

@@ -20,11 +20,18 @@ export type ReviewTool = {
   limitations?: string[];
   quick_details?: QuickDetailRow[];
   website_url: string;
+  badge_page_url?: string | null;
+  backlink_verified_at?: string | null;
+  backlink_checked_at?: string | null;
+  backlink_error?: string | null;
   logo_url: string | null;
   screenshots: string[];
+  screenshot_alts?: Record<string, string>;
+  subcategory?: string | null;
   status: string;
   review_note: string | null;
   submitted_by_email: string | null;
+  is_guest_submission?: boolean;
   listing_tier?: "free" | "paid";
   paid_at?: string | null;
 };
@@ -63,6 +70,7 @@ export default function ConsoleDirectoryReview({
   const [noteFor, setNoteFor] = useState<{ key: string; action: string } | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
+  const [deleteOnReject, setDeleteOnReject] = useState<Record<string, boolean>>({});
   const [ratings, setRatings] = useState<Record<number, string>>({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -120,15 +128,31 @@ export default function ConsoleDirectoryReview({
           placeholder={required ? "What should they change? For example: add 2 screenshots and a longer description." : "Reason (optional; kept in the review record)"}
           className="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
         />
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={busy === key || (required && !note.trim())}
-            onClick={() => act(key, url, { action, note })}
+            onClick={() =>
+              act(key, url, {
+                action,
+                note,
+                ...(action === "reject" && deleteOnReject[key] ? { delete_assets: true } : {}),
+              })
+            }
             className="rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:opacity-80 disabled:opacity-50"
           >
             {busy === key ? "Saving..." : label}
           </button>
+          {action === "reject" && key.startsWith("tool-") && (
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-ink-soft">
+              <input
+                type="checkbox"
+                checked={Boolean(deleteOnReject[key])}
+                onChange={(e) => setDeleteOnReject((prev) => ({ ...prev, [key]: e.target.checked }))}
+              />
+              Also delete R2 screenshots
+            </label>
+          )}
           <button type="button" onClick={() => setNoteFor(null)} className="text-xs text-ink-soft hover:text-ink">
             Cancel
           </button>
@@ -176,20 +200,25 @@ export default function ConsoleDirectoryReview({
                   <div className="h-10 w-10 shrink-0 rounded-md border border-line bg-paper-soft" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">
-                    {t.name}{" "}
-                    <span className="text-xs font-normal text-ink-soft">
-                      {t.category_name} · {t.pricing_summary || pricingLabel(t.pricing_type)}
-                      {t.listing_tier === "paid" ? " · paid priority" : ""}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium">{t.name}</p>
+                    <span className="text-xs text-ink-soft">
+                      {t.category_name}
+                      {t.subcategory ? ` / ${t.subcategory}` : ""} · {t.pricing_summary || pricingLabel(t.pricing_type)}
                     </span>
-                  </p>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${t.listing_tier === "paid" ? "bg-amber-100 text-amber-800" : "bg-paper-soft text-ink-soft"}`}>
+                      {t.listing_tier === "paid" ? "$5 No Badge" : "Free with Badge"}
+                    </span>
+                    {t.submitted_by_email && (
+                      <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-ink-soft">
+                        {t.is_guest_submission ? "Guest" : "Account"}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-ink-soft">
                     {t.submitted_by_email ? `Submitted by ${t.submitted_by_email}` : "Added by an admin or the API"}
                     {t.review_note ? " · resubmitted after changes" : ""}
                   </p>
-                  {/* They can now pay during the submit flow, before anyone
-                      has looked at it. Declining one of these owes them
-                      their money back, and nothing refunds automatically. */}
                   {t.paid_at && (
                     <p className="mt-1 text-xs font-medium text-ink">
                       $5 already paid. Refund it in Razorpay or PayPal if you decline this.
@@ -198,6 +227,45 @@ export default function ConsoleDirectoryReview({
                   <a href={t.website_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block truncate text-xs underline">
                     {t.website_url}
                   </a>
+                  {t.listing_tier === "free" && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-ink-soft">
+                        Badge check URL:{" "}
+                        {t.badge_page_url ? (
+                          <a href={t.badge_page_url} target="_blank" rel="noopener noreferrer nofollow" className="underline text-ink">
+                            {t.badge_page_url}
+                          </a>
+                        ) : (
+                          "homepage fallback"
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy === `badge-${t.id}`}
+                        onClick={async () => {
+                          setBusy(`badge-${t.id}`);
+                          setMessage("");
+                          setError("");
+                          const res = await fetch(`/api/console/directory/tools/${t.id}/check-backlink`, { method: "POST" });
+                          const body = await res.json().catch(() => ({}));
+                          setBusy("");
+                          if (!res.ok) setError(body.error || "Could not check badge.");
+                          else if (body.found) setMessage(`Badge link found on ${body.checkedUrl}.`);
+                          else setError(`No badge found on ${body.checkedUrl}. ${body.reason || ""}`);
+                          onChanged();
+                        }}
+                        className="rounded border border-line px-2 py-0.5 text-[11px] font-medium hover:border-ink disabled:opacity-50"
+                      >
+                        {busy === `badge-${t.id}`
+                          ? "Checking..."
+                          : t.backlink_verified_at
+                          ? "Badge verified ✓"
+                          : t.backlink_checked_at
+                          ? "Re-check badge"
+                          : "Check badge"}
+                      </button>
+                    </div>
+                  )}
                   {t.tagline && <p className="mt-2 text-sm">{t.tagline}</p>}
                   {t.description && <p className="mt-1 whitespace-pre-line text-sm text-ink-soft">{t.description}</p>}
                   {((t.highlights && t.highlights.length > 0) ||
@@ -256,9 +324,16 @@ export default function ConsoleDirectoryReview({
                   {t.screenshots.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {t.screenshots.map((s, i) => (
-                        <a key={s} href={s} target="_blank" rel="noopener noreferrer">
-                          <SafeImage src={s} alt={`${t.name} screenshot ${i + 1}`} width={96} height={64} className="h-16 w-24 rounded-md border border-line object-cover" />
-                        </a>
+                        <div key={s} className="w-24">
+                          <a href={s} target="_blank" rel="noopener noreferrer">
+                            <SafeImage src={s} alt={t.screenshot_alts?.[s] || `${t.name} screenshot ${i + 1}`} width={96} height={64} className="h-16 w-24 rounded-md border border-line object-cover" />
+                          </a>
+                          {t.screenshot_alts?.[s] && (
+                            <p className="mt-0.5 truncate text-[10px] text-ink-soft" title={t.screenshot_alts[s]}>
+                              {t.screenshot_alts[s]}
+                            </p>
+                          )}
+                        </div>
                       ))}
                     </div>
                   )}
@@ -291,8 +366,25 @@ export default function ConsoleDirectoryReview({
                   }}
                   className="rounded-lg bg-ink px-3 py-1.5 text-xs font-medium text-paper hover:opacity-80 disabled:opacity-50"
                 >
-                  {busy === key && !noteFor ? "Approving..." : "Approve and publish"}
+                  {busy === key && !noteFor ? "Approving..." : t.listing_tier === "paid" && !t.paid_at ? "Approve (Awaiting $5 Payment)" : "Approve and publish"}
                 </button>
+                {t.listing_tier === "paid" && !t.paid_at && (
+                  <button
+                    type="button"
+                    disabled={busy === key}
+                    onClick={() => {
+                      const rawRating = (ratings[t.id] ?? (t.rating != null ? String(t.rating) : "")).trim();
+                      const parsedRating = rawRating === "" ? undefined : Number(rawRating);
+                      act(key, url, {
+                        action: "waive_fee_and_publish",
+                        ...(parsedRating !== undefined && Number.isFinite(parsedRating) ? { rating: parsedRating } : {}),
+                      });
+                    }}
+                    className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:border-ink disabled:opacity-50"
+                  >
+                    Waive fee &amp; publish
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

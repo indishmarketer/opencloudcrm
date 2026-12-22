@@ -1,6 +1,12 @@
 import { pool } from "@/lib/db";
 import { SITE_URL } from "@/lib/siteMeta";
-import { emitToolReviewEvent, emitToolPaidEvent, emailSubmitter, sendApprovedEmail } from "@/lib/directoryReview";
+import {
+  emitToolReviewEvent,
+  emitToolPaidEvent,
+  emailSubmitter,
+  issueFreshSubmissionLink,
+  sendApprovedEmail,
+} from "@/lib/directoryReview";
 import { raiseInboxAlert } from "@/lib/systemAlerts";
 
 export type ListingPaymentProvider = "razorpay" | "paypal";
@@ -9,7 +15,8 @@ export type ListingPaymentCurrency = "INR" | "USD";
 export type DirectoryListingOrder = {
   id: string;
   tool_id: number;
-  user_id: number;
+  user_id: number | null;
+  submitter_email?: string | null;
   provider: ListingPaymentProvider;
   amount_minor: number;
   currency: ListingPaymentCurrency;
@@ -38,7 +45,9 @@ export type ReserveListingOrderResult =
  * two tabs from creating two provider orders at once. */
 export async function reserveDirectoryListingOrder(input: {
   toolId: number;
-  userId: number;
+  userId: number | null;
+  submitterEmail?: string | null;
+  viaToken?: boolean;
   provider: ListingPaymentProvider;
   amountMinor: number;
   currency: ListingPaymentCurrency;
@@ -49,25 +58,26 @@ export async function reserveDirectoryListingOrder(input: {
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       `directory-listing-order:${input.toolId}:${input.provider}`,
     ]);
-    const tool = await client.query<{ status: string; paid_at: Date | null }>(
-      `SELECT status, paid_at FROM directory_tools
-       WHERE id = $1 AND submitted_by_user_id = $2 AND listing_tier = 'paid'
-       FOR UPDATE`,
-      [input.toolId, input.userId],
-    );
-    // Paying is allowed both before and after review. The owner wanted the
-    // $5 tier payable in the submit flow itself, so a brand new 'pending'
-    // listing can be paid for and goes into the reviewed-first queue;
-    // 'approved_unpaid' is the older path, where review came first and the
-    // payment email arrived afterwards. Everything else (published, already
-    // paid, rejected) has nothing to charge for.
+    const tool = input.viaToken
+      ? await client.query<{ status: string; paid_at: Date | null }>(
+          `SELECT status, paid_at FROM directory_tools
+           WHERE id = $1 AND listing_tier = 'paid'
+           FOR UPDATE`,
+          [input.toolId],
+        )
+      : await client.query<{ status: string; paid_at: Date | null }>(
+          `SELECT status, paid_at FROM directory_tools
+           WHERE id = $1 AND submitted_by_user_id = $2 AND listing_tier = 'paid'
+           FOR UPDATE`,
+          [input.toolId, input.userId],
+        );
     if (!tool.rows[0] || !isPayableListingStatus(tool.rows[0].status)) {
       await client.query("ROLLBACK");
       return tool.rows[0]?.paid_at ? { state: "paid" } : { state: "busy" };
     }
 
     const previous = await client.query<DirectoryListingOrder & { stale: boolean }>(
-      `SELECT id, tool_id, user_id, provider, amount_minor, currency, status, provider_order_id, payment_reference,
+      `SELECT id, tool_id, user_id, submitter_email, provider, amount_minor, currency, status, provider_order_id, payment_reference,
               created_at, created_at < now() - interval '30 minutes' AS stale
        FROM directory_listing_orders
        WHERE tool_id = $1 AND provider = $2 AND status = 'created'
@@ -91,10 +101,10 @@ export async function reserveDirectoryListingOrder(input: {
     }
 
     const inserted = await client.query<DirectoryListingOrder>(
-      `INSERT INTO directory_listing_orders (tool_id, user_id, provider, amount_minor, currency)
-       VALUES ($1, $2, $3, $4, $5)
-      RETURNING id, tool_id, user_id, provider, amount_minor, currency, status, provider_order_id, payment_reference, created_at`,
-      [input.toolId, input.userId, input.provider, input.amountMinor, input.currency],
+      `INSERT INTO directory_listing_orders (tool_id, user_id, submitter_email, provider, amount_minor, currency)
+       VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, tool_id, user_id, submitter_email, provider, amount_minor, currency, status, provider_order_id, payment_reference, created_at`,
+      [input.toolId, input.userId, input.submitterEmail ?? null, input.provider, input.amountMinor, input.currency],
     );
     await client.query("COMMIT");
     return { state: "reserved", order: inserted.rows[0] };
@@ -187,8 +197,9 @@ export async function settleDirectoryListingPayment(input: {
        SET status = CASE WHEN status = 'approved_unpaid' THEN 'published' ELSE status END,
            paid_amount_cents = $2, paid_currency = $3,
            paid_at = now(), payment_reference = $4, updated_at = now()
-       WHERE id = $1 AND submitted_by_user_id = $5 AND listing_tier = 'paid'
+       WHERE id = $1 AND listing_tier = 'paid'
          AND status IN ('pending', 'approved_unpaid') AND paid_at IS NULL
+         AND ($5::integer IS NULL OR submitted_by_user_id = $5 OR submitted_by_user_id IS NULL)
        RETURNING status`,
       [order.tool_id, input.amountMinor, input.currency, input.paymentReference, order.user_id],
     );
@@ -212,9 +223,18 @@ export async function settleDirectoryListingPayment(input: {
   // Built-in emails: live now, or paid and waiting in the review queue.
   if (toolId !== null) await sendApprovedEmail(toolId).catch((error) => console.error("Paid listing live email failed:", error));
   if (pendingToolId !== null) {
-    const tool = await pool.query("SELECT name FROM directory_tools WHERE id = $1", [pendingToolId]);
-    await emailSubmitter(pendingToolId, "tool-payment-received", { tool_name: tool.rows[0]?.name || "your tool", manage_url: `${SITE_URL}/account/tools` })
-      .catch((error) => console.error("Paid listing receipt email failed:", error));
+    const tool = await pool.query<{ name: string; submitted_by_user_id: number | null }>(
+      "SELECT name, submitted_by_user_id FROM directory_tools WHERE id = $1",
+      [pendingToolId],
+    );
+    const row = tool.rows[0];
+    const manageUrl = row?.submitted_by_user_id
+      ? `${SITE_URL}/account/tools`
+      : await issueFreshSubmissionLink(pendingToolId).catch(() => `${SITE_URL}/tools`);
+    await emailSubmitter(pendingToolId, "tool-payment-received", {
+      tool_name: row?.name || "your tool",
+      manage_url: manageUrl,
+    }).catch((error) => console.error("Paid listing receipt email failed:", error));
   }
   if (toolId !== null) {
     await emitToolReviewEvent(toolId, "published").catch((error) => console.error("Paid listing publication event failed:", error));

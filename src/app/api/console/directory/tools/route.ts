@@ -23,7 +23,10 @@ export async function GET(req: NextRequest) {
   const result = await pool.query(
     `SELECT t.id, t.slug, t.name, t.tagline, t.description, t.category_id, c.name AS category_name, c.slug AS category,
             t.subcategory, t.pricing_type, t.website_url, t.logo_url, t.screenshots, t.screenshot_alts, t.featured,
-            t.status, t.source, t.created_at, t.updated_at, t.review_note, t.approved_email_sent_at, u.email AS submitted_by_email,
+            t.status, t.source, t.created_at, t.updated_at, t.review_note, t.approved_email_sent_at,
+            COALESCE(t.submitter_email, u.email) AS submitted_by_email,
+            COALESCE(t.is_guest_submission, t.submitted_by_user_id IS NULL) AS is_guest_submission,
+            t.badge_page_url,
             t.listing_tier, t.paid_at, t.backlink_verified_at, t.backlink_checked_at, t.backlink_error,
             t.rating::float8 AS rating, t.review_count, t.pricing_summary, t.pricing_note,
             t.highlights, t.who_its_for, t.limitations, t.quick_details, t.verified_at,
