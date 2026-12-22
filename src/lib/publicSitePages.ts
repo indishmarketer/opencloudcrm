@@ -29,6 +29,7 @@ export const PUBLIC_SITE_PAGES: PublicSitePage[] = [
   { type: "tool", title: "Compare VPS Servers", desc: "Filter VPS plans by CPU, RAM, storage, management, and cost.", url: "/servers/vps", changeFrequency: "daily", priority: 0.7, noindex: true },
   { type: "tool", title: "Compare GPU Rentals", desc: "Compare GPU models, VRAM per GPU, billable hours, and pricing.", url: "/servers/gpu", changeFrequency: "daily", priority: 0.7, noindex: true },
   { type: "tool", title: "Compare Your Server Shortlist", desc: "Compare selected server offers using the same usage assumptions.", url: "/servers/compare", changeFrequency: "monthly", priority: 0.5, noindex: true },
+  { type: "page", title: "All Hosting Providers", desc: "Browse every verified hosting provider in the directory.", url: "/servers/providers", changeFrequency: "daily", priority: 0.6, noindex: true },
   { type: "page", title: "How Server Comparisons Work", desc: "Pricing assumptions, partner coverage, verification, and affiliate disclosure.", url: "/servers/methodology", changeFrequency: "monthly", priority: 0.5, noindex: true },
   { type: "page", title: "How to host uncensored AI on a VPS", desc: "Hostinger and Vultr video tutorials, CPU installation commands for four AI models, and a deployment prompt for your AI agent.", url: "/guides/host-uncensored-ai-on-vps", changeFrequency: "monthly", priority: 0.7 },
   { type: "page", title: "Courses", desc: "Practical courses for marketers and business owners.", url: "/courses", changeFrequency: "monthly", priority: 0.8 },

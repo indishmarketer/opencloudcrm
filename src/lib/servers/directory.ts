@@ -3,16 +3,30 @@ import { editorialSchema } from "@/lib/servers/editorial";
 import { directoryQuerySchema, nativeDirectorySearch, productDocumentSchema, type DirectoryProduct, type DirectoryQuery } from "@/lib/servers/directorySearch";
 import type { ProductCategory } from "@/lib/servers/editorial";
 
-export type DirectoryProvider={id:number;name:string;slug:string;summary:string;logo_url:string|null;categories:ProductCategory[];product_count:number};
+export type DirectoryProvider={id:number;name:string;slug:string;summary:string;logo_url:string|null;categories:ProductCategory[];product_count:number;
+  starting_price:{amount:string;currency:string;period:"month"|"hour"}|null;management_summary:string|null};
+function managementSummary(values:string[]):string|null {
+  const distinct=[...new Set(values.filter((v)=>v&&v!=='unknown'))];
+  if(!distinct.length) return null;
+  if(distinct.length>1) return 'Managed & self-managed';
+  return distinct[0]==='self_managed' ? 'Self-managed' : 'Managed';
+}
 export async function directoryProviders():Promise<DirectoryProvider[]> {
   const result=await pool.query(`SELECT v.id,v.name,v.slug,v.logo_url,
     left(coalesce(nullif(v.content->>'summary',''),v.description),240) AS summary,
     coalesce(array_agg(DISTINCT p.category) FILTER (WHERE p.id IS NOT NULL),'{}') AS categories,
-    count(p.id)::int AS product_count
+    count(p.id)::int AS product_count,
+    (array_agg(p.content->'manual_price'->>'amount' ORDER BY (p.content->'manual_price'->>'amount')::numeric ASC) FILTER (WHERE p.content->'manual_price'->>'amount' IS NOT NULL))[1] AS starting_amount,
+    (array_agg(p.content->'manual_price'->>'currency' ORDER BY (p.content->'manual_price'->>'amount')::numeric ASC) FILTER (WHERE p.content->'manual_price'->>'amount' IS NOT NULL))[1] AS starting_currency,
+    (array_agg(p.content->'manual_price'->>'period' ORDER BY (p.content->'manual_price'->>'amount')::numeric ASC) FILTER (WHERE p.content->'manual_price'->>'amount' IS NOT NULL))[1] AS starting_period,
+    coalesce(array_agg(p.management) FILTER (WHERE p.id IS NOT NULL),'{}') AS managements
     FROM server_providers v LEFT JOIN server_plans p ON p.provider_id=v.id AND p.status='published'
     WHERE v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL
     GROUP BY v.id ORDER BY v.name,v.id LIMIT 1000`);
-  return result.rows;
+  return result.rows.map((row)=>({...row,
+    starting_price: row.starting_amount ? {amount:row.starting_amount,currency:row.starting_currency,period:row.starting_period} : null,
+    management_summary: managementSummary(row.managements??[]),
+  }));
 }
 
 export async function directorySnapshot(): Promise<{ products: DirectoryProduct[]; version: string }> {
@@ -36,4 +50,7 @@ export async function directoryProduct(provider: string, slug: string) {
 }
 export async function directoryDestination(id: number) {
   return (await pool.query(`SELECT coalesce(p.url,v.affiliate_url) AS url FROM server_plans p JOIN server_providers v ON v.id=p.provider_id WHERE p.id=$1 AND p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL`,[id])).rows[0]?.url ?? null;
+}
+export async function directoryProviderDestination(id: number) {
+  return (await pool.query(`SELECT affiliate_url AS url FROM server_providers WHERE id=$1 AND status='published' AND affiliate_approved AND affiliate_url IS NOT NULL`,[id])).rows[0]?.url ?? null;
 }

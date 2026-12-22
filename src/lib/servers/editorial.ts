@@ -20,9 +20,11 @@ export const editorialSchema = z.object({
   limitations: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
   pros: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
   cons: z.array(z.string().trim().min(1).max(120)).max(8).default([]),
+  highlights: z.array(z.object({ heading: z.string().trim().min(1).max(80), body: z.string().trim().min(1).max(300) }).strict()).max(6).default([]),
+  regions: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
   manual_price: manualPriceSchema.nullable().default(null),
 }).strict();
 export type Editorial = z.infer<typeof editorialSchema>;
 export const emptyEditorial = (): Editorial => editorialSchema.parse({});
 export type ProductCategory = "vps" | "gpu" | "cloud";
-export const CATEGORY_LABELS = { vps: "VPS", gpu: "GPU servers", cloud: "Cloud application hosting" };
+export const CATEGORY_LABELS = { vps: "VPS", gpu: "GPU servers", cloud: "Cloud & Dedicated" };

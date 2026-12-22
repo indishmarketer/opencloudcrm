@@ -14,7 +14,8 @@ export const productDocumentSchema = z.object({
   gpu_model: z.string().nullable(), gpu_count: z.number().nullable(), vram_gb: z.number().nullable(), price: manualPriceSchema.nullable(), version: z.number(), path: z.string(),
 });
 export type DirectoryProduct = z.infer<typeof productDocumentSchema>;
-export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1), sort: z.enum(["match", "cost"]).default("match") }).strict();
+export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1), sort: z.enum(["match", "cost"]).default("match"),
+  provider: z.string().trim().max(200).default(""), management: z.enum(["any", "managed", "self_managed"]).default("any"), minRam: z.number().int().min(0).max(100000).default(0), maxBudget: z.string().regex(/^$|^\d{1,9}(\.\d{1,6})?$/).default("") }).strict();
 export type DirectoryQuery = z.infer<typeof directoryQuerySchema>;
 export type DirectoryResult = { products: DirectoryProduct[]; total: number; page: number; suggestions: string[]; unresolved: boolean; version: string; notice: string };
 const phrase = (s: string) => searchWords(s).join(" ");
@@ -23,7 +24,7 @@ const contains = (text: string, term: string) => (` ${text} `).includes(` ${term
 export function nativeDirectorySearch(products: DirectoryProduct[], query: DirectoryQuery, version: string, now = Date.now()) {
   const facets = { providers: [...new Map(products.map((p) => [p.provider_slug, { value: p.provider_slug, label: p.provider_name }])).values()], regions: [], gpuModels: [...new Set(products.flatMap((p) => p.gpu_model ? [p.gpu_model] : []))], currencies: [], storageTypes: [] };
   const parsed = parseServerSearch(query.q, facets);
-  const f = { ...defaultFilters(), sort: query.sort, ...parsed.patch };
+  const f = { ...defaultFilters(), sort: query.sort, provider: query.provider, management: query.management, minRam: query.minRam, ...(query.maxBudget?{budget:query.maxBudget,currency:'USD',budgetBasis:'month' as const}:{}), ...parsed.patch };
   const normalized = phrase(query.q);
   const namedProviders = products.filter((p) => contains(normalized, phrase(p.provider_name)) || contains(normalized, phrase(p.provider_slug))).map((p) => p.provider_id);
   const namedPlans = products.filter((p) => contains(normalized, phrase(p.name)) || p.aliases.some((a) => contains(normalized, phrase(a))));

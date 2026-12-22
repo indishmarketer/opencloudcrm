@@ -1,13 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import SafeImage from "@/components/SafeImage";
 import { directoryProvider, directorySnapshot, directoryProviders } from "@/lib/servers/directory";
 import DirectoryArticle from "@/components/servers/DirectoryArticle";
-import DirectoryCards from "@/components/servers/DirectoryCards";
 import ProviderCards from "@/components/servers/ProviderCards";
+import ProviderPlansSection from "@/components/servers/ProviderPlansSection";
+import ProviderHighlights from "@/components/servers/ProviderHighlights";
 import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
+import { formatMoney } from "@/lib/servers/pricing";
 import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 export const dynamic="force-dynamic";
 type Props={params:Promise<{slug:string}>};
 export async function generateMetadata({params}:Props):Promise<Metadata>{const {slug}=await params;const p=await directoryProvider(slug);return p?{title:`${p.name} Hosting Products`,description:p.content.summary||p.description.slice(0,155),alternates:{canonical:`/servers/providers/${slug}`}}:{};}
-export default async function ProviderPage({params}:Props){const {slug}=await params;if(slug.length>200)notFound();const p=await directoryProvider(slug);if(!p)notFound();const [{products},providers]=await Promise.all([directorySnapshot(),directoryProviders()]);const own=products.filter(v=>v.provider_id===p.id);return <><ServerQuickSearch/><Link href="/servers" className="sf-back-link">← All servers</Link><header className="sf-page-heading"><p className="sf-eyebrow">Listed partner</p><h1>{p.name}</h1>{p.content.summary&&<p>{p.content.summary}</p>}</header><DirectoryArticle content={p.content} description={p.description}/><section className="sd-results"><h2>Hosting products from {p.name}</h2><p className="sd-section-intro">Select products to compare, then browse another provider to add more.</p>{Object.entries(CATEGORY_LABELS).map(([category,label])=>{const group=own.filter(v=>v.category===category);return group.length?<section className="sd-product-group" key={category}><h3>{label}</h3><DirectoryCards products={group}/></section>:null;})}{!own.length&&<p className="sf-notice">Products will appear here when they are published.</p>}</section>{providers.some(v=>v.id!==p.id)&&<section className="sd-results"><h2>Explore other providers</h2><p className="sd-section-intro">Your selected products stay in the comparison tray while you browse.</p><ProviderCards providers={providers.filter(v=>v.id!==p.id)}/></section>}<p className="sd-disclosure">We may earn a commission through provider links.</p></>;}
+export default async function ProviderPage({params}:Props){
+  const {slug}=await params;if(slug.length>200)notFound();
+  const p=await directoryProvider(slug);if(!p)notFound();
+  const [{products},providers]=await Promise.all([directorySnapshot(),directoryProviders()]);
+  const own=products.filter(v=>v.provider_id===p.id);
+  const meta=providers.find(v=>v.id===p.id);
+  const lastChecked=own.map(v=>Date.parse(v.price?.checked_at??'')).filter(Number.isFinite).sort((a,b)=>b-a)[0];
+  const otherProviders=providers.filter(v=>v.id!==p.id);
+  return <>
+    <ServerQuickSearch/>
+    <Link href="/servers" className="sf-back-link">← All Servers</Link>
+    <section className="sd-provider-hero">
+      <div className="sd-provider-hero-identity">
+        {p.logo_url?<SafeImage src={p.logo_url} alt={`${p.name} logo`} width={64} height={64}/>:<span className="sd-provider-initial">{p.name[0]}</span>}
+        <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{meta?.categories[0]?`${CATEGORY_LABELS[meta.categories[0]]} Provider`:'Hosting provider'}</span></div>
+        {p.content.summary&&<p>{p.content.summary}</p>}
+        <p className="sd-provider-pills">{own.length} {own.length===1?'Plan':'Plans'}{meta?.starting_price&&<> · From {formatMoney(meta.starting_price.amount,meta.starting_price.currency)}/{meta.starting_price.period==='month'?'mo':'hr'}</>}{meta?.management_summary&&<> · {meta.management_summary}</>}{p.content.regions.length>0&&<> · {p.content.regions.join(' · ')}</>}</p></div>
+      </div>
+      <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} ↗</a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note">Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
+    </section>
+    <h2 className="sd-section-label">{p.name} Plans ({own.length})</h2>
+    <ProviderPlansSection products={own}/>
+    <ProviderHighlights name={p.name} items={p.content.highlights}/>
+    <DirectoryArticle content={p.content} description={p.description}/>
+    {otherProviders.length>0&&<section className="sd-results"><h2>Explore Other Providers</h2><ProviderCards providers={otherProviders.slice(0,1)} trailing={<Link href="/servers/providers" className="sd-provider-card sd-provider-viewall">Browse All Providers →<span>Compare every verified hosting provider.</span></Link>}/></section>}
+    <p className="sd-disclosure">We may earn a commission through provider links.</p>
+  </>;
+}

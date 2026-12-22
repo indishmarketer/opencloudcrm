@@ -6,7 +6,7 @@ import SafeImage from "@/components/SafeImage";
 import { directoryProduct, directorySnapshot } from "@/lib/servers/directory";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
 import DirectoryArticle from "@/components/servers/DirectoryArticle";
-import DirectoryCards, { ProductPrice, ProductCompare } from "@/components/servers/DirectoryCards";
+import DirectoryCards, { ProductPrice, ProductCompare, shortValue } from "@/components/servers/DirectoryCards";
 import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
 import ServerSplitList from "@/components/servers/ServerSplitList";
 import TechSpecsTable from "@/components/servers/TechSpecsTable";
@@ -20,8 +20,8 @@ export default async function PlanPage({params}:Props){
   const {products}=await directorySnapshot();
   const doc=products.find(v=>v.id===p.id);
   const bandwidthFact=p.content.facts.find((f:{label:string;value:string})=>/transfer|bandwidth/i.test(f.label));
-  const specs:[string,string][]=[['vCPU',String(p.vcpu??'Not specified')],['RAM',p.ram_gb?`${p.ram_gb} GB`:'Not specified'],['Storage',p.storage_gb?`${p.storage_gb} GB ${p.storage_type}`:'Not specified'],
-    ...(p.category==='gpu'?[['GPU',`${p.gpu_count??'?'} × ${p.gpu_model??'Not specified'}`],['VRAM per GPU',`${p.vram_gb??'?'} GB`]] as [string,string][]:bandwidthFact?[['Bandwidth',bandwidthFact.value]] as [string,string][]:[])];
+  const specs:[string,string][]=[['vCPU',p.vcpu?String(p.vcpu):'—'],['RAM',p.ram_gb?`${p.ram_gb} GB`:'—'],['Storage',p.storage_gb?`${p.storage_gb} GB ${p.storage_type}`:'—'],
+    ...(p.category==='gpu'?[['GPU',p.gpu_model?`${p.gpu_count??'?'} × ${p.gpu_model}`:'—'],['VRAM per GPU',p.vram_gb?`${p.vram_gb} GB`:'—']] as [string,string][]:bandwidthFact?[['Bandwidth',`${shortValue(bandwidthFact.value)}`]] as [string,string][]:[])];
   const techRows:[string,string][]=[['Management',p.management.replaceAll('_',' ')],...p.content.facts.filter((f:{label:string;value:string})=>f!==bandwidthFact).map((f:{label:string;value:string})=>[f.label,f.value] as [string,string])];
   const sameProvider=products.filter(v=>v.provider_slug===providerSlug).sort((a,b)=>a.id-b.id);
   const idx=sameProvider.findIndex(v=>v.id===p.id);

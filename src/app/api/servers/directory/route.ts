@@ -8,7 +8,7 @@ import { consumeRateLimit, privateRateLimitKey } from "@/lib/rateLimit";
 export async function GET(req: Request) {
   return serverPublicRequest(req, async () => {
     const params=new URL(req.url).searchParams;
-    return (await searchDirectory(directoryQuerySchema.parse({q:params.get('q')??'',category:params.get('category')??'all',page:Number(params.get('page')??1),sort:params.get('sort')??'match'}))).result;
+    return (await searchDirectory(directoryQuerySchema.parse({q:params.get('q')??'',category:params.get('category')??'all',page:Number(params.get('page')??1),sort:params.get('sort')??'match',provider:params.get('provider')??'',management:params.get('management')??'any',minRam:Number(params.get('minRam')??0),maxBudget:params.get('maxBudget')??''}))).result;
   });
 }
 export async function POST(req: Request) {

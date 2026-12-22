@@ -26,21 +26,30 @@ export function ProductCompare({product}:{product:DirectoryProduct}) {
   const {ids,toggle}=useServerShortlist();
   return <label className="sd-compare-check"><input type="checkbox" aria-label={`Compare ${product.provider_name} ${product.name}`} checked={ids.includes(product.id)} disabled={ids.length>=4&&!ids.includes(product.id)} onChange={()=>toggle(product.id)}/> Compare</label>;
 }
-function bandwidthFact(p: DirectoryProduct) {
+/** Trims a free-form fact value ("4 TB advertised", "1 Gbps advertised") down to the leading
+ * number+unit so compact spec boxes stay one line -- the full wording still shows in the
+ * Technical Specifications table on the plan page. */
+export function shortValue(value: string | null | undefined): string {
+  if (!value) return "—";
+  return value.match(/^[\d.]+\s*[A-Za-z%]+/)?.[0] ?? value;
+}
+export function bandwidthFact(p: DirectoryProduct) {
   return p.facts.find((f) => /transfer|bandwidth/i.test(f.label))?.value ?? null;
 }
 function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }>; label: string }[] {
+  const bandwidth = bandwidthFact(p);
+  const management = p.management && p.management !== "unknown" ? p.management.replaceAll("_", " ") : null;
   if (p.category === "gpu") return [
-    { icon: Zap, label: `${p.gpu_count ?? "?"} × ${p.gpu_model || "GPU"}` },
-    { icon: Zap, label: p.vram_gb ? `${p.vram_gb} GB VRAM` : "VRAM not specified" },
-    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "RAM not specified" },
-    { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type}` : "Storage not specified" },
+    { icon: Zap, label: p.gpu_model ? `${p.gpu_count ?? "?"} × ${p.gpu_model}` : "—" },
+    { icon: Zap, label: p.vram_gb ? `${p.vram_gb} GB VRAM` : "—" },
+    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "—" },
+    { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type}` : "—" },
   ];
   return [
-    { icon: Cpu, label: p.vcpu ? `${p.vcpu} vCPU` : "vCPU not specified" },
-    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "RAM not specified" },
-    { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "storage" : p.storage_type.toUpperCase()}` : "Storage not specified" },
-    { icon: Gauge, label: bandwidthFact(p) || p.management.replaceAll("_", " ") },
+    { icon: Cpu, label: p.vcpu ? `${p.vcpu} vCPU` : "—" },
+    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "—" },
+    { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim() : "—" },
+    { icon: Gauge, label: bandwidth ? `${shortValue(bandwidth)} BW` : (management ?? "—") },
   ];
 }
 export default function DirectoryCards({products}:{products:DirectoryProduct[]}) {
@@ -48,7 +57,7 @@ export default function DirectoryCards({products}:{products:DirectoryProduct[]})
     <article key={p.id} className="sd-card">
       <div className="sd-card-provider">{p.logo_url && <SafeImage src={p.logo_url} alt={`${p.provider_name} logo`} width={40} height={40}/>}<Link href={`/servers/providers/${p.provider_slug}`}>{p.provider_name}</Link><span>{CATEGORY_LABELS[p.category]}</span></div>
       <h3><Link href={p.path}>{p.name}</Link></h3>
-      <div className="sd-card-specs">{specBoxes(p).map((s, i) => <div key={i}><s.icon size={14}/>{s.label}</div>)}</div>
+      <div className="sd-card-specs">{specBoxes(p).map((s, i) => <div key={i}><s.icon size={14}/><span>{s.label}</span></div>)}</div>
       {p.best_for[0] && <p className="sd-card-bestfor"><strong>Best for:</strong> {p.best_for[0]}</p>}
       <div className="sd-card-footer">
         <ProductPrice product={p}/>
