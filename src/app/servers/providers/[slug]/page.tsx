@@ -23,7 +23,7 @@ export default async function ProviderPage({params}:Props){
   const lastChecked=own.map(v=>Date.parse(v.price?.checked_at??'')).filter(Number.isFinite).sort((a,b)=>b-a)[0];
   const otherProviders=providers.filter(v=>v.id!==p.id);
   return <>
-    <ServerQuickSearch backLink={{path:'/servers',label:'All Servers'}} showHome/>
+    <ServerQuickSearch showHome/>
     <section className="sd-provider-hero">
       <div className="sd-provider-hero-identity">
         {p.logo_url?<SafeImage src={p.logo_url} alt={`${p.name} logo`} width={64} height={64} className="sd-provider-hero-logo"/>:<span className="sd-provider-initial">{p.name[0]}</span>}
@@ -38,7 +38,7 @@ export default async function ProviderPage({params}:Props){
       </div>
       <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} <ArrowUpRight size={18}/></a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note"><CheckCircle2 size={13}/> Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
     </section>
-    <h2 className="sd-plans-heading">{p.name} {own.length&&own.every(v=>v.category===own[0].category)?`${CATEGORY_LABELS[own[0].category]} `:''}Plans ({own.length})</h2>
+    <h2 className="sd-plans-heading">{p.name} Server Plans ({own.length})</h2>
     <ProviderPlansSection products={own}/>
     <ProviderHighlights name={p.name} items={p.content.highlights}/>
     <ServerFaqSection faqs={p.content.faqs} heading="Questions & Answers"/>

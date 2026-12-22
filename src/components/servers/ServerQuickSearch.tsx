@@ -10,8 +10,9 @@ type Hop = { path: string; label: string };
  * catalog, so plan/provider/compare pages get their own trigger here -- same visual
  * language (a button that opens a centered overlay), scoped to products instead.
  * The plan page passes prev/next to cycle a provider's other plans; the provider page
- * passes backLink/showHome instead for a symmetrical "All Servers ... Home" row. */
-export default function ServerQuickSearch({ prev, next, backLink, showHome }: { prev?: Hop | null; next?: Hop | null; backLink?: Hop; showHome?: boolean }) {
+ * passes showHome instead -- a single home icon on the left is the same destination as
+ * a text "All Servers" link would be, so there's no need for both. */
+export default function ServerQuickSearch({ prev, next, showHome }: { prev?: Hop | null; next?: Hop | null; showHome?: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<DirectoryProduct[]>([]);
@@ -53,12 +54,11 @@ export default function ServerQuickSearch({ prev, next, backLink, showHome }: { 
   }, [query, open]);
 
   return <div className="sq-nav">
-    {backLink ? <Link href={backLink.path} className="sq-back"><ChevronLeft size={16}/> {backLink.label}</Link>
+    {showHome ? <Link href="/servers" className="sq-arrow" aria-label="Server directory home"><Home size={18}/></Link>
       : prev ? <Link href={prev.path} className="sq-arrow" aria-label={`Previous: ${prev.label}`}><ChevronLeft size={18}/></Link>
       : <span className="sq-arrow sq-arrow-empty" aria-hidden/>}
     <button type="button" className="sq-trigger" onClick={() => setOpen(true)}><Search size={16}/> Search servers...</button>
-    {showHome ? <Link href="/servers" className="sq-arrow" aria-label="Server directory home"><Home size={18}/></Link>
-      : next ? <Link href={next.path} className="sq-arrow" aria-label={`Next: ${next.label}`}><ChevronRight size={18}/></Link>
+    {next ? <Link href={next.path} className="sq-arrow" aria-label={`Next: ${next.label}`}><ChevronRight size={18}/></Link>
       : <span className="sq-arrow sq-arrow-empty" aria-hidden/>}
     {open && <div className="sq-overlay" role="dialog" aria-modal="true">
       <div className="sq-modal" ref={modalRef}>
