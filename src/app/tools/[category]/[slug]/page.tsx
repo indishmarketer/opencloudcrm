@@ -20,9 +20,8 @@ import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import {
   PRICING_LABELS,
-  buildWhoItsForAndLimitations,
   metaFromDescription,
-  splitAboutAndHighlights,
+  parseStructuredToolContent,
   type QuickDetailRow,
 } from "@/lib/directoryFields";
 import PageBlocks from "@/components/pageBlocks/PageBlocks";
@@ -111,20 +110,27 @@ export default async function DirectoryToolPage({
 
   const pricingLabel = PRICING_LABELS[tool.pricing_type] || tool.pricing_type;
   const domain = cleanDomain(tool.website_url);
-  const { prose, highlights } = splitAboutAndHighlights(tool.description, tool.highlights);
-  const { whoItsFor, limitations } = buildWhoItsForAndLimitations(tool);
+  const {
+    aboutSummary,
+    highlights,
+    whoItsFor,
+    limitations,
+    pricingDetail,
+    alternativesDetail,
+  } = parseStructuredToolContent(tool);
 
   const quickDetails: QuickDetailRow[] = Array.isArray(tool.quick_details) && tool.quick_details.length > 0
     ? tool.quick_details
     : [
         {
           label: "Pricing Model",
-          value: tool.pricing_summary || pricingLabel,
+          value: pricingDetail || tool.pricing_summary || pricingLabel,
         },
         {
           label: "Category",
           value: tool.subcategory ? `${tool.category_name} · ${tool.subcategory}` : (tool.category_name || "Software"),
         },
+        ...(alternativesDetail ? [{ label: "Alternatives", value: alternativesDetail }] : []),
         {
           label: "Website",
           value: domain,
@@ -265,36 +271,16 @@ export default async function DirectoryToolPage({
           alts={tool.screenshot_alts}
         />
 
-        {/* About & What You Can Do — always rendered in the card structure */}
-        <section className="mt-10">
-          <h2 className="font-display text-xl font-semibold text-ink">About &amp; What You Can Do</h2>
-          <div className="mt-4 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-8">
-            {prose.length > 0 ? (
-              <div className="space-y-3 text-sm leading-relaxed text-ink-soft sm:text-base">
-                {prose.map((block, i) =>
-                  block.type === "heading" ? (
-                    <h3 key={i} className="pt-2 font-display text-base font-semibold text-ink">
-                      {block.text}
-                    </h3>
-                  ) : block.type === "list" ? (
-                    <ul key={i} className="list-disc space-y-1.5 pl-5">
-                      {block.items.map((item, j) => (
-                        <li key={j}>{item}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p key={i}>{block.text}</p>
-                  ),
-                )}
-              </div>
-            ) : (
-              <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
-                {tool.tagline || `${tool.name} is a ${pricingLabel.toLowerCase()} ${tool.category_name?.toLowerCase() || "software"} tool.`}
-              </p>
-            )}
+        {/* About & What You Can Do — concise summary + 2-column green checkmark pointers */}
+        <section className="mt-8">
+          <h2 className="font-display text-lg font-semibold text-ink">About &amp; What You Can Do</h2>
+          <div className="mt-3 rounded-2xl border border-line bg-paper p-6 shadow-xs sm:p-7">
+            <p className="text-sm leading-relaxed text-ink-soft sm:text-base">
+              {aboutSummary || `${tool.name} is a ${pricingLabel.toLowerCase()} ${tool.category_name?.toLowerCase() || "software"} tool.`}
+            </p>
 
             {highlights.length > 0 && (
-              <ul className="mt-6 grid gap-x-6 gap-y-2.5 border-t border-line pt-6 sm:grid-cols-2">
+              <ul className="mt-5 grid gap-x-6 gap-y-2.5 border-t border-line pt-5 sm:grid-cols-2">
                 {highlights.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2.5 text-sm leading-6 text-ink">
                     <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-emerald-600">

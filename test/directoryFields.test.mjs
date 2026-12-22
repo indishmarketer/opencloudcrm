@@ -54,6 +54,7 @@ const {
   cleanReviewCount,
   splitAboutAndHighlights,
   buildWhoItsForAndLimitations,
+  parseStructuredToolContent,
 } = await import("../src/lib/directoryFields.ts");
 
 test("cleanRating and cleanReviewCount clamp and sanitize bounds", () => {
@@ -111,4 +112,40 @@ test("buildWhoItsForAndLimitations always provides structured lists with custom 
   });
   assert.deepEqual(custom.whoItsFor, ["Self-hosting teams"]);
   assert.deepEqual(custom.limitations, ["Needs Docker"]);
+});
+
+test("parseStructuredToolContent separates intro, pointers, who its for, pricing, and alternatives", () => {
+  const parsed = parseStructuredToolContent({
+    name: "Activepieces",
+    pricing_type: "freemium",
+    category_name: "Automation Tools",
+    description: [
+      "Activepieces connects your apps and automates repetitive workflows.",
+      "",
+      "## What you can do with Activepieces",
+      "- Build automations with a drag and drop editor",
+      "- Connect to 700+ apps",
+      "",
+      "## Who it's for",
+      "Great if Zapier feels too pricey. Works for developers and non-technical teams.",
+      "",
+      "## Pricing",
+      "Free plan to get started, plus paid cloud plans.",
+      "",
+      "## Alternatives to Activepieces",
+      "n8n, Make, or Zapier.",
+    ].join("\n"),
+  });
+
+  assert.equal(parsed.aboutSummary, "Activepieces connects your apps and automates repetitive workflows.");
+  assert.deepEqual(parsed.highlights, [
+    "Build automations with a drag and drop editor",
+    "Connect to 700+ apps",
+  ]);
+  assert.deepEqual(parsed.whoItsFor, [
+    "Great if Zapier feels too pricey",
+    "Works for developers and non-technical teams",
+  ]);
+  assert.equal(parsed.pricingDetail, "Free plan to get started, plus paid cloud plans.");
+  assert.equal(parsed.alternativesDetail, "n8n, Make, or Zapier.");
 });

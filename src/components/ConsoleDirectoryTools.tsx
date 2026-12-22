@@ -8,7 +8,15 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import ConsoleDirectoryReview from "@/components/ConsoleDirectoryReview";
 import ConsoleModal from "@/components/ConsoleModal";
 import { Plus } from "lucide-react";
-import { HERO_PRICING_OPTIONS, PRICING_OPTIONS, STATUS_LABELS, TOOL_STATUSES, type QuickDetailRow } from "@/lib/directoryFields";
+import {
+  HERO_PRICING_OPTIONS,
+  PRICING_LABELS,
+  PRICING_OPTIONS,
+  STATUS_LABELS,
+  TOOL_STATUSES,
+  parseStructuredToolContent,
+  type QuickDetailRow,
+} from "@/lib/directoryFields";
 
 type Category = { id: number; slug: string; name: string };
 
@@ -129,7 +137,12 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
     setForm(emptyForm);
     setScreenshots([]);
     setAlts({});
-    setQuickDetails([]);
+    setQuickDetails([
+      { label: "Pricing Model", value: "" },
+      { label: "Self-Hosting", value: "" },
+      { label: "Integrations", value: "" },
+      { label: "Alternatives", value: "" },
+    ]);
     setStampVerified(false);
     setDomain("");
     setLogoError("");
@@ -140,10 +153,16 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
     setSaveMessage("");
     setError("");
     setEditingId(t.id);
+    const parsed = parseStructuredToolContent(t);
+    const hasCustomHighlights = (t.highlights || []).length > 0;
+    const hasCustomWho = (t.who_its_for || []).length > 0;
+    const hasCustomLimits = (t.limitations || []).length > 0;
+    const hasCustomQuick = Array.isArray(t.quick_details) && t.quick_details.length > 0;
+
     setForm({
       name: t.name,
       tagline: t.tagline || "",
-      description: t.description || "",
+      description: hasCustomHighlights ? (t.description || "") : (parsed.aboutSummary || t.description || ""),
       category_id: String(t.category_id),
       subcategory: t.subcategory || "",
       pricing_type: t.pricing_type,
@@ -153,13 +172,22 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
       status: t.status,
       rating: t.rating != null ? String(t.rating) : "",
       pricing_summary: t.pricing_summary || "",
-      highlights_text: (t.highlights || []).join("\n"),
-      who_its_for_text: (t.who_its_for || []).join("\n"),
-      limitations_text: (t.limitations || []).join("\n"),
+      highlights_text: (hasCustomHighlights ? t.highlights : parsed.highlights).join("\n"),
+      who_its_for_text: (hasCustomWho ? t.who_its_for : parsed.whoItsFor).join("\n"),
+      limitations_text: (hasCustomLimits ? t.limitations : parsed.limitations).join("\n"),
     });
     setScreenshots(t.screenshots || []);
     setAlts(t.screenshot_alts || {});
-    setQuickDetails(Array.isArray(t.quick_details) ? t.quick_details : []);
+    setQuickDetails(
+      hasCustomQuick
+        ? t.quick_details
+        : [
+            { label: "Pricing Model", value: parsed.pricingDetail || t.pricing_summary || PRICING_LABELS[t.pricing_type] || t.pricing_type },
+            { label: "Self-Hosting", value: "" },
+            { label: "Integrations", value: "" },
+            { label: "Alternatives", value: parsed.alternativesDetail || "" },
+          ],
+    );
     setStampVerified(false);
     setLogoError("");
   }
@@ -460,7 +488,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
               </div>
             </label>
             <label className="block">
-              <span className="text-xs font-medium text-ink-soft">Subcategory (optional)</span>
+              <span className="text-xs font-medium text-ink-soft">Subcategory</span>
               <input
                 placeholder="Workflow automation"
                 value={form.subcategory}

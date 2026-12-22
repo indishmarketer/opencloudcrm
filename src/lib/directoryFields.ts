@@ -232,3 +232,101 @@ export function buildWhoItsForAndLimitations(tool: {
 
   return { whoItsFor, limitations };
 }
+
+/** Parses legacy multi-section markdown descriptions (with ## What you can do,
+ * ## Who it's for, ## Pricing, ## Alternatives headings) into cleanly separated
+ * fields so "About & What You Can Do" stays a short intro + checkmark pointers
+ * without repeating Who It's For / Pricing / Alternatives inside the same card. */
+export function parseStructuredToolContent(tool: {
+  name: string;
+  tagline?: string | null;
+  description?: string | null;
+  category_name?: string | null;
+  subcategory?: string | null;
+  pricing_type: string;
+  pricing_summary?: string | null;
+  website_url?: string;
+  highlights?: string[] | null;
+  who_its_for?: string[] | null;
+  limitations?: string[] | null;
+  quick_details?: QuickDetailRow[] | null;
+}): {
+  aboutSummary: string;
+  highlights: string[];
+  whoItsFor: string[];
+  limitations: string[];
+  pricingDetail: string | null;
+  alternativesDetail: string | null;
+} {
+  const blocks = parseDescription(tool.description);
+  const introParagraphs: string[] = [];
+  const extractedBullets: string[] = [];
+  const whoParagraphs: string[] = [];
+  const whoBullets: string[] = [];
+  const limitBullets: string[] = [];
+  const pricingParagraphs: string[] = [];
+  const altParagraphs: string[] = [];
+
+  let section: "intro" | "what" | "who" | "limits" | "pricing" | "alternatives" | "other" = "intro";
+
+  for (const block of blocks) {
+    if (block.type === "heading") {
+      const h = block.text.toLowerCase();
+      if (/what you can do|features|capabilities|highlights/.test(h)) section = "what";
+      else if (/who it.?s for|best for|ideal for/.test(h)) section = "who";
+      else if (/limitation|cons|drawback|caveat/.test(h)) section = "limits";
+      else if (/pricing|cost|plan/.test(h)) section = "pricing";
+      else if (/alternative|competitor|similar/.test(h)) section = "alternatives";
+      else section = "other";
+      continue;
+    }
+
+    if (block.type === "list") {
+      if (section === "who") whoBullets.push(...block.items);
+      else if (section === "limits") limitBullets.push(...block.items);
+      else if (section === "intro" || section === "what" || section === "other") extractedBullets.push(...block.items);
+      continue;
+    }
+
+    if (section === "intro") introParagraphs.push(block.text);
+    else if (section === "who") whoParagraphs.push(block.text);
+    else if (section === "pricing") pricingParagraphs.push(block.text);
+    else if (section === "alternatives") altParagraphs.push(block.text);
+  }
+
+  const rawAbout = introParagraphs.join(" ").trim() || (tool.tagline || "").trim();
+  const aboutSummary = rawAbout.length > 360 ? `${rawAbout.slice(0, 357).replace(/\s+\S*$/, "")}...` : rawAbout;
+
+  const customHighlights = cleanTextList(tool.highlights);
+  const highlights = customHighlights.length > 0 ? customHighlights : cleanTextList(extractedBullets, 8);
+
+  // Convert a "## Who it's for" prose paragraph into clean bullet points if needed.
+  const derivedWhoFromProse = whoParagraphs
+    .join(" ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.replace(/[.!?]+$/, "").trim())
+    .filter((s) => s.length >= 12);
+  const fallbackWhoLimits = buildWhoItsForAndLimitations({
+    ...tool,
+    who_its_for: cleanTextList(tool.who_its_for).length > 0
+      ? tool.who_its_for
+      : whoBullets.length > 0
+        ? whoBullets
+        : derivedWhoFromProse,
+    limitations: cleanTextList(tool.limitations).length > 0
+      ? tool.limitations
+      : limitBullets,
+  });
+
+  const pricingDetail = pricingParagraphs[0] || null;
+  const alternativesDetail = altParagraphs[0] || null;
+
+  return {
+    aboutSummary,
+    highlights,
+    whoItsFor: fallbackWhoLimits.whoItsFor,
+    limitations: fallbackWhoLimits.limitations,
+    pricingDetail,
+    alternativesDetail,
+  };
+}
