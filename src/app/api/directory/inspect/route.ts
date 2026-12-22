@@ -3,6 +3,7 @@ import { checkRateLimit, privateRateLimitKey } from "@/lib/rateLimit";
 import { assertPublicHostname, readSiteMetadata } from "@/lib/siteMetadata";
 import { cleanSubmissionUrl, extractDomain } from "@/lib/directorySubmissionToken";
 import { findDuplicateListing } from "@/lib/directorySubmissions";
+import { fetchLogoPreviewDataUrl } from "@/lib/logoFetch";
 
 /**
  * Reads a pasted URL and returns prefilled tool details (logo, name, tagline,
@@ -60,13 +61,22 @@ export async function POST(req: NextRequest) {
   try {
     const metadata = await readSiteMetadata(cleanedUrl);
     const finalClean = cleanSubmissionUrl(metadata.url) || metadata.url;
+    const logoPreview = await Promise.race([
+      fetchLogoPreviewDataUrl(finalClean, metadata.logo).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500)),
+    ]);
     return NextResponse.json({
       ...metadata,
+      logo_preview: logoPreview,
       url: finalClean,
       domain: extractDomain(finalClean) || domain,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "We could not read that page.";
-    return NextResponse.json({ error: message, url: cleanedUrl, domain }, { status: 422 });
+    const logoPreview = await Promise.race([
+      fetchLogoPreviewDataUrl(cleanedUrl, null).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
+    ]);
+    return NextResponse.json({ error: message, url: cleanedUrl, domain, logo_preview: logoPreview }, { status: 422 });
   }
 }

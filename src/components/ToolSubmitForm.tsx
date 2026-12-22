@@ -44,6 +44,7 @@ type Draft = {
   domain: string;
   auto_fetched: boolean;
   logo_url: string;
+  logo_preview: string;
   name: string;
   tagline: string;
   category_id: string;
@@ -88,6 +89,7 @@ const EMPTY_DRAFT = (defaultEmail: string): Draft => ({
   domain: "",
   auto_fetched: false,
   logo_url: "",
+  logo_preview: "",
   name: "",
   tagline: "",
   category_id: "",
@@ -291,8 +293,9 @@ export default function ToolSubmitForm({
           website_url: finalUrl,
           looked_up: typed,
           domain: body.domain || domainFromRaw(finalUrl),
-          auto_fetched: Boolean(body.name || body.logo || body.tagline),
+          auto_fetched: Boolean(body.name || body.logo || body.logo_preview || body.tagline),
           logo_url: sameUrl ? prev.logo_url || body.logo || "" : body.logo || "",
+          logo_preview: sameUrl ? prev.logo_preview || body.logo_preview || "" : body.logo_preview || "",
           name: sameUrl ? prev.name || body.name || "" : body.name || "",
           tagline: sameUrl ? prev.tagline || body.tagline || "" : body.tagline || "",
           description: sameUrl ? prev.description || body.description || "" : body.description || "",
@@ -323,7 +326,8 @@ export default function ToolSubmitForm({
           website_url: cleanFallback,
           looked_up: typed,
           domain: body.domain || domainFromRaw(cleanFallback),
-          auto_fetched: false,
+          logo_preview: sameUrl ? prev.logo_preview || body.logo_preview || "" : body.logo_preview || "",
+          auto_fetched: Boolean(body.logo_preview),
         }));
         setEditingBasicInfo(true);
         setStep(2);
@@ -494,7 +498,7 @@ export default function ToolSubmitForm({
   const fieldInputClass =
     "mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-ink placeholder:text-ink-soft/60";
   const displayDomain = draft.domain || domainFromRaw(draft.website_url);
-  const logoSrc = customLogoPreview || (!logoFailed ? draft.logo_url : "");
+  const logoSrc = customLogoPreview || draft.logo_preview || (!logoFailed ? draft.logo_url : "");
   const step2Ready = Boolean(draft.name.trim() && draft.category_id);
 
   // ============================================================================
@@ -647,7 +651,7 @@ export default function ToolSubmitForm({
           </div>
         </section>
 
-        {/* Questions People Ask First (Compact 2x2 grid) */}
+        {/* Questions People Ask First (Detailed 2x3 grid) */}
         <section className="mt-10">
           <h2 className="font-display text-xl font-semibold text-ink">
             Questions People Ask First
@@ -656,19 +660,27 @@ export default function ToolSubmitForm({
             {[
               {
                 q: "Is it really free?",
-                a: `Yes, with our small site badge. Otherwise ${priceLabel} once.`,
+                a: `Yes, listing is completely free forever when you place our small dark or light badge on your website footer. If you prefer not to add a backlink, you can choose the one-time ${priceLabel} option with zero badge requirements.`,
               },
               {
                 q: "Who sets the star rating?",
-                a: "Our team assigns ratings after hand-testing.",
+                a: "Our editorial team hand-tests every submitted product before assigning an independent star rating. Paying for express review only speeds up your queue time — it never buys a higher rating or search ranking.",
               },
               {
                 q: "When do screenshots upload?",
-                a: "Only on Step 3 when you click Submit.",
+                a: "Staged screenshots stay strictly inside your browser while you preview and add captions. Images are only validated and uploaded to our servers when you click Submit on Step 3, keeping drafts clean.",
               },
               {
-                q: "Can I update my listing?",
-                a: "Yes, approved tools can request edits anytime.",
+                q: "Can I update my listing later?",
+                a: "Yes. After submitting, you receive a private management link by email with zero login required. You can update pricing, copy, badge URLs, or screenshots whenever your product evolves.",
+              },
+              {
+                q: "What could get a submission rejected?",
+                a: `We decline affiliate bridge pages, white-label clones, waitlist-only landing pages with no working product, and unauthorized third-party submissions. Paid ${priceLabel} express listings that cannot be listed are refunded in full.`,
+              },
+              {
+                q: "How long does the review take?",
+                a: `Free with Badge listings are checked by hand within 2–3 business days once your badge link is live. Express ${priceLabel} submissions jump to the front of the review queue and are typically published within 24 hours.`,
               },
             ].map((item) => (
               <div
@@ -676,7 +688,7 @@ export default function ToolSubmitForm({
                 className="rounded-2xl border border-line bg-white p-5 shadow-xs"
               >
                 <p className="text-sm font-semibold text-ink">{item.q}</p>
-                <p className="mt-1.5 text-xs leading-5 text-ink-soft">{item.a}</p>
+                <p className="mt-2 text-xs leading-5 text-ink-soft">{item.a}</p>
               </div>
             ))}
           </div>
@@ -791,7 +803,12 @@ export default function ToolSubmitForm({
                       type="url"
                       value={draft.logo_url}
                       onChange={(e) => {
-                        setField("logo_url", e.target.value);
+                        const nextVal = e.target.value;
+                        setDraft((prev) => ({
+                          ...prev,
+                          logo_url: nextVal,
+                          logo_preview: "",
+                        }));
                         setLogoFailed(false);
                       }}
                       placeholder="https://yourtool.com/logo.png"
@@ -821,9 +838,9 @@ export default function ToolSubmitForm({
               Classification &amp; Pricing
             </h2>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid items-start gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-medium text-ink-soft">Category</p>
+                <span className="block text-xs font-medium leading-4 text-ink-soft">Category</span>
                 <div className="mt-1.5">
                   <BrandSelect
                     value={draft.category_id}
@@ -832,11 +849,12 @@ export default function ToolSubmitForm({
                     placeholder="Choose category"
                     searchable
                     searchPlaceholder="Search categories..."
+                    className="[&>button]:h-[42px] [&>button]:rounded-xl [&>button]:bg-white [&>button]:px-3.5"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-medium text-ink-soft" htmlFor="tool-subcategory">
+                <label className="block text-xs font-medium leading-4 text-ink-soft" htmlFor="tool-subcategory">
                   Subcategory
                 </label>
                 <input
@@ -846,7 +864,7 @@ export default function ToolSubmitForm({
                   value={draft.subcategory}
                   onChange={(e) => setField("subcategory", e.target.value)}
                   placeholder="e.g. Payment Processing"
-                  className={fieldInputClass}
+                  className="mt-1.5 h-[42px] w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink outline-none transition-colors focus:border-ink placeholder:text-ink-soft/60"
                 />
                 {subcategories.length > 0 && (
                   <datalist id="directory-subcategory-suggestions">

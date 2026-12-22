@@ -441,25 +441,26 @@ export default function GuestSubmissionStatusClient({
                 />
               </div>
               <div>
-                <p className="text-xs font-medium text-ink-soft">Category</p>
+                <span className="block text-xs font-medium leading-4 text-ink-soft">Category</span>
                 <div className="mt-1.5">
                   <BrandSelect
                     value={categoryId}
                     onChange={setCategoryId}
                     options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
                     searchable
+                    className="[&>button]:h-[42px] [&>button]:rounded-xl [&>button]:bg-white [&>button]:px-3.5"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-medium text-ink-soft" htmlFor="resub-subcat">
+                <label className="block text-xs font-medium leading-4 text-ink-soft" htmlFor="resub-subcat">
                   Subcategory
                 </label>
                 <input
                   id="resub-subcat"
                   value={subcategory}
                   onChange={(e) => setSubcategory(e.target.value)}
-                  className={fieldInputClass}
+                  className="mt-1.5 h-[42px] w-full rounded-xl border border-line bg-white px-3.5 text-sm text-ink outline-none focus:border-ink"
                 />
               </div>
             </div>

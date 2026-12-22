@@ -115,3 +115,31 @@ export async function uploadDirectoryAsset(buf: Buffer, keyPrefix: string): Prom
   await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buf, ContentType: "image/png" }));
   return `${publicUrl}/${key}`;
 }
+
+/** Resolves a tool's logo into an in-memory PNG data URL for browser preview on
+ * Step 2 without uploading anything to Cloudflare R2 yet. */
+export async function fetchLogoPreviewDataUrl(
+  websiteUrl: string,
+  explicitLogoUrl?: string | null,
+): Promise<string | null> {
+  let buf: Buffer | null = null;
+  if (explicitLogoUrl) {
+    const raw = await fetchBytes(explicitLogoUrl);
+    if (raw) {
+      try {
+        buf = await sharp(raw)
+          .flatten({ background: "#ffffff" })
+          .resize(SIZE, SIZE, { fit: "contain", background: "#ffffff" })
+          .png({ compressionLevel: 9 })
+          .toBuffer();
+      } catch {
+        buf = null;
+      }
+    }
+  }
+  if (!buf) {
+    buf = await findToolLogo(websiteUrl).catch(() => null);
+  }
+  if (!buf || buf.length > 48 * 1024) return null;
+  return `data:image/png;base64,${buf.toString("base64")}`;
+}

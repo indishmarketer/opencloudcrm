@@ -23,6 +23,7 @@ import {
   PRICING_LABELS,
   metaFromDescription,
   parseStructuredToolContent,
+  screenshotAlt,
   type QuickDetailRow,
 } from "@/lib/directoryFields";
 import PageBlocks from "@/components/pageBlocks/PageBlocks";
@@ -74,7 +75,7 @@ export async function generateMetadata({
       siteName: SITE_NAME,
       locale: OG_LOCALE,
       images: tool.screenshots[0]
-        ? [{ url: tool.screenshots[0], alt: `${tool.name} screenshot` }]
+        ? [{ url: tool.screenshots[0], alt: screenshotAlt(tool.name, tool.screenshots[0], tool.screenshot_alts, 0) }]
         : tool.logo_url ? [{ url: tool.logo_url, alt: tool.name }] : await defaultOgImages(),
     },
   };

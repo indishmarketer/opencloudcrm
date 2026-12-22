@@ -50,7 +50,7 @@ export function buildCspDirectives(assetOrigin: string, siteWww: string): string
     // host added here**, or the CSP blocks the image and it renders broken
     // with no other symptom. easylaunch.dev appears twice because its apex
     // redirects to www and the snippet embeds the apex.
-    `img-src 'self' data: ${assetOrigin} ${siteWww} https://images.pexels.com https://www.google-analytics.com https://c.bing.com https://www.facebook.com https://i.ytimg.com https://www.paypalobjects.com https://image.mux.com https://cdn.razorpay.com https://launchfree.io https://www.listbulb.com https://easylaunch.dev https://www.easylaunch.dev https://bricklaun.ch https://api.producthunt.com https://verifieddr.com https://easydofollow.dev https://www.easydofollow.dev https://launchbuff.com https://lemonlaunch.dev`,
+    `img-src 'self' data: blob: ${assetOrigin} ${siteWww} https://images.pexels.com https://www.google-analytics.com https://c.bing.com https://www.facebook.com https://i.ytimg.com https://www.paypalobjects.com https://image.mux.com https://cdn.razorpay.com https://launchfree.io https://www.listbulb.com https://easylaunch.dev https://www.easylaunch.dev https://bricklaun.ch https://api.producthunt.com https://verifieddr.com https://easydofollow.dev https://www.easydofollow.dev https://launchbuff.com https://lemonlaunch.dev`,
     "font-src 'self' data:",
     // blob: + *.mux.com: Mux Player/hls.js fetch HLS manifests/segments from
     // *.mux.com and buffer them via blob: media sources.

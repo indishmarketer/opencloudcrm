@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Star } from "lucide-react";
+import { Check, Copy, Moon, Sun } from "lucide-react";
 
 /**
  * Shown on Screen 4 (Confirmation) and /tools/submission/[token] when a listing
- * is on the Free with Badge ($0) option. Lets founders preview, copy the HTML
- * anchor snippet, save the page URL where they embedded it, or switch to the
- * $5 no-badge option without logging in.
+ * is on the Free with Badge ($0) option. Supports both Light and Dark badge
+ * modes so founders can match their own site footer theme cleanly.
  */
 export default function DirectorySubmitBadgeCard({
   siteOrigin,
@@ -34,6 +33,7 @@ export default function DirectorySubmitBadgeCard({
   onBadgeUrlSaved?: (url: string) => void;
   onSwitchedToPaid?: () => void;
 }) {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [copied, setCopied] = useState(false);
   const [badgePageUrl, setBadgePageUrl] = useState(initialBadgePageUrl || "");
   const [savingUrl, setSavingUrl] = useState(false);
@@ -42,7 +42,10 @@ export default function DirectorySubmitBadgeCard({
   const [error, setError] = useState("");
 
   const liveUrl = `${siteOrigin}/tools/${categorySlug}/${slug}`;
-  const snippet = `<a href="${liveUrl}">Listed on ${siteName}</a>`;
+  const badgeImgUrl = `${siteOrigin}/api/directory/badge?theme=${theme}`;
+  const escAttr = (val: string) =>
+    val.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const snippet = `<a href="${escAttr(liveUrl)}" target="_blank" rel="noopener"><img src="${escAttr(badgeImgUrl)}" alt="${escAttr(`${toolName} is listed on ${siteName}`)}" width="212" height="56" /></a>`;
 
   async function copySnippet() {
     try {
@@ -50,7 +53,7 @@ export default function DirectorySubmitBadgeCard({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard blocked: user can still copy from the code box.
+      // Clipboard blocked: user can copy directly from code block
     }
   }
 
@@ -99,22 +102,63 @@ export default function DirectorySubmitBadgeCard({
 
   return (
     <div className="rounded-2xl border border-line bg-white p-6 shadow-xs">
-      <h3 className="font-display text-lg font-semibold text-ink">
-        Next Step: Add Your Directory Badge
-      </h3>
-      <p className="mt-1 text-sm text-ink-soft">
-        Place this small badge on your website footer to verify your free listing.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-display text-lg font-semibold text-ink">
+            Next Step: Add Your Directory Badge
+          </h3>
+          <p className="mt-1 text-sm text-ink-soft">
+            Place this small badge on your website footer (light or dark mode) to verify your free listing.
+          </p>
+        </div>
 
-      <div className="mt-4 rounded-2xl border border-line bg-[#faf7f1] px-4 py-6 text-center">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">
-          Badge Preview
+        <div className="inline-flex items-center gap-1 rounded-full border border-line bg-paper-soft/60 p-1 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setTheme("light")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${
+              theme === "light" ? "bg-white text-ink shadow-xs" : "text-ink-soft hover:text-ink"
+            }`}
+          >
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            Light
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme("dark")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${
+              theme === "dark" ? "bg-[#161616] text-white shadow-xs" : "text-ink-soft hover:text-ink"
+            }`}
+          >
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+            Dark
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`mt-4 rounded-2xl border px-4 py-6 text-center transition-colors ${
+          theme === "dark"
+            ? "border-[#2a2a28] bg-[#1e1e1c]"
+            : "border-line bg-[#faf7f1]"
+        }`}
+      >
+        <p
+          className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${
+            theme === "dark" ? "text-white/60" : "text-ink-soft"
+          }`}
+        >
+          {theme === "dark" ? "Dark Mode Badge Preview" : "Light Mode Badge Preview"}
         </p>
         <div className="mt-3 flex justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d7cab6] bg-white px-4 py-2 text-sm font-medium text-ink shadow-xs">
-            <Star className="h-3.5 w-3.5 fill-accent text-accent" aria-hidden="true" />
-            Listed on {siteName}
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/api/directory/badge?theme=${theme}`}
+            alt={`${toolName} is listed on ${siteName}`}
+            width={212}
+            height={56}
+            className="h-14 w-auto"
+          />
         </div>
       </div>
 
@@ -125,7 +169,7 @@ export default function DirectorySubmitBadgeCard({
         <button
           type="button"
           onClick={copySnippet}
-          aria-label={`Copy badge HTML for ${toolName}`}
+          aria-label={`Copy ${theme} badge HTML for ${toolName}`}
           className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-accent-on transition-opacity hover:opacity-90"
         >
           {copied ? (
