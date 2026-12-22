@@ -14,6 +14,7 @@ export const productDocumentSchema = z.object({
   gpu_model: z.string().nullable(), gpu_count: z.number().nullable(), vram_gb: z.number().nullable(), price: manualPriceSchema.nullable(), version: z.number(), path: z.string(),
 });
 export type DirectoryProduct = z.infer<typeof productDocumentSchema>;
+export const DIRECTORY_PAGE_SIZE = 12;
 export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1), sort: z.enum(["match", "cost"]).default("match"),
   provider: z.string().trim().max(200).default(""), management: z.enum(["any", "managed", "self_managed"]).default("any"), minRam: z.number().int().min(0).max(100000).default(0), maxBudget: z.string().regex(/^$|^\d{1,9}(\.\d{1,6})?$/).default("") }).strict();
 export type DirectoryQuery = z.infer<typeof directoryQuerySchema>;
@@ -63,7 +64,7 @@ export function nativeDirectorySearch(products: DirectoryProduct[], query: Direc
   });
   const suggestions = native.length ? [] : [...new Set(hardCandidates.map((p) => `${p.provider_name} ${p.name}`))].slice(0,3);
   const unparsedConstraint = notices.some(n => /Choose a currency|Specify RAM|both VPS/.test(n));
-  const result: DirectoryResult = { products: native.slice((query.page-1)*24,query.page*24), total: native.length, page: query.page, suggestions, unresolved: native.length === 0 && hardCandidates.length > 0 && words.length > 0, version, notice: notices.join(" ") };
+  const result: DirectoryResult = { products: native.slice((query.page-1)*DIRECTORY_PAGE_SIZE,query.page*DIRECTORY_PAGE_SIZE), total: native.length, page: query.page, suggestions, unresolved: native.length === 0 && hardCandidates.length > 0 && words.length > 0, version, notice: notices.join(" ") };
   if(unparsedConstraint) { result.unresolved=false; result.products=[]; result.total=0; result.notice=notices.join(' ') || 'Please specify RAM, storage, or a currency and billing period for a budget.'; }
   const scored=hardCandidates.map(product=>{const text=new Set(searchWords([product.name,product.provider_name,product.summary,...product.aliases,...product.tags].join(' ')));return {product,score:words.filter(w=>text.has(w)).length};}).sort((a,b)=>b.score-a.score||a.product.id-b.product.id);
   return { result, candidates: scored.slice(0,12).map(v=>v.product), hardCandidates };

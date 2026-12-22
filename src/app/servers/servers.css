@@ -525,3 +525,43 @@
 .sd-grid-list{grid-template-columns:1fr}
 .sd-grid-list .sd-card{flex-direction:row;align-items:center;flex-wrap:wrap}
 .sd-grid-list .sd-card-specs{display:flex;flex-wrap:wrap}
+
+/* Directory hero: subheadline fits two lines on desktop; category pills stay on one line on phones. */
+@media(min-width:900px){.sd-hero .sf-intro{max-width:860px}}
+@media(max-width:640px){
+  .sd-hero .sd-categories{flex-wrap:nowrap;gap:5px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding-bottom:2px}
+  .sd-hero .sd-categories::-webkit-scrollbar{display:none}
+  .sd-hero .sd-categories a,.sd-hero .sd-categories button{white-space:nowrap;flex-shrink:0;font-size:11px;padding:8px 10px}
+}
+@media(max-width:380px){.sd-hero .sd-categories a,.sd-hero .sd-categories button{font-size:10px;padding:7px 8px}}
+
+/* Outline "View all" button pinned to the right of a section heading. */
+.sd-outline-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:13px;font-weight:600;color:var(--ink);background:#fff;white-space:nowrap}
+.sd-outline-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Search type-ahead suggestions. */
+.sd-hero .sf-search{position:relative}
+.sd-suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0000001a;padding:6px;list-style:none;margin:0;text-align:left}
+.sd-suggest button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;font-size:14px;color:var(--ink);text-align:left;background:transparent!important;border:0!important}
+.sd-suggest button svg{color:var(--ink-soft);flex-shrink:0}
+.sd-suggest button:hover,.sd-suggest button.active{background:var(--paper-soft)!important}
+.sd-suggest-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-suggest-sub{font-size:11px;color:var(--ink-soft);white-space:nowrap}
+
+/* Numbered pagination for server plans. */
+.sd-pagination{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:30px 0}
+.sd-pagination button{display:inline-flex;align-items:center;gap:4px;min-width:38px;height:38px;justify-content:center;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;font-weight:600;color:var(--ink)}
+.sd-pagination button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.sd-pagination button.active{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sd-pagination button:disabled:not(.active){opacity:.45}
+.sd-page-group{display:inline-flex;align-items:center;gap:6px}.sd-page-gap{color:var(--ink-soft);padding:0 2px}
+
+/* Share button + menu on provider and plan pages. */
+.sd-share{position:relative;display:inline-flex}
+.sd-share-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:600;background:#fff;color:var(--ink)}
+.sd-share-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sd-share-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:45;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #0000001a;padding:6px}
+.sd-share-menu a,.sd-share-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-radius:10px;font-size:13px;color:var(--ink);text-align:left}
+.sd-share-menu a:hover,.sd-share-menu button:hover{background:var(--paper-soft)}
+.sd-share-row{display:flex;justify-content:flex-end;margin:4px 0 -6px}
+.sd-title-share{margin-left:auto}

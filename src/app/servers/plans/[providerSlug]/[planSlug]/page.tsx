@@ -12,9 +12,16 @@ import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
 import ServerSplitList from "@/components/servers/ServerSplitList";
 import TechSpecsTable from "@/components/servers/TechSpecsTable";
 import SpecGrid from "@/components/servers/SpecGrid";
+import ShareButton from "@/components/servers/ShareButton";
+import { serializeJsonLd } from "@/lib/jsonLd";
+import { SITE_URL } from "@/lib/liveSiteUrl";
 export const dynamic="force-dynamic";
 type Props={params:Promise<{providerSlug:string;planSlug:string}>};
-export async function generateMetadata({params}:Props):Promise<Metadata>{const {providerSlug,planSlug}=await params;const p=await directoryProduct(providerSlug,planSlug);return p?{title:`${p.provider_name} ${p.name} — Details & Pricing`,description:p.content.summary||p.description.slice(0,155),alternates:{canonical:`/servers/plans/${providerSlug}/${planSlug}`}}:{};}
+export async function generateMetadata({params}:Props):Promise<Metadata>{
+  const {providerSlug,planSlug}=await params;const p=await directoryProduct(providerSlug,planSlug);if(!p)return {};
+  const title=`${p.provider_name} ${p.name} Pricing, Specs & Review`;const description=(p.content.summary||p.description).slice(0,158);const url=`/servers/plans/${providerSlug}/${planSlug}`;
+  return {title,description,alternates:{canonical:url},openGraph:{type:"website",title,description,url},twitter:{card:"summary_large_image",title,description}};
+}
 export default async function PlanPage({params}:Props){
   const {providerSlug,planSlug}=await params;if(providerSlug.length>200||planSlug.length>200)notFound();
   const p=await directoryProduct(providerSlug,planSlug);if(!p)notFound();
@@ -33,12 +40,27 @@ export default async function PlanPage({params}:Props){
   ];
   const excluded=new Set([bandwidthFact,cpuFamilyFact,networkPortFact].filter(Boolean));
   const techRows:[string,string][]=[['Management',p.management.replaceAll('_',' ')],...p.content.facts.filter((f:{label:string;value:string})=>!excluded.has(f)).map((f:{label:string;value:string})=>[f.label,plain(f.value)!] as [string,string])];
+  const path=`/servers/plans/${providerSlug}/${planSlug}`;
+  const price=doc?.price;
+  const jsonLd=[{
+    "@context":"https://schema.org","@type":"Product",name:`${p.provider_name} ${p.name}`,description:p.content.summary||p.description.slice(0,300),
+    url:`${SITE_URL}${path}`,category:CATEGORY_LABELS[p.category as ProductCategory],brand:{"@type":"Brand",name:p.provider_name},
+    ...(doc?.logo_url?{image:doc.logo_url}:{}),
+    ...(price?.amount?{offers:{"@type":"Offer",price:String(price.amount),priceCurrency:price.currency,url:`${SITE_URL}${path}`,availability:"https://schema.org/InStock",...(price.checked_at?{priceValidUntil:new Date(Date.parse(price.checked_at)+30*86400000).toISOString().slice(0,10)}:{})}}:{}),
+    additionalProperty:specs.filter(s=>s.value!=='—').map(s=>({"@type":"PropertyValue",name:s.label,value:s.value})),
+  },{
+    "@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[
+      {"@type":"ListItem",position:1,name:"Servers",item:`${SITE_URL}/servers`},
+      {"@type":"ListItem",position:2,name:p.provider_name,item:`${SITE_URL}/servers/providers/${providerSlug}`},
+      {"@type":"ListItem",position:3,name:p.name,item:`${SITE_URL}${path}`}]},
+  ...(p.content.faqs.length?[{"@context":"https://schema.org","@type":"FAQPage",mainEntity:p.content.faqs.map((f:{question:string;answer:string})=>({"@type":"Question",name:f.question,acceptedAnswer:{"@type":"Answer",text:f.answer}}))}]:[])];
   return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(jsonLd)}}/>
     <ServerQuickSearch backTo={{path:`/servers/providers/${providerSlug}`,label:p.provider_name}} showHome homeSide="right"/>
     <section className="sd-hero-detail">
       <div className="sd-hero-identity">
         {doc?.logo_url?<SafeImage src={doc.logo_url} alt={`${p.provider_name} logo`} width={56} height={56} className="sd-hero-logo"/>:<span className="sd-provider-initial sd-hero-logo">{p.provider_name[0]}</span>}
-        <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{CATEGORY_LABELS[p.category as ProductCategory]}</span></div>
+        <div><div className="sd-hero-title-row"><h1>{p.name}</h1><span className="sd-hero-badge">{CATEGORY_LABELS[p.category as ProductCategory]}</span><span className="sd-title-share"><ShareButton path={path} title={`${p.provider_name} ${p.name}: pricing and specs`}/></span></div>
         <p className="sd-hero-by"><span>by {p.provider_name}</span>{p.content.rating!==null&&<><span aria-hidden>·</span><span className="sd-hero-rating"><Star size={16} fill="currentColor"/><strong>{p.content.rating.toFixed(1)}</strong></span></>}</p></div>
         {p.content.summary&&<p className="sd-hero-summary">{p.content.summary}</p>}
       </div>
