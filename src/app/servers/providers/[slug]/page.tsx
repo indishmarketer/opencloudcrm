@@ -39,10 +39,10 @@ export default async function ProviderPage({params}:Props){
       <div className="sd-provider-hero-cta"><a className="sf-button sf-button-primary sd-cta-large" href={`/servers/visit-provider/${p.id}`} rel="sponsored nofollow" target="_blank">Visit {p.name} <ArrowUpRight size={18}/></a>{Number.isFinite(lastChecked)&&<p className="sd-renewal-note"><CheckCircle2 size={13}/> Pricing verified {new Date(lastChecked).toLocaleDateString('en-US',{month:'short',year:'numeric'})}</p>}</div>
     </section>
     <h2 className="sd-plans-heading">{p.name} Server Plans ({own.length})</h2>
-    <ProviderPlansSection products={own}/>
+    <ProviderPlansSection products={own} providerName={p.name}/>
     <ProviderHighlights name={p.name} items={p.content.highlights}/>
     <ServerFaqSection faqs={p.content.faqs} heading="Questions & Answers"/>
-    {otherProviders.length>0&&<section className="sd-results"><h2>Explore Other Providers</h2><ProviderCards providers={otherProviders.slice(0,1)} trailing={<Link href="/servers/providers" className="sd-provider-card sd-provider-viewall">Browse All Providers →<span>Compare every verified hosting provider.</span></Link>}/></section>}
+    {otherProviders.length>0&&<section className="sd-results"><div className="sd-results-heading"><h2>Explore Other Providers</h2></div><ProviderCards providers={otherProviders.slice(0,1)} trailing={<Link href="/servers/providers" className="sd-provider-card sd-provider-viewall">Browse All Providers →<span>Compare every verified hosting provider.</span></Link>}/></section>}
     <p className="sd-disclosure">We may earn a commission through provider links.</p>
   </>;
 }

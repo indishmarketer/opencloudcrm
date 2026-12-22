@@ -9,8 +9,8 @@ const SORT_OPTIONS=[{value:"match",label:"Best match"},{value:"cost",label:"Pric
 /** Category + sort for a single provider's own plans. Everything is already fetched
  * server-side, so this filters/sorts in the browser instead of round-tripping the
  * native search API for what's at most a handful of products. */
-export default function ProviderPlansSection({products}:{products:DirectoryProduct[]}) {
-  const categories=[...new Set(products.map((p)=>p.category))] as ProductCategory[];
+export default function ProviderPlansSection({products,providerName}:{products:DirectoryProduct[];providerName:string}) {
+  const categories=Object.keys(CATEGORY_LABELS) as ProductCategory[];
   const [category,setCategory]=useState<ProductCategory|"all">("all");
   const [sort,setSort]=useState<"match"|"cost">("match");
   const filtered=useMemo(()=>{
@@ -27,6 +27,6 @@ export default function ProviderPlansSection({products}:{products:DirectoryProdu
       <nav className="sd-categories"><button className={category==="all"?"active":""} onClick={()=>setCategory("all")}>All Categories</button>{categories.map((c)=><button key={c} className={category===c?"active":""} onClick={()=>setCategory(c)}>{CATEGORY_LABELS[c]}</button>)}</nav>
       <label className="sd-filter-sort">Sort: <BrandSelect compact value={sort} onChange={(v)=>setSort(v as "match"|"cost")} options={SORT_OPTIONS}/></label>
     </div>
-    <DirectoryCards products={filtered}/>
+    {filtered.length?<DirectoryCards products={filtered}/>:<p className="sf-notice">{providerName} has no {category!=="all"?CATEGORY_LABELS[category as ProductCategory]:""} plans listed in this category yet.</p>}
   </>;
 }
