@@ -28,7 +28,7 @@ export default async function PlanPage({params}:Props){
     {label:'Storage',value:p.storage_gb?`${p.storage_gb} GB ${p.storage_type==='unknown'?'':p.storage_type.toUpperCase()}`.trim():'—'},
     ...(p.category==='gpu'
       ?[{label:'GPU',value:p.gpu_model?`${p.gpu_count??'?'} × ${p.gpu_model}`:'—'},{label:'VRAM per GPU',value:p.vram_gb?`${p.vram_gb} GB VRAM`:'—'}]
-      :bandwidthFact?[{label:'Bandwidth',value:`${shortValue(bandwidthFact.value)} Bandwidth`,caption:networkPortFact?.value}]:[]),
+      :bandwidthFact?[{label:'Bandwidth',value:shortValue(bandwidthFact.value)?`${shortValue(bandwidthFact.value)} Bandwidth`:'—',caption:networkPortFact?.value}]:[]),
   ];
   const excluded=new Set([bandwidthFact,cpuFamilyFact,networkPortFact].filter(Boolean));
   const techRows:[string,string][]=[['Management',p.management.replaceAll('_',' ')],...p.content.facts.filter((f:{label:string;value:string})=>!excluded.has(f)).map((f:{label:string;value:string})=>[f.label,f.value] as [string,string])];

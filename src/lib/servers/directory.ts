@@ -45,7 +45,7 @@ export async function directoryProvider(slug: string) {
   return row ? { ...row, content: editorialSchema.parse(row.content) } : null;
 }
 export async function directoryProduct(provider: string, slug: string) {
-  const row = (await pool.query(`SELECT p.*,v.name AS provider_name,v.slug AS provider_slug FROM server_plans p JOIN server_providers v ON v.id=p.provider_id WHERE p.slug=$1 AND v.slug=$2 AND p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL`,[slug,provider])).rows[0];
+  const row = (await pool.query(`SELECT p.*,p.ram_gb::float8 AS ram_gb,p.storage_gb::float8 AS storage_gb,p.vram_gb::float8 AS vram_gb,v.name AS provider_name,v.slug AS provider_slug FROM server_plans p JOIN server_providers v ON v.id=p.provider_id WHERE p.slug=$1 AND v.slug=$2 AND p.status='published' AND v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL`,[slug,provider])).rows[0];
   return row ? { ...row, content: editorialSchema.parse(row.content) } : null;
 }
 export async function directoryDestination(id: number) {

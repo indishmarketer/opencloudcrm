@@ -43,7 +43,7 @@ function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }
     { icon: Cpu, label: p.vcpu ? `${p.vcpu} vCPU` : "—" },
     { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "—" },
     { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim() : "—" },
-    { icon: Gauge, label: bandwidth ? `${shortValue(bandwidth)} BW` : (management ?? "—") },
+    { icon: Gauge, label: shortValue(bandwidth) ? `${shortValue(bandwidth)} BW` : (management ?? "—") },
   ];
 }
 export default function DirectoryCards({products,view="grid"}:{products:DirectoryProduct[];view?:"grid"|"list"}) {
