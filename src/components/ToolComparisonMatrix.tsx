@@ -108,7 +108,7 @@ export default function ToolComparisonMatrix({
     .map((t) => encodeURIComponent(t.slug))
     .sort()
     .join(",")}`;
-  const shareTitle = `${selectedTools.map((t) => t.name).join(" vs ")} — ${categoryName} Comparison`;
+  const shareTitle = `${selectedTools.map((t) => t.name).join(" vs ")}: ${categoryName} Comparison`;
 
   const remainingOptions = allToolsInCategory
     .filter((t) => !selectedTools.some((s) => s.slug === t.slug))
@@ -262,7 +262,7 @@ export default function ToolComparisonMatrix({
               <td className="p-5 align-top font-medium text-ink">Overview</td>
               {enriched.map(({ tool, parsed }) => (
                 <td key={tool.slug} className="border-l border-line p-5 align-top leading-6 text-ink-soft">
-                  {parsed.aboutSummary || tool.tagline || "—"}
+                  {parsed.aboutSummary || tool.tagline || "-"}
                 </td>
               ))}
             </tr>
@@ -272,7 +272,7 @@ export default function ToolComparisonMatrix({
               {enriched.map(({ tool, parsed }) => (
                 <td key={tool.slug} className="border-l border-line p-5 align-top">
                   {parsed.highlights.length === 0 ? (
-                    <span className="text-xs text-ink-soft">—</span>
+                    <span className="text-xs text-ink-soft">-</span>
                   ) : (
                     <ul className="space-y-2">
                       {parsed.highlights.map((item, idx) => (
@@ -326,7 +326,7 @@ export default function ToolComparisonMatrix({
                   const row = details.find((d) => d.label === label);
                   return (
                     <td key={tool.slug} className="border-l border-line p-5 align-top text-xs leading-5 text-ink-soft">
-                      {row?.value || "—"}
+                      {row?.value || "-"}
                     </td>
                   );
                 })}

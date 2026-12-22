@@ -319,7 +319,7 @@ export default function ToolSubmitForm({
         setStep(2);
         window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
-        // Website blocked scraper or timed out — allow graceful manual entry on Step 2
+        // Website blocked scraper or timed out; allow manual entry on Step 2
         const cleanFallback = body.url || typed;
         setDraft((prev) => ({
           ...prev,
@@ -358,7 +358,7 @@ export default function ToolSubmitForm({
         break;
       }
       if (!ACCEPTED_MIMES.has(file.type)) {
-        setStageError(`"${file.name}" skipped — use PNG, WebP, or JPEG.`);
+        setStageError(`"${file.name}" skipped. Use PNG, WebP, or JPEG.`);
         continue;
       }
       if (file.size > MAX_FILE_BYTES) {
@@ -520,7 +520,7 @@ export default function ToolSubmitForm({
               Get your tool listed
             </h1>
             <p className="mt-3 text-sm text-white/75 sm:text-base">
-              Paste your website link — we auto-fill your name, tagline, and logo.
+              Paste your website link and we auto-fill your name, tagline, and logo.
             </p>
 
             <form
@@ -603,11 +603,11 @@ export default function ToolSubmitForm({
           </div>
         </section>
 
-        {/* Listing Options (Comparison only — no buttons, links, or radios) */}
+        {/* Listing Options (Comparison only: no buttons, links, or radios) */}
         <section className="mt-10">
           <h2 className="font-display text-xl font-semibold text-ink">Listing Options</h2>
           <p className="mt-1 text-sm text-ink-soft">
-            Compare options below — you pick one on Step 3 before submitting.
+            Compare options below. You pick one on Step 3 before submitting.
           </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="rounded-2xl border border-line bg-white p-6 shadow-xs">
@@ -664,7 +664,7 @@ export default function ToolSubmitForm({
               },
               {
                 q: "Who sets the star rating?",
-                a: "Our editorial team hand-tests every submitted product before assigning an independent star rating. Paying for express review only speeds up your queue time — it never buys a higher rating or search ranking.",
+                a: "Our editorial team hand-tests every submitted product before assigning an independent star rating. Paying for express review only speeds up your queue time; it never buys a higher rating or search ranking.",
               },
               {
                 q: "When do screenshots upload?",
@@ -1104,7 +1104,7 @@ export default function ToolSubmitForm({
 
             <div className="mt-4 flex justify-center">
               <span className="rounded-full bg-[#f4ede2] px-4 py-1.5 text-center text-xs font-medium text-[#625647]">
-                Staged in your browser — images only upload when you click Submit.
+                Staged in your browser. Images only upload when you click Submit.
               </span>
             </div>
 

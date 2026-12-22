@@ -64,7 +64,7 @@ export async function generateMetadata({
   const canonicalPath = `/tools/${tool.category_slug}/${tool.slug}`;
   const ogImageUrl = `/tools/${tool.category_slug}/${tool.slug}/opengraph-image`;
   const description = metaFromDescription(tool.description) || tool.tagline || `${tool.name} in our tools directory.`;
-  const ogTitle = `${tool.name} — ${tool.category_name || "Software"} Review & Pricing`;
+  const ogTitle = `${tool.name}: ${tool.category_name || "Software"} Review & Pricing`;
   return {
     title: tool.name,
     description,
@@ -335,7 +335,7 @@ export default async function DirectoryToolPage({
                   }))}
                 />
                 <ToolShareButton
-                  title={`${tool.name} — ${tool.category_name || "Tool"} Review & Details`}
+                  title={`${tool.name}: ${tool.category_name || "Tool"} Review & Details`}
                   subtitle={tool.tagline || undefined}
                   path={`/tools/${tool.category_slug}/${tool.slug}`}
                   variant="dark"
@@ -363,7 +363,7 @@ export default async function DirectoryToolPage({
           alts={tool.screenshot_alts}
         />
 
-        {/* About & What You Can Do — concise summary + 2-column green checkmark pointers */}
+        {/* About & What You Can Do: concise summary + 2-column green checkmark pointers */}
         <section className="mt-8">
           <h2 className="font-display text-lg font-semibold text-ink">About &amp; What You Can Do</h2>
           <div className="mt-3 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-7">
@@ -386,7 +386,7 @@ export default async function DirectoryToolPage({
           </div>
         </section>
 
-        {/* Who It's For & Limitations — always rendered */}
+        {/* Who It's For & Limitations: always rendered */}
         <section className="mt-10">
           <h2 className="font-display text-xl font-semibold text-ink">Who It&apos;s For &amp; Limitations</h2>
           <div className="mt-4 grid gap-8 rounded-2xl border border-line bg-white p-6 shadow-xs sm:p-8 md:grid-cols-2">

@@ -77,7 +77,7 @@ function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
           filteredLinks.splice(toolsIdx + 1, 0, {
             label: "Submit your tool",
             href: "/tools/submit",
-            description: "Get listed free or via express review — no account needed",
+            description: "Get listed free or via express review, no account needed",
           });
         }
         return { ...column, links: filteredLinks };

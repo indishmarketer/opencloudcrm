@@ -602,7 +602,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
             />
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-ink-soft">What you can do pointers (✓ — one per line)</span>
+            <span className="text-xs font-medium text-ink-soft">What you can do pointers (one per line)</span>
             <textarea
               rows={4}
               placeholder="Drag-and-drop workflow builder&#10;200+ pre-built app connectors&#10;Self-hostable Docker deployment"
@@ -617,7 +617,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
         <div className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft sm:col-span-2">4. Who It&apos;s For &amp; Limitations</p>
           <label className="block">
-            <span className="text-xs font-medium text-ink-soft">Who it&apos;s for (✓ — one per line)</span>
+            <span className="text-xs font-medium text-ink-soft">Who it&apos;s for (one per line)</span>
             <textarea
               rows={4}
               placeholder="Teams seeking self-hosted automation&#10;Privacy-conscious companies"
@@ -627,7 +627,7 @@ export default function ConsoleDirectoryTools({ requests = false }: { requests?:
             />
           </label>
           <label className="block">
-            <span className="text-xs font-medium text-ink-soft">Limitations (⚠ — one per line)</span>
+            <span className="text-xs font-medium text-ink-soft">Limitations (one per line)</span>
             <textarea
               rows={4}
               placeholder="Self-hosting requires basic setup&#10;Cloud free tier caps monthly runs"

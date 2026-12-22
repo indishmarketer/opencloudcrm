@@ -40,7 +40,7 @@ export async function generateMetadata({
 
   const title =
     matched.length >= 2
-      ? `${matched.map((t) => t.name).join(" vs ")} — ${category.name} Comparison`
+      ? `${matched.map((t) => t.name).join(" vs ")}: ${category.name} Comparison`
       : `Compare ${category.name} Tools`;
   const description =
     matched.length >= 2
@@ -112,7 +112,7 @@ export default async function DirectoryCategoryComparePage({
       : `${SITE_URL}/tools/${category.slug}/compare`;
   const pageTitle =
     schemaTools.length >= 2
-      ? `Compare ${schemaTools.map((t) => t.name).join(" vs ")} — ${category.name}`
+      ? `Compare ${schemaTools.map((t) => t.name).join(" vs ")} (${category.name})`
       : `Compare ${category.name}`;
 
   const jsonLd = {

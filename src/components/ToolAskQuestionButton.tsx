@@ -97,7 +97,7 @@ export default function ToolAskQuestionButton({
             {sent ? (
               <div className="mt-4 space-y-4">
                 <p className="text-sm leading-6 text-ink-soft">
-                  Thanks — your question has been sent. We&apos;ll reply by email once it&apos;s reviewed.
+                  Thanks! Your question has been sent. We&apos;ll reply by email once it&apos;s reviewed.
                 </p>
                 <button
                   type="button"

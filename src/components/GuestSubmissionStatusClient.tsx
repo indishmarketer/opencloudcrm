@@ -95,7 +95,7 @@ export default function GuestSubmissionStatusClient({
         break;
       }
       if (!ACCEPTED_MIMES.has(file.type)) {
-        setError(`"${file.name}" skipped — use PNG, WebP, or JPEG.`);
+        setError(`"${file.name}" skipped. Use PNG, WebP, or JPEG.`);
         continue;
       }
       if (file.size > MAX_FILE_BYTES) {
@@ -229,7 +229,7 @@ export default function GuestSubmissionStatusClient({
               : submission.status === "changes_requested"
               ? "Changes Requested"
               : submission.status === "approved_unpaid"
-              ? "Approved — Complete Payment to Publish"
+              ? "Approved: Complete Payment to Publish"
               : submission.status === "rejected"
               ? "Submission Update"
               : "Submission Status"}
