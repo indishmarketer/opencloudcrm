@@ -8,3 +8,13 @@ export function shortValue(value: string | null | undefined): string | null {
   if (!value) return null;
   return value.match(/^[\d.]+\s*[A-Za-z%]+/)?.[0] ?? null;
 }
+
+/** Bare metal records store physical core count in the shared CPU count field. */
+export function isBareMetal(facts: { label: string; value: string }[]): boolean {
+  return facts.some((fact) => fact.label.toLowerCase() === "product family" && /bare metal/i.test(fact.value));
+}
+
+export function cpuCountLabel(count: number | null, facts: { label: string; value: string }[]): string {
+  if (count === null) return "CPU not specified";
+  return isBareMetal(facts) ? `${count} physical cores` : `${count} vCPU`;
+}

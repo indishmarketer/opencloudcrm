@@ -1,6 +1,6 @@
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { CATEGORY_LABELS, type Editorial } from "@/lib/servers/editorial";
-import { shortValue } from "@/lib/servers/format";
+import { cpuCountLabel, isBareMetal, shortValue } from "@/lib/servers/format";
 
 export type HardwareStripItem = {
   label: string;
@@ -57,9 +57,9 @@ export function buildPlanHardwareStrip(plan: {
 
   if (plan.vcpu) {
     items.push({
-      label: "vCPU",
-      value: `${plan.vcpu} vCPU`,
-      caption: shortCaption(cpuFamilyFact?.value) || "Compute cores",
+      label: isBareMetal(facts) ? "CPU" : "vCPU",
+      value: cpuCountLabel(plan.vcpu, facts),
+      caption: shortCaption(cpuFamilyFact?.value) || (isBareMetal(facts) ? "Physical CPU cores" : "Compute cores"),
     });
   }
   if (plan.ram_gb) {

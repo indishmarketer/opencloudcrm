@@ -1,5 +1,6 @@
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { formatMoney } from "@/lib/servers/pricing";
+import { cpuCountLabel } from "@/lib/servers/format";
 
 export function comparisonIds(value: string) {
   return [...new Set(value.split(",").filter(id => /^[1-9]\d{0,9}$/.test(id)).map(Number))].filter(id=>id<=2147483647).slice(0,4);
@@ -9,7 +10,7 @@ export function comparisonRows(products: DirectoryProduct[]) {
   const row = (label: string, get: (p: DirectoryProduct) => string) => ({label,values:products.map(get)});
   const rows = [
     row("Category",p=>p.category.toUpperCase()),
-    row("vCPU",p=>String(p.vcpu??"Not specified")),
+    row("CPU",p=>cpuCountLabel(p.vcpu,p.facts)),
     row("RAM",p=>p.ram_gb===null?"Not specified":`${p.ram_gb} GB`),
     row("Storage",p=>p.storage_gb===null?"Not specified":`${p.storage_gb} GB ${p.storage_type.toUpperCase()}`),
     row("Management",p=>p.management.replaceAll("_"," ")),

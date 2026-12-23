@@ -3,6 +3,7 @@ import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { formatMoney } from "@/lib/servers/pricing";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
 import { serverOgImage, OG_SIZE } from "@/lib/servers/ogImage";
+import { cpuCountLabel } from "@/lib/servers/format";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
@@ -15,7 +16,7 @@ export default async function Image({ params }: { params: Promise<{ providerSlug
   const doc = (await directorySnapshot().catch(() => ({ products: [] as DirectoryProduct[], version: "0" }))).products.find((v) => v.id === p.id);
   const stats = [
     doc?.price?.amount ? `${formatMoney(doc.price.amount, doc.price.currency)}/${doc.price.period === "month" ? "mo" : "hr"}` : null,
-    p.vcpu ? `${p.vcpu} vCPU` : null,
+    p.vcpu ? cpuCountLabel(p.vcpu,p.content.facts) : null,
     p.ram_gb ? `${p.ram_gb} GB RAM` : null,
     p.storage_gb ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim() : null,
   ].filter(Boolean) as string[];

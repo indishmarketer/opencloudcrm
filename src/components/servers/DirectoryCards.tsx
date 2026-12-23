@@ -7,7 +7,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { formatMoney } from "@/lib/servers/pricing";
 import { useServerShortlist, rememberShortlistName } from "@/components/servers/ServerShortlist";
-import { shortValue } from "@/lib/servers/format";
+import { cpuCountLabel, shortValue } from "@/lib/servers/format";
 import { specificPlanBadge } from "@/lib/servers/alternatives";
 
 export function ProductPrice({ product, detailed = false }: { product: DirectoryProduct; detailed?: boolean }) {
@@ -121,7 +121,7 @@ function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }
       : controlPanelShort(p) || management || "Dedicated specs";
 
   return [
-    { icon: Cpu, label: p.vcpu ? `${p.vcpu} vCPU` : "Flexible CPU" },
+    { icon: Cpu, label: p.vcpu ? cpuCountLabel(p.vcpu, p.facts) : "Flexible CPU" },
     { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "Scalable RAM" },
     {
       icon: HardDrive,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, ChevronLeft, ArrowRight, Home, X } from "lucide-react";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
+import { cpuCountLabel } from "@/lib/servers/format";
 
 type Hop = { path: string; label: string };
 const POPULAR = [
@@ -159,7 +160,7 @@ export default function ServerQuickSearch({
                           {p.provider_name} {p.name}
                         </span>
                         <span className="sq-result-spec">
-                          {p.vcpu ?? "?"} vCPU · {p.ram_gb ?? "?"} GB RAM
+                          {cpuCountLabel(p.vcpu,p.facts)} · {p.ram_gb ?? "?"} GB RAM
                         </span>
                       </Link>
                     </li>
