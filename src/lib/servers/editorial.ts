@@ -26,6 +26,7 @@ export const editorialSchema = z.object({
   /** Our own editorial score (product only), never a stand-in for aggregated customer
    * reviews -- there's no review count alongside it for exactly that reason. */
   rating: z.number().min(1).max(5).multipleOf(0.1).nullable().default(null),
+  sort_order: z.number().int().min(0).max(10000).optional(),
 }).strict();
 export type Editorial = z.infer<typeof editorialSchema>;
 export const emptyEditorial = (): Editorial => editorialSchema.parse({});

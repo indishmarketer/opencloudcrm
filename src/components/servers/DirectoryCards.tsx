@@ -1,69 +1,241 @@
 "use client";
+
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import { Cpu, MemoryStick, HardDrive, Gauge, Zap, Check } from "lucide-react";
-import type { ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
-import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import { formatMoney } from "@/lib/servers/pricing";
-import { useServerShortlist } from "@/components/servers/ServerShortlist";
+import { useServerShortlist, rememberShortlistName } from "@/components/servers/ServerShortlist";
 import { shortValue } from "@/lib/servers/format";
+import { specificPlanBadge } from "@/lib/servers/alternatives";
 
-/** Compact price everywhere (listing cards, compare table, plan hero). Commitment/renewal
- * detail belongs to the admin's own article and the compare table's explicit rows, not a
- * hero-card disclosure. `detailed` adds one quiet renewal line, used only on the plan page
- * where there's room for it. */
-export function ProductPrice({product,detailed=false}:{product:DirectoryProduct;detailed?:boolean}) {
-  const p=product.price;
-  if(!p || p.amount===null)return <p className="sd-price sd-muted">Price not listed</p>;
-  const checked=Date.parse(p.checked_at??'');
-  const verified=Number.isFinite(checked)&&(Date.now()-checked)<7*86400000;
-  return <div className="sd-price-block">
-    <div className="sd-price-row"><p className="sd-price">{formatMoney(p.amount,p.currency)}<span> / {p.period}</span></p>{verified&&<span className="sd-verified-badge"><Check size={12}/> Verified</span>}</div>
-    {detailed&&p.renewal!==null&&<p className="sd-renewal-note">Renews at {formatMoney(p.renewal,p.currency)} / {p.period}</p>}
-  </div>;
+export function ProductPrice({ product, detailed = false }: { product: DirectoryProduct; detailed?: boolean }) {
+  const [nowMs] = useState(() => Date.now());
+  const p = product.price;
+  if (!p || p.amount === null) return <p className="sd-price sd-muted">Price not listed</p>;
+  const checked = Date.parse(p.checked_at ?? "");
+  const verified = Number.isFinite(checked) && nowMs - checked < 30 * 86400000;
+  const periodLabel = p.period === "month" ? "month" : "hour";
+  const hasDifferentRenewal = p.renewal !== null && p.renewal !== p.amount;
+  return (
+    <div className="sd-price-block">
+      <div className="sd-price-row">
+        <p className="sd-price">
+          {formatMoney(p.amount, p.currency)}
+          <span> / {detailed ? periodLabel : p.period}</span>
+        </p>
+        {verified && (
+          <span className="sd-verified-badge">
+            <Check size={12} /> Verified
+          </span>
+        )}
+      </div>
+      {detailed && hasDifferentRenewal && (
+        <p className="sd-renewal-amber">
+          {p.commitment_months ? `Intro ${p.commitment_months}-mo rate · ` : "Intro rate · "}
+          Renews at {formatMoney(p.renewal!, p.currency)}/{p.period}
+        </p>
+      )}
+    </div>
+  );
 }
-/** `large` renders a full-width bordered "Compare Plan" button matching the plan page's
- * Visit-provider button (the reference design for that page); everywhere else (card
- * footers, compact listings) keeps the small inline checkbox. Same underlying shortlist
- * toggle either way. */
-export function ProductCompare({product,large=false}:{product:DirectoryProduct;large?:boolean}) {
-  const {ids,toggle}=useServerShortlist();
-  const active=ids.includes(product.id);
-  const disabled=ids.length>=4&&!active;
-  if(large) return <button type="button" className={`sf-button sf-button-secondary sd-cta-large sd-compare-btn${active?' active':''}`} disabled={disabled} aria-pressed={active} onClick={()=>toggle(product.id)}>{active?'✓ Added to Compare':'Compare Plan'}</button>;
-  return <label className="sd-compare-check"><input type="checkbox" aria-label={`Compare ${product.provider_name} ${product.name}`} checked={active} disabled={disabled} onChange={()=>toggle(product.id)}/> Compare</label>;
+
+export function ProductCompare({ product, large = false }: { product: DirectoryProduct; large?: boolean }) {
+  const { ids, toggle } = useServerShortlist();
+  const active = ids.includes(product.id);
+  const disabled = ids.length >= 4 && !active;
+
+  useEffect(() => {
+    rememberShortlistName(product.id, product.name);
+  }, [product.id, product.name]);
+
+  if (large) {
+    return (
+      <button
+        type="button"
+        className={`sf-button sf-button-secondary sd-cta-large sd-compare-btn${active ? " active" : ""}`}
+        disabled={disabled}
+        aria-pressed={active}
+        onClick={() => toggle(product.id, product.name)}
+      >
+        {active ? "✓ Added to Compare" : "Compare Plan"}
+      </button>
+    );
+  }
+  return (
+    <label className="sd-compare-check">
+      <input
+        type="checkbox"
+        aria-label={`Compare ${product.provider_name} ${product.name}`}
+        checked={active}
+        disabled={disabled}
+        onChange={() => toggle(product.id, product.name)}
+      />
+      Compare
+    </label>
+  );
 }
+
 export function bandwidthFact(p: DirectoryProduct) {
   return p.facts.find((f) => /transfer|bandwidth/i.test(f.label))?.value ?? null;
 }
+
+function controlPanelShort(p: DirectoryProduct): string | null {
+  const val = p.facts.find((f) => /control panel/i.test(f.label))?.value;
+  if (!val) return null;
+  return val.replace(/\s*\([^)]*\)/g, "").trim().slice(0, 22) || null;
+}
+
 function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }>; label: string }[] {
   const bandwidth = bandwidthFact(p);
-  const management = p.management && p.management !== "unknown" ? p.management.replaceAll("_", " ") : null;
-  if (p.category === "gpu") return [
-    { icon: Zap, label: p.gpu_model ? `${p.gpu_count ?? "?"} × ${p.gpu_model}` : "—" },
-    { icon: Zap, label: p.vram_gb ? `${p.vram_gb} GB VRAM` : "—" },
-    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "—" },
-    { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type}` : "—" },
-  ];
+  const management =
+    p.management && p.management !== "unknown"
+      ? p.management === "self_managed"
+        ? "Self-managed"
+        : "Managed"
+      : null;
+
+  if (p.category === "gpu") {
+    return [
+      { icon: Zap, label: p.gpu_model ? `${p.gpu_count ?? 1} × ${p.gpu_model}` : "GPU compute" },
+      { icon: Zap, label: p.vram_gb ? `${p.vram_gb} GB VRAM` : "Dedicated VRAM" },
+      { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "System RAM" },
+      {
+        icon: HardDrive,
+        label: p.storage_gb
+          ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim()
+          : management || "Cloud disk",
+      },
+    ];
+  }
+
+  const bwShort = shortValue(bandwidth);
+  const isUnmetered = bandwidth && /unmetered|unlimited/i.test(bandwidth);
+  const fourthLabel = bwShort
+    ? `${bwShort} Bandwidth`
+    : isUnmetered
+      ? "Unmetered BW"
+      : controlPanelShort(p) || management || "Dedicated specs";
+
   return [
-    { icon: Cpu, label: p.vcpu ? `${p.vcpu} vCPU` : "—" },
-    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "—" },
-    { icon: HardDrive, label: p.storage_gb ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim() : "—" },
-    { icon: Gauge, label: shortValue(bandwidth) ? `${shortValue(bandwidth)} BW` : (management ?? "—") },
+    { icon: Cpu, label: p.vcpu ? `${p.vcpu} vCPU` : "Flexible CPU" },
+    { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "Scalable RAM" },
+    {
+      icon: HardDrive,
+      label: p.storage_gb
+        ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim()
+        : "SSD Storage",
+    },
+    { icon: Gauge, label: fourthLabel },
   ];
 }
-export default function DirectoryCards({products,view="grid"}:{products:DirectoryProduct[];view?:"grid"|"list"}) {
-  return <div className={view==="list"?"sd-grid sd-grid-list":"sd-grid"}>{products.map((p) =>
-    <article key={p.id} className="sd-card">
-      <div className="sd-card-provider">{p.logo_url && <SafeImage src={p.logo_url} alt={`${p.provider_name} logo`} width={40} height={40}/>}<Link href={`/servers/providers/${p.provider_slug}`}>{p.provider_name}</Link><span>{CATEGORY_LABELS[p.category]}</span></div>
-      <h3><Link href={p.path}>{p.name}</Link></h3>
-      <div className="sd-card-specs">{specBoxes(p).map((s, i) => <div key={i}><s.icon size={14}/><span>{s.label}</span></div>)}</div>
-      {p.best_for[0] && <p className="sd-card-bestfor"><strong>Best for:</strong> {p.best_for[0]}</p>}
-      <div className="sd-card-footer">
-        <ProductPrice product={p}/>
-        <div className="sd-card-actions"><Link href={p.path} className="sf-button sf-button-primary">View details →</Link><ProductCompare product={p}/></div>
+
+export default function DirectoryCards({
+  products,
+  view = "grid",
+}: {
+  products: DirectoryProduct[];
+  view?: "grid" | "list";
+}) {
+  if (view === "list") {
+    return (
+      <div className="sd-table-wrap">
+        <table className="sd-plan-table">
+          <thead>
+            <tr>
+              <th>Plan</th>
+              <th>Type</th>
+              <th>Specifications</th>
+              <th>Price</th>
+              <th>Compare</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((p) => {
+              const specs = specBoxes(p)
+                .map((s) => s.label)
+                .join(" · ");
+              return (
+                <tr key={p.id}>
+                  <td>
+                    <div className="sd-table-plan">
+                      {p.logo_url && (
+                        <SafeImage src={p.logo_url} alt={`${p.provider_name} logo`} width={28} height={28} />
+                      )}
+                      <div>
+                        <Link href={p.path} className="sd-table-plan-name">
+                          {p.name}
+                        </Link>
+                        <Link href={`/servers/providers/${p.provider_slug}`} className="sd-table-provider">
+                          {p.provider_name}
+                        </Link>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="sd-pill-muted">{specificPlanBadge(p.category, p.management)}</span>
+                  </td>
+                  <td className="sd-table-specs">{specs}</td>
+                  <td>
+                    <ProductPrice product={p} />
+                  </td>
+                  <td>
+                    <ProductCompare product={p} />
+                  </td>
+                  <td className="sd-table-action">
+                    <Link href={p.path} className="sf-button sf-button-primary">
+                      View →
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-    </article>
-  )}</div>;
+    );
+  }
+
+  return (
+    <div className="sd-grid">
+      {products.map((p) => (
+        <article key={p.id} className="sd-card">
+          <div className="sd-card-provider">
+            {p.logo_url && (
+              <SafeImage src={p.logo_url} alt={`${p.provider_name} logo`} width={36} height={36} />
+            )}
+            <Link href={`/servers/providers/${p.provider_slug}`}>{p.provider_name}</Link>
+            <span>{specificPlanBadge(p.category, p.management)}</span>
+          </div>
+          <h3>
+            <Link href={p.path}>{p.name}</Link>
+          </h3>
+          <div className="sd-card-specs">
+            {specBoxes(p).map((s, i) => (
+              <div key={i}>
+                <s.icon size={14} />
+                <span>{s.label}</span>
+              </div>
+            ))}
+          </div>
+          {p.best_for[0] && (
+            <p className="sd-card-bestfor">
+              <strong>Best for:</strong> {p.best_for[0]}
+            </p>
+          )}
+          <div className="sd-card-footer">
+            <ProductPrice product={p} />
+            <div className="sd-card-actions">
+              <Link href={p.path} className="sf-button sf-button-primary">
+                View details →
+              </Link>
+              <ProductCompare product={p} />
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
 }

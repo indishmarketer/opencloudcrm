@@ -15,7 +15,7 @@ export const productDocumentSchema = z.object({
 });
 export type DirectoryProduct = z.infer<typeof productDocumentSchema>;
 export const DIRECTORY_PAGE_SIZE = 12;
-export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1), sort: z.enum(["match", "cost"]).default("match"),
+export const directoryQuerySchema = z.object({ q: z.string().trim().max(200).default(""), category: z.enum(["all", "vps", "gpu", "cloud"]).default("all"), page: z.number().int().min(1).max(1000).default(1), sort: z.enum(["cost", "match"]).default("cost"),
   provider: z.string().trim().max(200).default(""), management: z.enum(["any", "managed", "self_managed"]).default("any"), minRam: z.number().int().min(0).max(100000).default(0), maxBudget: z.string().regex(/^$|^\d{1,9}(\.\d{1,6})?$/).default("") }).strict();
 export type DirectoryQuery = z.infer<typeof directoryQuerySchema>;
 export type DirectoryResult = { products: DirectoryProduct[]; total: number; page: number; suggestions: string[]; unresolved: boolean; version: string; notice: string };
@@ -58,9 +58,21 @@ export function nativeDirectorySearch(products: DirectoryProduct[], query: Direc
     words = words.map((w) => w === "automations" ? "automation" : w === "apps" ? "app" : w);
   }
   const native = hardCandidates.filter((p) => { const text = new Set(searchWords([p.name,p.provider_name,p.provider_slug,p.summary,p.gpu_model,...p.aliases,...p.tags].join(" "))); return words.every((w) => text.has(w)); });
-  if (f.sort === "cost") native.sort((a,b) => {
-    if (!a.price?.amount || !b.price?.amount || a.price.currency !== b.price.currency || a.price.period !== b.price.period) return 0;
-    const av=moneyUnits(a.price.amount), bv=moneyUnits(b.price.amount); return av < bv ? -1 : av > bv ? 1 : 0;
+  if (f.sort === "cost") native.sort((a, b) => {
+    const aHas = a.price?.amount != null;
+    const bHas = b.price?.amount != null;
+    if (aHas !== bHas) return aHas ? -1 : 1;
+    if (aHas && bHas) {
+      if (a.price!.period !== b.price!.period) return a.price!.period === "month" ? -1 : 1;
+      if (a.price!.currency === b.price!.currency) {
+        const av = moneyUnits(a.price!.amount!);
+        const bv = moneyUnits(b.price!.amount!);
+        if (av !== bv) return av < bv ? -1 : 1;
+      } else {
+        return a.price!.currency.localeCompare(b.price!.currency);
+      }
+    }
+    return (a.ram_gb ?? 999999) - (b.ram_gb ?? 999999) || a.id - b.id;
   });
   const suggestions = native.length ? [] : [...new Set(hardCandidates.map((p) => `${p.provider_name} ${p.name}`))].slice(0,3);
   const unparsedConstraint = notices.some(n => /Choose a currency|Specify RAM|both VPS/.test(n));

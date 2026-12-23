@@ -4,28 +4,40 @@ import { directoryQuerySchema, nativeDirectorySearch, productDocumentSchema, typ
 import type { ProductCategory } from "@/lib/servers/editorial";
 
 export type DirectoryProvider={id:number;name:string;slug:string;summary:string;logo_url:string|null;categories:ProductCategory[];product_count:number;
-  starting_price:{amount:string;currency:string;period:"month"|"hour"}|null;management_summary:string|null};
+  starting_price:{amount:string;currency:string;period:"month"|"hour"}|null;management_summary:string|null;latest_verified_at?:string|null;
+  regions?:string[];control_panel?:string|null;root_access?:string|null};
 function managementSummary(values:string[]):string|null {
   const distinct=[...new Set(values.filter((v)=>v&&v!=='unknown'))];
   if(!distinct.length) return null;
-  if(distinct.length>1) return 'Managed & self-managed';
-  return distinct[0]==='self_managed' ? 'Self-managed' : 'Managed';
+  if(distinct.length>1) return 'Managed & Unmanaged';
+  return distinct[0]==='self_managed' ? 'Unmanaged / Self-managed' : 'Managed';
 }
 export async function directoryProviders():Promise<DirectoryProvider[]> {
   const result=await pool.query(`SELECT v.id,v.name,v.slug,v.logo_url,
     left(coalesce(nullif(v.content->>'summary',''),v.description),240) AS summary,
+    coalesce(v.content->'regions','[]'::jsonb) AS provider_regions,
     coalesce(array_agg(DISTINCT p.category) FILTER (WHERE p.id IS NOT NULL),'{}') AS categories,
     count(p.id)::int AS product_count,
     (array_agg(p.content->'manual_price'->>'amount' ORDER BY (p.content->'manual_price'->>'amount')::numeric ASC) FILTER (WHERE p.content->'manual_price'->>'amount' IS NOT NULL))[1] AS starting_amount,
     (array_agg(p.content->'manual_price'->>'currency' ORDER BY (p.content->'manual_price'->>'amount')::numeric ASC) FILTER (WHERE p.content->'manual_price'->>'amount' IS NOT NULL))[1] AS starting_currency,
     (array_agg(p.content->'manual_price'->>'period' ORDER BY (p.content->'manual_price'->>'amount')::numeric ASC) FILTER (WHERE p.content->'manual_price'->>'amount' IS NOT NULL))[1] AS starting_period,
+    max(p.content->'manual_price'->>'checked_at') FILTER (WHERE p.content->'manual_price'->>'checked_at' IS NOT NULL) AS latest_verified_at,
     coalesce(array_agg(p.management) FILTER (WHERE p.id IS NOT NULL),'{}') AS managements
     FROM server_providers v LEFT JOIN server_plans p ON p.provider_id=v.id AND p.status='published'
     WHERE v.status='published' AND v.affiliate_approved AND v.affiliate_url IS NOT NULL
     GROUP BY v.id ORDER BY v.name,v.id LIMIT 1000`);
-  return result.rows.map((row)=>({...row,
+  return result.rows.map((row)=>({
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    logo_url: row.logo_url,
+    summary: row.summary,
+    categories: row.categories,
+    product_count: row.product_count,
     starting_price: row.starting_amount ? {amount:row.starting_amount,currency:row.starting_currency,period:row.starting_period} : null,
     management_summary: managementSummary(row.managements??[]),
+    latest_verified_at: row.latest_verified_at ?? null,
+    regions: Array.isArray(row.provider_regions) ? row.provider_regions : [],
   }));
 }
 

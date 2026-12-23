@@ -1,15 +1,24 @@
 import { z } from "zod";
 
 export const serverContentSchema = z.object({
-  hero_title: z.string().trim().min(1).max(120), hero_description: z.string().trim().min(1).max(400),
+  hero_title: z.string().trim().min(1).max(120),
+  hero_description: z.string().trim().min(1).max(400),
   show_provider_logos: z.boolean(),
+  meta_title: z.string().trim().max(120).optional().default(""),
+  meta_description: z.string().trim().max(300).optional().default(""),
+  search_indexing: z.boolean().optional().default(true),
   sections: z.array(z.object({heading:z.string().trim().min(1).max(160),body:z.string().trim().min(1).max(6000)}).strict()).max(8).default([]),
   faqs: z.array(z.object({ question: z.string().trim().min(1).max(200), answer: z.string().trim().min(1).max(2000) }).strict()).max(12),
 }).strict();
 export type ServerFinderContent = z.infer<typeof serverContentSchema>;
 export type ProviderLogo = { name: string; slug: string; logo_url: string };
 export const DEFAULT_SERVER_CONTENT: ServerFinderContent = {
-  hero_title: "Find the right server.", hero_description: "Explore VPS, GPU and cloud hosting for your next app, automation or AI project.", show_provider_logos: true,
+  hero_title: "Find the right server.",
+  hero_description: "Explore VPS, GPU and cloud hosting for your next app, automation or AI project.",
+  show_provider_logos: true,
+  meta_title: "",
+  meta_description: "",
+  search_indexing: true,
   sections: [],
   faqs: [
     { question: "I’m new to servers. Where should I start?", answer: "Browse by category, or search for what you want to run, your budget, and the support you need — for example, \"VPS managed under $20/month\". Search understands plain requirements and shows matching plans directly." },

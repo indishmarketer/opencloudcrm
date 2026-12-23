@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { directoryProviders } from "@/lib/servers/directory";
-import ProviderCards from "@/components/servers/ProviderCards";
+import { directoryProviders, directorySnapshot } from "@/lib/servers/directory";
+import ProvidersDirectoryClient from "@/components/servers/ProvidersDirectoryClient";
 import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
@@ -27,8 +27,13 @@ export const metadata: Metadata = {
     images: ["/servers/providers/opengraph-image"],
   },
 };
-export default async function AllProvidersPage(){
-  const providers=await directoryProviders();
+
+export default async function AllProvidersPage() {
+  const [providers, { products }] = await Promise.all([
+    directoryProviders(),
+    directorySnapshot().catch(() => ({ products: [] })),
+  ]);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -46,10 +51,16 @@ export default async function AllProvidersPage(){
       })),
     },
   };
-  return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-    <ServerQuickSearch showHome/>
-    <header className="sf-page-heading"><h1>All Providers</h1><p>Browse {providers.length} verified hosting {providers.length===1?'provider':'providers'}.</p></header>
-    {providers.length?<div className="sd-results"><ProviderCards providers={providers}/></div>:<p className="sf-notice">Providers will appear here when they are published.</p>}
-  </>;
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
+      <ServerQuickSearch backTo={{ path: "/servers", label: "All Servers" }} placeholder="Search providers or plans..." />
+      {providers.length ? (
+        <ProvidersDirectoryClient providers={providers} products={products} />
+      ) : (
+        <p className="sf-notice">Providers will appear here when they are published.</p>
+      )}
+    </>
+  );
 }

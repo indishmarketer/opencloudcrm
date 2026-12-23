@@ -608,3 +608,49 @@
 .sd-spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sd-spin .8s linear infinite}
 @keyframes sd-spin{to{transform:rotate(360deg)}}
 .sd-verification-quiet{margin:0 0 12px}
+
+/* Redesigned Directory Cards Table View, Provider Hub Grid/Matrix, Grouped Plans & Amber Renewal */
+.sq-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.sd-eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:8px}
+.sd-renewal-amber{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 10px;border-radius:999px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:600}
+.sd-compare-tray-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
+
+.sd-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 2px 10px #0000000a}
+.sd-plan-table{width:100%;min-width:680px;border-collapse:collapse;text-align:left;font-size:13px}
+.sd-plan-table thead th{padding:13px 16px;background:var(--paper-soft);border-bottom:1px solid var(--line);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
+.sd-plan-table tbody td,.sd-plan-table tbody th{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.sd-plan-table tbody tr:last-child td,.sd-plan-table tbody tr:last-child th{border-bottom:0}
+.sd-plan-table tbody th{font-weight:600;color:var(--ink)}
+.sd-table-plan{display:flex;align-items:center;gap:10px}
+.sd-table-plan img{border-radius:6px;object-fit:contain;flex-shrink:0}
+.sd-table-plan-name{display:block;font-weight:600;color:var(--ink)}
+.sd-table-plan-name:hover{color:var(--accent);text-decoration:underline}
+.sd-table-provider{display:block;font-size:11px;color:var(--ink-soft)}
+.sd-pill-muted{display:inline-flex;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--paper-soft);font-size:11px;font-weight:600;color:var(--ink-soft);white-space:nowrap}
+.sd-table-specs{color:var(--ink-soft);font-size:12px}
+.sd-table-action{text-align:right}
+
+.sd-providers-hero{padding:44px 28px}
+.sd-providers-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.sd-provider-card-lg{display:flex;flex-direction:column;gap:14px;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 2px 10px #0000000a}
+.sd-provider-card-top{display:flex;align-items:flex-start;gap:14px}
+.sd-provider-card-top img{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);padding:4px;object-fit:contain;flex-shrink:0}
+.sd-provider-card-top .sd-provider-initial{width:48px;height:48px;font-size:20px;border-radius:12px;border:1px solid var(--line)}
+.sd-provider-card-top h2{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.sd-provider-card-stat{font-size:14px;color:var(--ink-soft)}
+.sd-provider-card-stat strong{color:var(--ink)}
+.sd-provider-tags{display:flex;flex-wrap:wrap;gap:6px}
+.sd-provider-tags span{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--paper-soft);color:var(--ink-soft)}
+.sd-provider-card-desc{font-size:13px;line-height:1.65;color:var(--ink-soft)}
+.sd-provider-card-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;padding-top:6px}
+.sd-provider-card-actions .sf-button{flex:1;min-width:140px}
+
+.sd-provider-compare-matrix{display:flex;flex-direction:column;gap:16px}
+.sd-provider-compare-matrix h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.sd-group-toggle{border:1px solid var(--line);border-radius:999px;padding:10px 22px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);transition:border-color .15s,color .15s}
+.sd-group-toggle:hover{border-color:var(--accent);color:var(--accent)}
+
+@media(max-width:768px){
+  .sd-providers-grid-2{grid-template-columns:1fr}
+  .sd-provider-card-actions .sf-button{width:100%}
+}

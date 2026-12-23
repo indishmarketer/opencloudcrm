@@ -108,8 +108,8 @@ export type ProviderInput = z.infer<typeof providerSchema>;
 export type PlanInput = z.infer<typeof planSchema>;
 export type OfferInput = z.infer<typeof offerSchema>;
 export type Pricing = z.infer<typeof pricingSchema>;
-export type Provider = ProviderInput & { id: number; version: number; plan_count: number };
-export type Plan = PlanInput & { id: number; version: number; provider_name: string; offer_count: number };
+export type Provider = ProviderInput & { id: number; version: number; plan_count: number; updated_at?: string; created_at?: string };
+export type Plan = PlanInput & { id: number; version: number; provider_name: string; offer_count: number; updated_at?: string; created_at?: string };
 export type Offer = Omit<OfferInput, "verify_now" | "verification_note"> & {
   id: number; version: number; plan_name: string; provider_name: string; category: "vps" | "gpu";
   verified_at: string | null; verified_by: string | null; verification_note: string;

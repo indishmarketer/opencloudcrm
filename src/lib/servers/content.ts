@@ -4,12 +4,19 @@ import { serverContentSchema, DEFAULT_SERVER_CONTENT, type ServerFinderContent, 
 import { publicUrlSchema } from "@/lib/servers/schemas";
 
 const key = "server_finder_content";
-export async function getServerContent(): Promise<{ content: ServerFinderContent; version: number }> {
+export async function getServerContent(): Promise<{ content: ServerFinderContent; version: number; updated_at: string | null }> {
   try {
-    const row = (await pool.query("SELECT value FROM site_settings WHERE key = $1", [key])).rows[0];
-    if (row) { const saved = JSON.parse(row.value); return { content: serverContentSchema.parse(saved.content), version: saved.version }; }
+    const row = (await pool.query("SELECT value, updated_at FROM site_settings WHERE key = $1", [key])).rows[0];
+    if (row) {
+      const saved = JSON.parse(row.value);
+      return {
+        content: serverContentSchema.parse(saved.content),
+        version: saved.version,
+        updated_at: row.updated_at ? new Date(row.updated_at).toISOString() : null,
+      };
+    }
   } catch { /* Public content has defaults before setup or on a read failure. */ }
-  return { content: DEFAULT_SERVER_CONTENT, version: 0 };
+  return { content: DEFAULT_SERVER_CONTENT, version: 0, updated_at: null };
 }
 export async function saveServerContent(content: ServerFinderContent, version: number, actor: string) {
   return withTransaction(async (client) => {
@@ -18,9 +25,9 @@ export async function saveServerContent(content: ServerFinderContent, version: n
     const current = row ? JSON.parse(row.value).version : 0;
     if (current !== version) throw new CatalogError("Page content changed. Reload before saving.", 409);
     const parsed = serverContentSchema.parse(content); const next = version + 1;
-    await client.query("INSERT INTO site_settings(key,value,updated_at) VALUES ($1,$2,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()", [key, JSON.stringify({ version: next, content: parsed })]);
+    const saved = (await client.query("INSERT INTO site_settings(key,value,updated_at) VALUES ($1,$2,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value, updated_at=now() RETURNING updated_at", [key, JSON.stringify({ version: next, content: parsed })])).rows[0];
     await client.query("INSERT INTO server_content_revisions(version,content,actor_email) VALUES ($1,$2::jsonb,$3)", [next, JSON.stringify(parsed), actor]);
-    return { content: parsed, version: next };
+    return { content: parsed, version: next, updated_at: saved?.updated_at ? new Date(saved.updated_at).toISOString() : new Date().toISOString() };
   });
 }
 export async function getServerProviderLogos(): Promise<ProviderLogo[]> {
