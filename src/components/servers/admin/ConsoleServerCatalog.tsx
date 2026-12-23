@@ -651,7 +651,7 @@ export default function ConsoleServerCatalog() {
                           </td>
                           <td className="px-3 py-3.5">
                             <span className="inline-flex rounded-full border border-line bg-paper-soft px-2.5 py-0.5 text-[11px] font-medium text-ink-soft">
-                              {specificPlanBadge(plan.category, plan.management)}
+                              {specificPlanBadge(plan.category, plan.management, plan.content.facts)}
                             </span>
                           </td>
                           <td className="px-3 py-3.5 text-ink-soft">{specsLine || "No hardware specs"}</td>

@@ -177,6 +177,30 @@ test("buildPlanHardwareStrip produces 4 populated cards with no empty dashes", (
   assert.equal(specificPlanBadge("vps", "self_managed"), "Unmanaged VPS");
 });
 
+test("physical dedicated plans keep their hardware identity in the cloud category", () => {
+  const facts = [
+    { label: "Server type", value: "Physical dedicated bare metal; not a VPS" },
+    { label: "CPU model", value: "AMD EPYC 4245P" },
+  ];
+  const { items } = buildPlanHardwareStrip({
+    category: "cloud",
+    management: "self_managed",
+    vcpu: null,
+    ram_gb: 32,
+    storage_gb: 960,
+    storage_type: "nvme",
+    gpu_model: null,
+    gpu_count: null,
+    vram_gb: null,
+    content: { facts },
+  });
+
+  assert.equal(specificPlanBadge("cloud", "self_managed", facts), "Dedicated Server");
+  assert.equal(specificPlanBadge("cloud", "managed", facts), "Managed Bare Metal");
+  assert.equal(items[0].value, "AMD EPYC 4245P");
+  assert.equal(items[0].label, "CPU");
+});
+
 test("findSimilarServerPlans matches closest RAM tier & management over small cheap plans", () => {
   const managed16 = makeProduct(1, {
     name: "Managed cPanel 16GB",

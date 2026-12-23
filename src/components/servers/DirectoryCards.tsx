@@ -7,7 +7,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import type { DirectoryProduct } from "@/lib/servers/directorySearch";
 import { formatMoney } from "@/lib/servers/pricing";
 import { useServerShortlist, rememberShortlistName } from "@/components/servers/ServerShortlist";
-import { cpuCountLabel, shortValue } from "@/lib/servers/format";
+import { cpuCountLabel, isBareMetal, shortValue } from "@/lib/servers/format";
 import { specificPlanBadge } from "@/lib/servers/alternatives";
 
 export function ProductPrice({ product, detailed = false }: { product: DirectoryProduct; detailed?: boolean }) {
@@ -121,7 +121,7 @@ function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }
       : controlPanelShort(p) || management || "Dedicated specs";
 
   return [
-    { icon: Cpu, label: p.vcpu ? cpuCountLabel(p.vcpu, p.facts) : "Flexible CPU" },
+    { icon: Cpu, label: p.vcpu || isBareMetal(p.facts) ? cpuCountLabel(p.vcpu, p.facts) : "Flexible CPU" },
     { icon: MemoryStick, label: p.ram_gb ? `${p.ram_gb} GB RAM` : "Scalable RAM" },
     {
       icon: HardDrive,
@@ -177,7 +177,7 @@ export default function DirectoryCards({
                     </div>
                   </td>
                   <td>
-                    <span className="sd-pill-muted">{specificPlanBadge(p.category, p.management)}</span>
+                    <span className="sd-pill-muted">{specificPlanBadge(p.category, p.management, p.facts)}</span>
                   </td>
                   <td className="sd-table-specs">{specs}</td>
                   <td>
@@ -209,7 +209,7 @@ export default function DirectoryCards({
               <SafeImage src={p.logo_url} alt={`${p.provider_name} logo`} width={36} height={36} />
             )}
             <Link href={`/servers/providers/${p.provider_slug}`}>{p.provider_name}</Link>
-            <span>{specificPlanBadge(p.category, p.management)}</span>
+            <span>{specificPlanBadge(p.category, p.management, p.facts)}</span>
           </div>
           <h3>
             <Link href={p.path}>{p.name}</Link>

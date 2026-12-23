@@ -167,7 +167,7 @@ export default async function PlanPage({ params }: Props) {
               </span>
             </div>
             <p className="sd-hero-by">
-              <span className="sd-hero-badge">{specificPlanBadge(p.category, p.management)}</span>
+              <span className="sd-hero-badge">{specificPlanBadge(p.category, p.management, p.facts)}</span>
               <span>by {p.provider_name}</span>
               {p.content.rating !== null && (
                 <>

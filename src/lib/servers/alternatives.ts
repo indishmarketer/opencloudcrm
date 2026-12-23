@@ -9,8 +9,13 @@ export type HardwareStripItem = {
 };
 
 /** Returns a specific badge label such as "Managed VPS" or "Unmanaged VPS" instead of only generic "VPS". */
-export function specificPlanBadge(category: string, management: string): string {
+export function specificPlanBadge(
+  category: string,
+  management: string,
+  facts: { label: string; value: string }[] = [],
+): string {
   if (category === "gpu") return "GPU Server";
+  if (isBareMetal(facts)) return management === "managed" ? "Managed Bare Metal" : "Dedicated Server";
   if (category === "cloud") return management === "managed" ? "Managed Cloud" : "Cloud Server";
   if (management === "managed") return "Managed VPS";
   if (management === "self_managed") return "Unmanaged VPS";
@@ -43,7 +48,7 @@ export function buildPlanHardwareStrip(plan: {
   const facts = Array.isArray(plan.content?.facts) ? plan.content.facts : [];
   const findFact = (re: RegExp) => facts.find((f) => re.test(f.label) && Boolean(f.value?.trim()));
 
-  const cpuFamilyFact = findFact(/cpu family|processor/i);
+  const cpuFamilyFact = findFact(/cpu family|cpu model|processor/i);
   const bandwidthFact = findFact(/transfer|bandwidth/i);
   const networkPortFact = findFact(/network port/i);
   const controlPanelFact = findFact(/control panel/i);
@@ -55,7 +60,7 @@ export function buildPlanHardwareStrip(plan: {
 
   const items: HardwareStripItem[] = [];
 
-  if (plan.vcpu) {
+  if (plan.vcpu || isBareMetal(facts)) {
     items.push({
       label: isBareMetal(facts) ? "CPU" : "vCPU",
       value: cpuCountLabel(plan.vcpu, facts),

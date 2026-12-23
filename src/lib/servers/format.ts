@@ -11,10 +11,17 @@ export function shortValue(value: string | null | undefined): string | null {
 
 /** Bare metal records store physical core count in the shared CPU count field. */
 export function isBareMetal(facts: { label: string; value: string }[]): boolean {
-  return facts.some((fact) => fact.label.toLowerCase() === "product family" && /bare metal/i.test(fact.value));
+  return facts.some((fact) =>
+    /^(product family|server type)$/i.test(fact.label) &&
+    /bare metal|physical dedicated/i.test(fact.value),
+  );
 }
 
 export function cpuCountLabel(count: number | null, facts: { label: string; value: string }[]): string {
-  if (count === null) return "CPU not specified";
+  if (count === null) {
+    return isBareMetal(facts)
+      ? facts.find((fact) => /^cpu model$/i.test(fact.label))?.value ?? "CPU not specified"
+      : "CPU not specified";
+  }
   return isBareMetal(facts) ? `${count} physical cores` : `${count} vCPU`;
 }
