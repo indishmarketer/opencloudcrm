@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ServerAdminNav from "@/components/servers/admin/ServerAdminNav";
-import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, GripVertical, Plus, Trash2 } from "lucide-react";
 import { DEFAULT_SERVER_CONTENT, type ServerFinderContent } from "@/lib/servers/contentSchema";
 
 const input = "w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent";
@@ -23,7 +23,6 @@ export default function ConsoleServerContent() {
   const [savedSnapshot, setSavedSnapshot] = useState<ServerFinderContent>(DEFAULT_SERVER_CONTENT);
   const [version, setVersion] = useState(0);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -76,7 +75,6 @@ export default function ConsoleServerContent() {
     const [moved] = copy.splice(index, 1);
     copy.splice(nextIdx, 0, moved);
     setContent({ ...content, faqs: copy });
-    setOpenFaq(nextIdx);
   }
 
   async function save(event?: React.FormEvent) {
@@ -320,105 +318,80 @@ export default function ConsoleServerContent() {
             )}
           </section>
 
-          {/* FAQs Accordion Card */}
+          {/* FAQs Fixed List Card */}
           <section className="rounded-2xl border border-line bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-display text-base font-bold text-ink">
                 Frequently Asked Questions ({content.faqs.length})
               </h2>
+              <button
+                type="button"
+                disabled={content.faqs.length >= 12}
+                onClick={() => setContent({ ...content, faqs: [...content.faqs, { question: "", answer: "" }] })}
+                className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden /> Add FAQ
+              </button>
             </div>
 
-            <div className="mt-4 space-y-2.5">
-              {content.faqs.map((item, i) => {
-                const isOpen = openFaq === i;
-                return (
-                  <div key={i} className="overflow-hidden rounded-xl border border-line bg-paper-soft/20">
-                    <div className="flex items-center gap-2 px-3.5 py-2.5">
+            <div className="mt-4 space-y-3">
+              {content.faqs.map((item, i) => (
+                <div key={i} className="overflow-hidden rounded-xl border border-line bg-paper-soft/25 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+                      <GripVertical className="h-3.5 w-3.5" aria-hidden /> Question {i + 1}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setOpenFaq(isOpen ? null : i)}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-semibold text-ink"
+                        disabled={i === 0}
+                        onClick={() => moveFaq(i, -1)}
+                        aria-label={`Move question ${i + 1} up`}
+                        className="rounded border border-line bg-white p-1 text-ink-soft hover:text-ink disabled:opacity-40"
                       >
-                        {isOpen ? (
-                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
-                        ) : (
-                          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
-                        )}
-                        <span className="truncate">
-                          Question {i + 1}: {item.question || "Untitled question"}
-                        </span>
+                        <ArrowUp className="h-3 w-3" />
                       </button>
-
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={i === 0}
-                          onClick={() => moveFaq(i, -1)}
-                          aria-label={`Move question ${i + 1} up`}
-                          className="rounded border border-line bg-white p-1 text-ink-soft hover:text-ink disabled:opacity-40"
-                        >
-                          <ArrowUp className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={i === content.faqs.length - 1}
-                          onClick={() => moveFaq(i, 1)}
-                          aria-label={`Move question ${i + 1} down`}
-                          className="rounded border border-line bg-white p-1 text-ink-soft hover:text-ink disabled:opacity-40"
-                        >
-                          <ArrowDown className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setContent({ ...content, faqs: content.faqs.filter((_, index) => index !== i) })
-                          }
-                          aria-label={`Remove question ${i + 1}`}
-                          className="rounded border border-line bg-white p-1 text-red-600 hover:border-red-300"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        disabled={i === content.faqs.length - 1}
+                        onClick={() => moveFaq(i, 1)}
+                        aria-label={`Move question ${i + 1} down`}
+                        className="rounded border border-line bg-white p-1 text-ink-soft hover:text-ink disabled:opacity-40"
+                      >
+                        <ArrowDown className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setContent({ ...content, faqs: content.faqs.filter((_, index) => index !== i) })
+                        }
+                        aria-label={`Remove question ${i + 1}`}
+                        className="rounded border border-line bg-white p-1 text-red-600 hover:border-red-300"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
-
-                    {isOpen && (
-                      <div className="space-y-3 border-t border-line bg-white p-4">
-                        <input
-                          required
-                          maxLength={200}
-                          placeholder="Question"
-                          value={item.question}
-                          onChange={(e) => faq(i, "question", e.target.value)}
-                          className={input}
-                        />
-                        <textarea
-                          required
-                          rows={3}
-                          maxLength={2000}
-                          placeholder="Answer"
-                          value={item.answer}
-                          onChange={(e) => faq(i, "answer", e.target.value)}
-                          className={input}
-                        />
-                      </div>
-                    )}
                   </div>
-                );
-              })}
+                  <input
+                    required
+                    maxLength={200}
+                    placeholder="Question"
+                    value={item.question}
+                    onChange={(e) => faq(i, "question", e.target.value)}
+                    className={input}
+                  />
+                  <textarea
+                    required
+                    rows={2}
+                    maxLength={2000}
+                    placeholder="Answer"
+                    value={item.answer}
+                    onChange={(e) => faq(i, "answer", e.target.value)}
+                    className={input}
+                  />
+                </div>
+              ))}
             </div>
-
-            <button
-              type="button"
-              disabled={content.faqs.length >= 12}
-              onClick={() => {
-                const nextIndex = content.faqs.length;
-                setContent({ ...content, faqs: [...content.faqs, { question: "", answer: "" }] });
-                setOpenFaq(nextIndex);
-              }}
-              className="mt-4 inline-flex items-center gap-1 rounded-lg border border-line px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden /> Add FAQ
-            </button>
           </section>
         </fieldset>
 

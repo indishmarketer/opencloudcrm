@@ -83,7 +83,7 @@ export default function ProviderPlansSection({
           )}
         </nav>
 
-        <div className="sd-filter-right ml-auto">
+        <div className="sd-filter-right">
           <label className="sd-filter-sort">
             Sort: <BrandSelect compact value={sort} onChange={(v) => setSort(v as "cost" | "match")} options={SORT_OPTIONS} />
           </label>

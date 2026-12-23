@@ -118,7 +118,7 @@ export default function ServerQuickSearch({
       )}
 
       <button type="button" className="sq-trigger" onClick={() => setOpen(true)}>
-        <Search size={16} /> {placeholder}
+        <Search size={15} className="shrink-0" /> <span className="truncate">{placeholder}</span>
       </button>
 
       <div className="sq-right">

@@ -107,7 +107,7 @@ export default function ServerShortlist() {
 
   return (
     <aside className="sd-compare-tray" aria-label="Product comparison shortlist">
-      <div>
+      <div className="sd-compare-tray-info">
         <strong>{summaryText}</strong>
         <span>Compare up to 4 server plans side by side.</span>
       </div>

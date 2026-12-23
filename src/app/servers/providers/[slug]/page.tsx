@@ -114,13 +114,16 @@ export default async function ProviderPage({ params }: Props) {
           <div>
             <div className="sd-hero-title-row">
               <h1>{p.name}</h1>
-              <span className="sd-hero-badge">
-                {meta?.categories[0] ? `${CATEGORY_LABELS[meta.categories[0]]} Provider` : "Hosting provider"}
-              </span>
               <span className="sd-title-share">
                 <ShareButton path={path} title={`${p.name} server plans and pricing`} />
               </span>
             </div>
+            <p className="sd-hero-by">
+              <span className="sd-hero-badge">
+                {meta?.categories[0] ? `${CATEGORY_LABELS[meta.categories[0]]} Provider` : "Hosting Provider"}
+              </span>
+              {p.content.regions.length > 0 && <span>{p.content.regions.join(" · ")}</span>}
+            </p>
           </div>
           {p.content.summary && <p className="sd-provider-summary">{p.content.summary}</p>}
           <div className="sd-provider-pills">

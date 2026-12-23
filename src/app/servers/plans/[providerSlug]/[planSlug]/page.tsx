@@ -162,18 +162,18 @@ export default async function PlanPage({ params }: Props) {
           <div>
             <div className="sd-hero-title-row">
               <h1>{p.name}</h1>
-              <span className="sd-hero-badge">{specificPlanBadge(p.category, p.management)}</span>
               <span className="sd-title-share">
                 <ShareButton path={path} title={`${p.provider_name} ${p.name}: pricing and specs`} />
               </span>
             </div>
             <p className="sd-hero-by">
+              <span className="sd-hero-badge">{specificPlanBadge(p.category, p.management)}</span>
               <span>by {p.provider_name}</span>
               {p.content.rating !== null && (
                 <>
                   <span aria-hidden>·</span>
                   <span className="sd-hero-rating">
-                    <Star size={16} fill="currentColor" />
+                    <Star size={15} fill="currentColor" />
                     <strong>{p.content.rating.toFixed(1)}</strong>
                   </span>
                 </>

@@ -59,21 +59,21 @@ export function ProductCompare({ product, large = false }: { product: DirectoryP
         aria-pressed={active}
         onClick={() => toggle(product.id, product.name)}
       >
-        {active ? "✓ Added to Compare" : "Compare Plan"}
+        {active ? "✓ Comparing" : "+ Compare Plan"}
       </button>
     );
   }
   return (
-    <label className="sd-compare-check">
-      <input
-        type="checkbox"
-        aria-label={`Compare ${product.provider_name} ${product.name}`}
-        checked={active}
-        disabled={disabled}
-        onChange={() => toggle(product.id, product.name)}
-      />
-      Compare
-    </label>
+    <button
+      type="button"
+      className={`sf-button sf-button-secondary sd-compare-btn sd-compare-pill${active ? " active" : ""}`}
+      disabled={disabled}
+      aria-pressed={active}
+      aria-label={`Compare ${product.provider_name} ${product.name}`}
+      onClick={() => toggle(product.id, product.name)}
+    >
+      {active ? "✓ Comparing" : "+ Compare"}
+    </button>
   );
 }
 
@@ -83,8 +83,10 @@ export function bandwidthFact(p: DirectoryProduct) {
 
 function controlPanelShort(p: DirectoryProduct): string | null {
   const val = p.facts.find((f) => /control panel/i.test(f.label))?.value;
-  if (!val) return null;
-  return val.replace(/\s*\([^)]*\)/g, "").trim().slice(0, 22) || null;
+  if (!val || /optional|extra/i.test(val)) return null;
+  if (/cpanel\s*solo/i.test(val)) return "cPanel Solo";
+  if (/cpanel/i.test(val)) return "cPanel Included";
+  return null;
 }
 
 function specBoxes(p: DirectoryProduct): { icon: ComponentType<{ size?: number }>; label: string }[] {

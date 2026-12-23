@@ -21,7 +21,13 @@ function cleanFactText(raw?: string): string {
   return (raw || "").replace(/\s*\badvertised\b/gi, "").trim();
 }
 
-/** Builds up to 4 populated hardware cards with zero blank "-" or "—" dashes. */
+function shortCaption(raw: string | undefined, max = 24): string | undefined {
+  const s = cleanFactText(raw).split(/[;(]/)[0].trim();
+  if (!s) return undefined;
+  return s.length <= max ? s : undefined;
+}
+
+/** Builds up to 4 populated, uniform-length hardware cards with zero blank dashes or prose overflow. */
 export function buildPlanHardwareStrip(plan: {
   category: string;
   management: string;
@@ -41,7 +47,6 @@ export function buildPlanHardwareStrip(plan: {
   const bandwidthFact = findFact(/transfer|bandwidth/i);
   const networkPortFact = findFact(/network port/i);
   const controlPanelFact = findFact(/control panel/i);
-  const backupsFact = findFact(/backups?/i);
   const ipFact = findFact(/dedicated ip|ipv4/i);
   const virtualizationFact = findFact(/virtuali[sz]ation/i);
 
@@ -54,7 +59,7 @@ export function buildPlanHardwareStrip(plan: {
     items.push({
       label: "vCPU",
       value: `${plan.vcpu} vCPU`,
-      caption: cpuFamilyFact ? cleanFactText(cpuFamilyFact.value) : undefined,
+      caption: shortCaption(cpuFamilyFact?.value) || "Compute cores",
     });
   }
   if (plan.ram_gb) {
@@ -69,7 +74,7 @@ export function buildPlanHardwareStrip(plan: {
     items.push({
       label: "Storage",
       value: `${plan.storage_gb} GB${st}`,
-      caption: st ? "Dedicated disk" : undefined,
+      caption: st ? "Dedicated disk" : "Cloud storage",
     });
   }
 
@@ -77,68 +82,77 @@ export function buildPlanHardwareStrip(plan: {
     if (plan.gpu_model) {
       items.push({
         label: "GPU",
-        value: `${plan.gpu_count ?? 1} × ${plan.gpu_model}`,
-        caption: plan.vram_gb ? `${plan.vram_gb} GB VRAM per GPU` : undefined,
+        value: `${plan.gpu_count ?? 1} x ${plan.gpu_model}`,
+        caption: plan.vram_gb ? `${plan.vram_gb} GB VRAM` : "Dedicated GPU",
       });
     } else if (plan.vram_gb) {
-      items.push({ label: "VRAM per GPU", value: `${plan.vram_gb} GB VRAM` });
+      items.push({ label: "VRAM per GPU", value: `${plan.vram_gb} GB VRAM`, caption: "Dedicated VRAM" });
     }
   } else {
     const bwShort = bandwidthFact ? shortValue(bandwidthFact.value) : null;
     const isUnmetered = bandwidthFact && /unmetered|unlimited/i.test(bandwidthFact.value);
     if (bandwidthFact && (bwShort || isUnmetered)) {
       usedFacts.add(bandwidthFact);
-      if (networkPortFact) usedFacts.add(networkPortFact);
+      if (networkPortFact && shortCaption(networkPortFact.value)) usedFacts.add(networkPortFact);
       items.push({
         label: "Bandwidth",
-        value: bwShort ? `${bwShort} Bandwidth` : "Unmetered BW",
-        caption: networkPortFact ? cleanFactText(networkPortFact.value) : cleanFactText(bandwidthFact.value),
+        value: bwShort ? `${bwShort} Transfer` : "Unmetered BW",
+        caption: shortCaption(networkPortFact?.value) || "Monthly bandwidth",
       });
     }
   }
 
-  // Fallback for 4th card (or any missing primary spec) so zero cards ever render "-".
+  // Uniform 4th-card fallbacks (concise 1-2 word values, keeping full prose in Technical Specs table).
+  const hasIncludedPanel =
+    controlPanelFact &&
+    /cpanel|plesk/i.test(controlPanelFact.value) &&
+    !/optional|extra/i.test(controlPanelFact.value);
+
   const fallbacks: { cond: boolean; fact?: { label: string; value: string }; card: HardwareStripItem }[] = [
     {
-      cond: Boolean(controlPanelFact),
-      fact: controlPanelFact,
+      cond: Boolean(hasIncludedPanel),
       card: {
         label: "Control Panel",
-        value: cleanFactText(controlPanelFact?.value).split(/\s*\(/)[0] || "Control Panel",
-        caption: backupsFact ? cleanFactText(backupsFact.value) : "Control panel included",
-      },
-    },
-    {
-      cond: Boolean(backupsFact),
-      fact: backupsFact,
-      card: {
-        label: "Backups",
-        value: cleanFactText(backupsFact?.value).split(",")[0] || "Backups",
-        caption: "Data protection",
-      },
-    },
-    {
-      cond: Boolean(ipFact),
-      fact: ipFact,
-      card: {
-        label: "Dedicated IP",
-        value: cleanFactText(ipFact?.value),
-      },
-    },
-    {
-      cond: Boolean(virtualizationFact),
-      fact: virtualizationFact,
-      card: {
-        label: "Virtualization",
-        value: cleanFactText(virtualizationFact?.value),
+        value: /cpanel\s*solo/i.test(controlPanelFact?.value ?? "")
+          ? "cPanel Solo"
+          : /cpanel/i.test(controlPanelFact?.value ?? "")
+            ? "cPanel Included"
+            : "Control Panel",
+        caption: "Managed panel",
       },
     },
     {
       cond: plan.management !== "unknown",
       card: {
         label: "Management",
-        value: plan.management === "managed" ? "Fully Managed" : "Self-Managed",
-        caption: plan.management === "managed" ? "24/7 support" : "Full root SSH access",
+        value: plan.management === "managed" ? "Managed" : "Self-Managed",
+        caption: plan.management === "managed" ? "Support included" : "Full root SSH",
+      },
+    },
+    {
+      cond: Boolean(ipFact && shortCaption(ipFact.value)),
+      fact: ipFact,
+      card: {
+        label: "Dedicated IP",
+        value: shortCaption(ipFact?.value) || "Included",
+        caption: "Network address",
+      },
+    },
+    {
+      cond: Boolean(virtualizationFact && shortCaption(virtualizationFact.value)),
+      fact: virtualizationFact,
+      card: {
+        label: "Virtualization",
+        value: shortCaption(virtualizationFact?.value) || "KVM",
+        caption: "Hypervisor",
+      },
+    },
+    {
+      cond: true,
+      card: {
+        label: "Bandwidth",
+        value: "Not listed",
+        caption: "Confirm with host",
       },
     },
   ];
