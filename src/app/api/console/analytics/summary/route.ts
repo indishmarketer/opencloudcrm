@@ -8,7 +8,7 @@ import { getSummary, isAiProvider, isModelFor, startSummary } from "@/lib/analyt
 export async function POST(req: NextRequest) {
   if (!(await getAdminSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  if (!isRangeKey(body.range) || !isAiProvider(body.provider) || !isModelFor(body.provider, body.model)) {
+  if (!isRangeKey(body.range) || !isAiProvider(body.provider) || !(await isModelFor(body.provider, body.model))) {
     return NextResponse.json({ error: "Choose a model first." }, { status: 400 });
   }
   const id = await startSummary(body.range, body.provider, body.model);

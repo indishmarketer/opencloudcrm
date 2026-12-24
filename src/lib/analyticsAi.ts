@@ -9,44 +9,69 @@ import { getCachedSources } from "@/lib/analyticsSources";
 // Only aggregated numbers are sent: no contact names, emails or sessions.
 
 export const AI_PROVIDERS = {
-  openai: {
-    label: "OpenAI", keyEnv: "OPENAI_API_KEY",
-    models: [
-      { id: "gpt-5-mini", label: "GPT-5 mini (fast)" },
-      { id: "gpt-5", label: "GPT-5 (deeper)" },
-      { id: "gpt-4.1-mini", label: "GPT-4.1 mini (fastest)" },
-    ],
-  },
-  anthropic: {
-    label: "Claude", keyEnv: "ANTHROPIC_API_KEY",
-    models: [
-      { id: "claude-sonnet-5", label: "Claude Sonnet 5" },
-      { id: "claude-haiku-4-5", label: "Claude Haiku 4.5 (fast)" },
-    ],
-  },
-  gemini: {
-    label: "Gemini", keyEnv: "GEMINI_API_KEY",
-    models: [
-      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (fast)" },
-      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro (deeper)" },
-    ],
-  },
+  openai: { label: "OpenAI", keyEnv: "OPENAI_API_KEY" },
+  anthropic: { label: "Claude", keyEnv: "ANTHROPIC_API_KEY" },
+  gemini: { label: "Gemini", keyEnv: "GEMINI_API_KEY" },
 } as const;
 export type AiProvider = keyof typeof AI_PROVIDERS;
+type ModelOption = { provider: AiProvider; model: string; label: string };
 
 export function isAiProvider(v: unknown): v is AiProvider {
   return typeof v === "string" && v in AI_PROVIDERS;
 }
 
-export function isModelFor(provider: AiProvider, model: unknown): model is string {
-  return AI_PROVIDERS[provider].models.some((m) => m.id === model);
+// Providers retire models often (a hard-coded list went stale within
+// weeks), so the choices come from each provider's own model list, cached
+// for an hour, filtered to text chat models and newest first.
+let modelCache: { at: number; models: ModelOption[] } | null = null;
+
+const OPENAI_SKIP = /(audio|realtime|tts|transcribe|whisper|image|dall-e|embedding|moderation|search|instruct|codex|computer-use|babbage|davinci|-\d{4}-\d{2}-\d{2}$|-\d{4}$)/;
+
+async function listProviderModels(provider: AiProvider, key: string): Promise<string[]> {
+  const signal = AbortSignal.timeout(10_000);
+  if (provider === "openai") {
+    const res = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${key}` }, signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.data || [])
+      .filter((m: { id: string }) => /^(gpt-|o\d)/.test(m.id) && !OPENAI_SKIP.test(m.id))
+      .sort((x: { created: number }, y: { created: number }) => y.created - x.created)
+      .map((m: { id: string }) => m.id);
+  }
+  if (provider === "anthropic") {
+    const res = await fetch("https://api.anthropic.com/v1/models?limit=50", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" }, signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data.data || []).map((m: { id: string }) => m.id);
+  }
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", { headers: { "x-goog-api-key": key }, signal });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.models || [])
+    .filter((m: { name: string; supportedGenerationMethods?: string[] }) =>
+      m.supportedGenerationMethods?.includes("generateContent") && /^models\/gemini-/.test(m.name) && !/(image|tts|audio|live|embedding|vision)/.test(m.name))
+    .map((m: { name: string }) => m.name.replace(/^models\//, ""))
+    .reverse();
 }
 
 /** Provider/model choices for the console, only for keys that are set. */
-export function availableAiModels() {
-  return (Object.keys(AI_PROVIDERS) as AiProvider[])
-    .filter((p) => !!process.env[AI_PROVIDERS[p].keyEnv])
-    .flatMap((p) => AI_PROVIDERS[p].models.map((m) => ({ provider: p, model: m.id as string, label: `${AI_PROVIDERS[p].label}: ${m.label}` })));
+export async function availableAiModels(): Promise<ModelOption[]> {
+  if (modelCache && Date.now() - modelCache.at < 3600_000) return modelCache.models;
+  const lists = await Promise.all(
+    (Object.keys(AI_PROVIDERS) as AiProvider[]).map(async (provider) => {
+      const key = process.env[AI_PROVIDERS[provider].keyEnv];
+      if (!key) return [];
+      const ids = await listProviderModels(provider, key).catch(() => [] as string[]);
+      return ids.slice(0, 12).map((model) => ({ provider, model, label: `${AI_PROVIDERS[provider].label}: ${model}` }));
+    }),
+  );
+  const models = lists.flat();
+  if (models.length) modelCache = { at: Date.now(), models };
+  return models;
+}
+
+export async function isModelFor(provider: AiProvider, model: unknown): Promise<boolean> {
+  return typeof model === "string" && (await availableAiModels()).some((m) => m.provider === provider && m.model === model);
 }
 
 function trimArrays(value: unknown, max = 10): unknown {
@@ -94,9 +119,9 @@ async function callModel(provider: AiProvider, model: string, prompt: string): P
       body: JSON.stringify({
         model,
         messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }],
-        // GPT-5 models reason before answering; "low" keeps a summary to
+        // Reasoning models think before answering; "low" keeps a summary to
         // well under a minute without hurting this kind of writing.
-        ...(model.startsWith("gpt-5") ? { reasoning_effort: "low" } : {}),
+        ...(/^(gpt-5|o\d)/.test(model) ? { reasoning_effort: "low" } : {}),
       }),
       signal,
     });

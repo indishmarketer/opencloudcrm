@@ -16,16 +16,17 @@ export async function GET(req: NextRequest) {
   const range = isRangeKey(rangeParam) ? rangeParam : "7d";
   const includeInternal = req.nextUrl.searchParams.get("internal") === "1";
   const ip = clientIp(req.headers);
-  const [report, external, settings, summary, ipExcluded] = await Promise.all([
+  const [report, external, settings, summary, ipExcluded, aiModels] = await Promise.all([
     getFirstPartyReport(range, includeInternal),
     getCachedSources(range),
     publicAnalyticsSettings(),
     latestSummary(range),
     isExcludedIp(ip).catch(() => false),
+    availableAiModels(),
   ]);
   return NextResponse.json({
     range, report, external, settings, summary,
-    aiModels: availableAiModels(),
+    aiModels,
     me: { ip, ipExcluded },
   });
 }
