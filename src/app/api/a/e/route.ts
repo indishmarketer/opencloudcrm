@@ -8,7 +8,6 @@ import {
   EMAIL_CLICK_COOKIE, INTERNAL_COOKIE, SESSION_COOKIE, SESSION_IDLE_MS, VISITOR_COOKIE,
   clientIp, isExcludedIp, isUuid, linkVisitorToContact, verifyEmailClick,
 } from "@/lib/analyticsTracking";
-import { getAnalyticsSettings } from "@/lib/analyticsSettings";
 
 // First-party analytics collector. The path is deliberately short and
 // generic ("/api/a/e") so common ad-block lists that match "analytics",
@@ -38,21 +37,18 @@ function burstOk(key: string): boolean {
 
 const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
-function internalResponse() {
-  const res = NextResponse.json({ i: 1 });
-  res.cookies.set(INTERNAL_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: true });
-  return res;
-}
-
 export async function POST(req: NextRequest) {
   const ua = req.headers.get("user-agent");
   if (isBotUserAgent(ua)) return new NextResponse(null, { status: 204 });
-  if (req.cookies.get("im_admin_session")?.value || req.cookies.get(INTERNAL_COOKIE)?.value) return internalResponse();
+  // The owner's own visits are kept, flagged as test visits, so tracking
+  // can be checked; reports hide them by default. GA4 and Meta are still
+  // kept off for them via the internal cookie (they can't be filtered later).
+  let internal = !!(req.cookies.get("im_admin_session")?.value || req.cookies.get(INTERNAL_COOKIE)?.value);
 
   const ip = clientIp(req.headers);
   if (ip && !burstOk(ip)) return new NextResponse(null, { status: 204 });
   try {
-    if (await isExcludedIp(ip)) return internalResponse();
+    if (!internal && (await isExcludedIp(ip))) internal = true;
   } catch {
     // exclusions table missing during a rollout: keep collecting
   }
@@ -124,15 +120,15 @@ export async function POST(req: NextRequest) {
       }
       await pool.query(
         `INSERT INTO analytics_sessions (id, visitor_id, contact_id, is_new_visitor, landing_path, exit_path, referrer, referrer_host,
-           channel, source, medium, campaign, term, content, click_id, country, region, city, device, browser, os, language)
-         VALUES ($1,$2,$3,$4,$5,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
+           channel, source, medium, campaign, term, content, click_id, country, region, city, device, browser, os, language, is_internal)
+         VALUES ($1,$2,$3,$4,$5,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
         [
           sessionId, visitorId, visitorContact, !visitorKnown, landing,
           ch.channel === "internal" ? null : str(firstPv.r, 500), ch.channel === "internal" ? null : ch.referrerHost,
           channel, source, str(params.get("utm_medium"), 100), str(params.get("utm_campaign"), 200),
           str(params.get("utm_term"), 200), str(params.get("utm_content"), 200), clickId,
           country, str(req.headers.get("cf-region"), 100), str(req.headers.get("cf-ipcity"), 100),
-          parsed.device, parsed.browser, parsed.os, str(firstPv.l, 20),
+          parsed.device, parsed.browser, parsed.os, str(firstPv.l, 20), internal,
         ],
       );
       await pool.query(
@@ -180,12 +176,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!visitorContact && emailContact && isUuid(visitorId) && isUuid(sessionId)) {
+    if (internal && sessionValid) {
+      await pool.query("UPDATE analytics_sessions SET is_internal = true WHERE id = $1 AND NOT is_internal", [sessionId]);
+    }
+    if (!internal && !visitorContact && emailContact && isUuid(visitorId) && isUuid(sessionId)) {
       await linkVisitorToContact(visitorId, sessionId, emailContact);
       visitorContact = emailContact;
     }
     // A signed-in member is a known contact even without a form.
-    if (!visitorContact && req.cookies.get("im_session")?.value && isUuid(visitorId) && isUuid(sessionId)) {
+    if (!internal && !visitorContact && req.cookies.get("im_session")?.value && isUuid(visitorId) && isUuid(sessionId)) {
       const session = await getSession();
       if (session) {
         const c = await pool.query("SELECT id FROM contacts WHERE user_id = $1", [session.userId]);
@@ -197,8 +196,8 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
 
-  const settings = await getAnalyticsSettings();
-  const res = NextResponse.json(settings.clarityProjectId ? { ok: 1, c: settings.clarityProjectId } : { ok: 1 });
+  const res = NextResponse.json(internal ? { ok: 1, i: 1 } : { ok: 1 });
+  if (internal) res.cookies.set(INTERNAL_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: true });
   if (emailContact) res.cookies.delete(EMAIL_CLICK_COOKIE);
   res.cookies.set(VISITOR_COOKIE, visitorId!, { path: "/", maxAge: 60 * 60 * 24 * 400, sameSite: "lax", secure: true, httpOnly: true });
   res.cookies.set(SESSION_COOKIE, sessionId!, { path: "/", maxAge: SESSION_IDLE_MS / 1000, sameSite: "lax", secure: true, httpOnly: true });

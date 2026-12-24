@@ -10,9 +10,6 @@ const MAX_ACTIONS_PER_PAGE = 40;
 type TrackerEvent = Record<string, unknown> & { t: string };
 
 let installed = false;
-let internal = false;
-let clarityId: string | null = null;
-let clarityLoaded = false;
 let chain: Promise<void> = Promise.resolve();
 let current: { pv: string; path: string; visibleSince: number | null; engagedMs: number; maxScroll: number; actions: number } | null = null;
 let lastPath: string | null = null;
@@ -20,7 +17,6 @@ let lastPath: string | null = null;
 declare global {
   interface Window {
     __imInternal?: boolean;
-    clarity?: (...args: unknown[]) => void;
   }
 }
 
@@ -31,28 +27,14 @@ function uuid(): string {
   );
 }
 
-function hasInternalCookie(): boolean {
-  return document.cookie.split("; ").some((c) => c.startsWith("im_internal="));
-}
-
+/** The owner's own browser: still tracked (as a test visit, flagged by the
+ * server), but GA4 and Meta are kept from loading for it. */
 function markInternal() {
-  internal = true;
   window.__imInternal = true;
 }
 
-function loadClarity() {
-  if (clarityLoaded || internal || !clarityId) return;
-  clarityLoaded = true;
-  const w = window as unknown as { clarity?: { q?: unknown[] } & ((...a: unknown[]) => void) };
-  w.clarity = w.clarity || Object.assign((...a: unknown[]) => { (w.clarity!.q = w.clarity!.q || []).push(a); }, {});
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.clarity.ms/tag/${encodeURIComponent(clarityId)}`;
-  document.head.appendChild(s);
-}
-
 function send(events: TrackerEvent[]) {
-  if (internal || !events.length) return;
+  if (!events.length) return;
   chain = chain.then(() =>
     fetch(ENDPOINT, {
       method: "POST",
@@ -62,19 +44,15 @@ function send(events: TrackerEvent[]) {
       credentials: "same-origin",
     })
       .then((r) => (r.status === 200 ? r.json() : null))
-      .then((data: { i?: number; c?: string } | null) => {
+      .then((data: { i?: number } | null) => {
         if (data?.i) markInternal();
-        if (data?.c && !clarityId) {
-          clarityId = data.c;
-          loadClarity();
-        }
       })
       .catch(() => {}),
   );
 }
 
 function beacon(events: TrackerEvent[]) {
-  if (internal || !events.length) return;
+  if (!events.length) return;
   const body = JSON.stringify({ e: events });
   if (navigator.sendBeacon?.(ENDPOINT, new Blob([body], { type: "text/plain" }))) return;
   fetch(ENDPOINT, { method: "POST", body, keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
@@ -154,7 +132,6 @@ function onVisibility() {
 function install() {
   if (installed) return;
   installed = true;
-  if (hasInternalCookie()) markInternal();
   document.addEventListener("click", onClick, { capture: true, passive: true });
   document.addEventListener("submit", onSubmit, { capture: true });
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -169,7 +146,6 @@ function install() {
 export function trackPageview(pathname: string) {
   if (typeof window === "undefined") return;
   install();
-  if (internal) return;
   if (current && current.path === pathname) return;
   const end = endEvent();
   const pv = uuid();

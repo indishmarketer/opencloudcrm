@@ -27,7 +27,7 @@ export function verifyEmailClick(value: string | undefined): number | null {
 
 export const VISITOR_COOKIE = "im_vid";
 export const SESSION_COOKIE = "im_sid";
-/** Readable by the browser: when set, GA4 and Clarity are never loaded, so
+/** Readable by the browser: when set, GA4 and Meta are never loaded, so
  * the owner's own browsing stays out of third-party numbers as well. */
 export const INTERNAL_COOKIE = "im_internal";
 export const SESSION_IDLE_MS = 30 * 60 * 1000;

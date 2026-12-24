@@ -14,9 +14,10 @@ export async function GET(req: NextRequest) {
   if (!(await getAdminSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const rangeParam = req.nextUrl.searchParams.get("range");
   const range = isRangeKey(rangeParam) ? rangeParam : "7d";
+  const includeInternal = req.nextUrl.searchParams.get("internal") === "1";
   const ip = clientIp(req.headers);
   const [report, external, settings, summary, ipExcluded] = await Promise.all([
-    getFirstPartyReport(range),
+    getFirstPartyReport(range, includeInternal),
     getCachedSources(range),
     publicAnalyticsSettings(),
     latestSummary(range),

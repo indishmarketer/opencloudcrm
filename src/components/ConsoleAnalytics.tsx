@@ -29,6 +29,8 @@ type Report = {
   range: RangeKey;
   bounds: { startDate: string; endDate: string };
   trackingSince: string | null;
+  includeInternal: boolean;
+  testVisits: number;
   kpis: { current: Kpis; previous: Kpis };
   outcomes: { current: Outcomes; previous: Outcomes };
   channels: Group[]; sources: Group[]; campaigns: Group[]; countries: Group[]; cities: Group[];
@@ -40,7 +42,7 @@ type Report = {
 };
 type Ext = Record<string, unknown> & { error?: string; fetchedAt?: string; stale?: boolean; note?: string };
 type Settings = {
-  clarityProjectId: string; clarityApiToken: boolean; yandexOauthToken: boolean; yandexHostId: string; yandexRelayUrl: string;
+  yandexOauthToken: boolean; yandexHostId: string; yandexRelayUrl: string;
   bingApiKey: boolean; googleServiceAccount: boolean; ai: Record<string, boolean>;
 };
 type Summary = { provider: string; model: string; summary: string; createdAt: string } | null;
@@ -51,7 +53,7 @@ type Payload = {
 type SessionRow = {
   id: string; startedAt: string; channelLabel: string; source: string | null; campaign: string | null; landingPath: string | null; exitPath: string | null;
   country: string | null; city: string | null; device: string | null; browser: string | null; pageviews: number; engagedSeconds: number; maxScroll: number;
-  leadType: string | null; isNewVisitor: boolean; contactId: number | null; contactEmail: string | null; contactName: string | null;
+  leadType: string | null; isNewVisitor: boolean; isTest: boolean; contactId: number | null; contactEmail: string | null; contactName: string | null;
 };
 type SessionDetail = {
   pageviews: { id: string; path: string; title: string | null; at: string; seconds: number; scroll: number }[];
@@ -65,7 +67,7 @@ const TABS = [
   { key: "journeys", label: "Visitor journeys" },
   { key: "funnel", label: "Funnel" },
   { key: "search", label: "Search engines" },
-  { key: "tools", label: "GA4 & Clarity" },
+  { key: "tools", label: "GA4 cross-check" },
   { key: "settings", label: "Settings" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
@@ -214,12 +216,13 @@ export default function ConsoleAnalytics() {
   const [error, setError] = useState<string | null>(null);
 
   const [nonce, setNonce] = useState(0);
+  const [includeTest, setIncludeTest] = useState(false);
 
   // Plain database read: safe on every range switch. External APIs are
   // only called from the explicit Refresh buttons.
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/console/analytics?range=${range}`, { cache: "no-store" })
+    fetch(`/api/console/analytics?range=${range}${includeTest ? "&internal=1" : ""}`, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error(`Could not load analytics (${res.status}).`);
         return res.json();
@@ -228,12 +231,16 @@ export default function ConsoleAnalytics() {
       .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : "Could not load analytics."); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [range, nonce]);
+  }, [range, nonce, includeTest]);
 
   const pickRange = (r: RangeKey) => {
     if (r === range) return;
     setLoading(true);
     setRange(r);
+  };
+  const toggleTest = () => {
+    setLoading(true);
+    setIncludeTest((v) => !v);
   };
   const reload = () => {
     setLoading(true);
@@ -248,10 +255,19 @@ export default function ConsoleAnalytics() {
         <div>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Analytics</h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Our own tracking of every visit, read and click, tied to your contacts. Your own visits are never counted.
+            Our own tracking of every visit, read and click, tied to your contacts.
             {report?.trackingSince && <> Tracking since {new Date(report.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</>}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+        <button type="button" role="switch" aria-checked={!includeTest} onClick={toggleTest}
+          title="Your own visits (console browser and your excluded IPs) are recorded as test visits"
+          className="flex items-center gap-2 text-xs font-medium text-ink-soft hover:text-ink">
+          <span className={`relative h-5 w-9 rounded-full transition-colors ${includeTest ? "bg-line" : "bg-ink"}`}>
+            <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-paper transition-all ${includeTest ? "left-0.5" : "left-[18px]"}`} />
+          </span>
+          Hide my test visits{report && report.testVisits > 0 ? ` (${report.testVisits})` : ""}
+        </button>
         <div className="flex flex-wrap gap-1.5 rounded-full border border-line p-1">
           {RANGES.map((r) => (
             <button key={r.key} type="button" onClick={() => pickRange(r.key)}
@@ -259,6 +275,7 @@ export default function ConsoleAnalytics() {
               {r.label}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -300,8 +317,8 @@ function Overview({ data, range, onSummary }: { data: Payload; range: RangeKey; 
     <>
       {!data.me.ipExcluded && data.me.ip && (
         <div className="rounded-2xl border border-line bg-paper-soft p-4 text-sm">
-          This browser is already excluded (you are logged in to the console). To also exclude your connection on other devices,
-          add your current IP <strong>{data.me.ip}</strong> under Settings.
+          This browser counts as a test visitor because you are logged in to the console. To also mark your connection on other devices
+          (phone, logged out browser), add your current IP <strong>{data.me.ip}</strong> under Settings.
         </div>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-5">
@@ -474,6 +491,7 @@ function Journeys() {
                 <span className="font-medium">
                   {s.contactId ? (s.contactName || s.contactEmail) : s.isNewVisitor ? "New visitor" : "Returning visitor"}
                 </span>
+                {s.isTest && <span className="ml-2 rounded-full bg-paper-soft px-2 py-0.5 text-xs text-ink-soft">test visit (you)</span>}
                 {s.leadType === "new" && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">became a contact</span>}
                 <span className="block text-xs text-ink-soft">
                   {s.channelLabel}{s.source ? ` · ${s.source}` : ""}{s.campaign ? ` · ${s.campaign}` : ""} · {s.city ? `${s.city}, ` : ""}{s.country ? countryName(s.country) : "Unknown"} · {s.device}, {s.browser}
@@ -650,14 +668,8 @@ function Search({ data, range, onExternal }: { data: Payload; range: RangeKey; o
 function Tools({ data, range, onExternal }: { data: Payload; range: RangeKey; onExternal: (e: Record<string, Ext>) => void }) {
   const { busy, refresh } = useRefresh(range, onExternal);
   const ga = data.external.ga4;
-  const cl = data.external.clarity;
   const fp = data.report.kpis.current;
   const gaOk = !!ga?.fetchedAt;
-  const clMetrics = (cl?.metrics || {}) as Record<string, Record<string, string | number | null>>;
-  const metricVal = (name: string, field: string) => {
-    const v = clMetrics[name]?.[field];
-    return v === null || v === undefined ? "-" : String(v);
-  };
   return (
     <>
       <Card title="Google Analytics 4 (cross-check)" action={<button type="button" className={btn} disabled={!!busy} onClick={() => refresh("ga4")}>{busy === "ga4" ? "Refreshing…" : "Refresh"}</button>}>
@@ -685,37 +697,6 @@ function Tools({ data, range, onExternal }: { data: Payload; range: RangeKey; on
               <div><h3 className="mb-2 text-sm font-medium">GA4 source / medium</h3>
                 <Table columns={[{ label: "Source" }, { label: "Sessions", align: "right" }]} rows={arr<{ source: string; sessions: number }>(ga.sourceMedium).map((r) => [r.source, fmt(r.sessions)])} /></div>
             </div>
-          </>
-        )}
-      </Card>
-
-      <Card title="Microsoft Clarity" action={<button type="button" className={btn} disabled={!!busy} onClick={() => refresh("clarity")}>{busy === "clarity" ? "Refreshing…" : "Refresh (uses 2 of 10 daily calls)"}</button>}>
-        <SourceStatus ext={cl} />
-        {!data.settings.clarityProjectId && <p className="mb-3 text-sm text-ink-soft">Add your Clarity project id under Settings to start recordings and heatmaps on the site.</p>}
-        {cl?.fetchedAt && (
-          <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Kpi label="Sessions" value={metricVal("Traffic", "totalSessionCount")} />
-              <Kpi label="Bot sessions" value={metricVal("Traffic", "totalBotSessionCount")} />
-              <Kpi label="Avg scroll depth" value={`${metricVal("ScrollDepth", "averageScrollDepth")}%`} />
-              <Kpi label="Active time (s)" value={metricVal("EngagementTime", "activeTime")} />
-              <Kpi label="Rage clicks (% sessions)" value={`${metricVal("RageClickCount", "sessionsWithMetricPercentage")}%`} hint="Repeated angry clicking: something looks clickable but isn't working" />
-              <Kpi label="Dead clicks (% sessions)" value={`${metricVal("DeadClickCount", "sessionsWithMetricPercentage")}%`} hint="Clicks that did nothing" />
-              <Kpi label="Quick backs (% sessions)" value={`${metricVal("QuickbackClick", "sessionsWithMetricPercentage")}%`} hint="Went to a page and came straight back" />
-              <Kpi label="JS errors (% sessions)" value={`${metricVal("ScriptErrorCount", "sessionsWithMetricPercentage")}%`} />
-            </div>
-            {arr(cl.pages).length > 0 && (
-              <div className="mt-6">
-                <h3 className="mb-2 text-sm font-medium">Pages with frustration signals</h3>
-                <Table
-                  columns={[{ label: "URL" }, { label: "Sessions", align: "right" }, { label: "Rage", align: "right" }, { label: "Dead", align: "right" }, { label: "Quick back", align: "right" }]}
-                  rows={arr<Record<string, string | number>>(cl.pages).map((r) => [String(r.url).replace(/^https?:\/\/[^/]+/, "") || "/", fmt(Number(r.Traffic || 0)), fmt(Number(r.RageClickCount || 0)), fmt(Number(r.DeadClickCount || 0)), fmt(Number(r.QuickbackClick || 0))])}
-                />
-              </div>
-            )}
-            {data.settings.clarityProjectId && (
-              <a href={`https://clarity.microsoft.com/projects/view/${data.settings.clarityProjectId}/dashboard`} target="_blank" rel="noreferrer" className="mt-4 inline-block text-xs font-medium underline">Open recordings and heatmaps in Clarity</a>
-            )}
           </>
         )}
       </Card>
@@ -751,15 +732,16 @@ function SettingsTab({ data, onChange }: { data: Payload; onChange: () => void }
   const s = data.settings;
   return (
     <>
-      <Card title="Exclude your own traffic">
+      <Card title="Your own visits (test visits)">
         <p className="text-sm text-ink-soft">
-          Any browser that has logged in to this console is excluded automatically, for a year, from our tracking and from GA4, Meta and Clarity.
-          Add IP addresses here to exclude a whole connection (home, office, phone hotspot) on every device. Most home connections change IP from time to time, so check back if your visits show up again.
+          Your own visits are recorded as test visits, so you can check that tracking works, and the dashboard hides them unless you switch them on.
+          Any browser that has logged in to this console counts as a test visitor for a year. Add IP addresses here to mark a whole connection (home, office, phone hotspot) on every device. GA4 and Meta never load for test visitors.
+          Home connections change IP from time to time, so check back here if your visits stop showing as test visits.
         </p>
         {data.me.ip && (
           <p className="mt-3 text-sm">
-            Your current IP: <strong>{data.me.ip}</strong> {data.me.ipExcluded ? <span className="text-emerald-700">(excluded)</span> : (
-              <button type="button" className={`${btn} ml-2`} onClick={() => addExclusion(data.me.ip!, "My connection")}>Exclude this IP</button>
+            Your current IP: <strong>{data.me.ip}</strong> {data.me.ipExcluded ? <span className="text-emerald-700">(marked as yours)</span> : (
+              <button type="button" className={`${btn} ml-2`} onClick={() => addExclusion(data.me.ip!, "My connection")}>Mark this IP as mine</button>
             )}
           </p>
         )}
@@ -783,14 +765,10 @@ function SettingsTab({ data, onChange }: { data: Payload; onChange: () => void }
         <ul className="mb-5 grid gap-2 text-sm sm:grid-cols-2">
           <Status ok={s.googleServiceAccount} label="Google service account (GA4 + Search Console)" />
           <Status ok={s.bingApiKey} label="Bing Webmaster API key" />
-          <Status ok={!!s.clarityProjectId} label="Clarity tracking on the site" />
-          <Status ok={s.clarityApiToken} label="Clarity data export token" />
           <Status ok={s.yandexOauthToken} label="Yandex Webmaster token" />
           <Status ok={Object.values(s.ai).some(Boolean)} label={`AI summary (${Object.entries(s.ai).filter(([, v]) => v).map(([k]) => k).join(", ") || "no key"})`} />
         </ul>
         <div className="space-y-4">
-          <SettingField k="clarityProjectId" label="Clarity project id" help="From Clarity: Settings, Overview. Turns on Clarity recordings and heatmaps for real visitors only." current={s.clarityProjectId} onSaved={onChange} />
-          <SettingField k="clarityApiToken" label="Clarity data export API token" secret help="From Clarity: Settings, Data Export, Generate new API token." current={s.clarityApiToken ? "configured" : ""} onSaved={onChange} />
           <SettingField k="yandexOauthToken" label="Yandex OAuth token" secret help="An OAuth token with Yandex Webmaster access (webmaster:verify and webmaster:hostinfo)." current={s.yandexOauthToken ? "configured" : ""} onSaved={onChange} />
           <SettingField k="yandexHostId" label="Yandex host id (optional)" help="Found automatically. Only set it if you have several hosts, e.g. https:example.com:443" current={s.yandexHostId} onSaved={onChange} />
           <SettingField k="yandexRelayUrl" label="Yandex relay URL (optional)" help="Only needed if this server cannot reach api.webmaster.yandex.net. Requests go to this base URL instead." current={s.yandexRelayUrl} onSaved={onChange} />

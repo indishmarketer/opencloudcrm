@@ -10,9 +10,6 @@ export async function POST(req: NextRequest) {
   if (body.key === "yandexRelayUrl" && value && !/^https:\/\/\S+$/.test(value.trim())) {
     return NextResponse.json({ error: "Relay URL must start with https://" }, { status: 400 });
   }
-  if (body.key === "clarityProjectId" && value && !/^[a-z0-9]{5,20}$/i.test(value.trim())) {
-    return NextResponse.json({ error: "That does not look like a Clarity project id." }, { status: 400 });
-  }
   await saveAnalyticsSetting(body.key, value);
   return NextResponse.json({ settings: await publicAnalyticsSettings() });
 }

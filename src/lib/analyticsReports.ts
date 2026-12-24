@@ -10,7 +10,12 @@ const ENGAGED = "(s.engaged_ms >= 10000 OR s.pageviews >= 2 OR s.lead_type IS NO
 
 const num = (v: unknown) => Number(v || 0);
 
-async function kpis(start: Date, end: Date) {
+/** Owner's own visits are stored as test visits (is_internal) and hidden
+ * unless the dashboard's "Include my test visits" switch is on. */
+type Vis = string;
+const visibility = (includeInternal: boolean): Vis => (includeInternal ? "TRUE" : "NOT s.is_internal");
+
+async function kpis(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `SELECT count(*) AS sessions,
             count(DISTINCT s.visitor_id) AS visitors,
@@ -20,7 +25,7 @@ async function kpis(start: Date, end: Date) {
             COALESCE(avg(s.engaged_ms), 0) AS avg_engaged_ms,
             count(*) FILTER (WHERE s.lead_type = 'new') AS leads,
             count(DISTINCT s.contact_id) AS known_contacts
-     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2`,
+     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2 AND ${vis}`,
     [start, end],
   );
   const r = rows[0];
@@ -59,7 +64,7 @@ async function outcomes(start: Date, end: Date) {
   };
 }
 
-async function grouped(dimension: string, start: Date, end: Date, limit = 20, where = "TRUE") {
+async function grouped(vis: Vis, dimension: string, start: Date, end: Date, limit = 20, where = "TRUE") {
   const { rows } = await pool.query(
     `SELECT ${dimension} AS key,
             count(*) AS sessions,
@@ -68,7 +73,7 @@ async function grouped(dimension: string, start: Date, end: Date, limit = 20, wh
             COALESCE(avg(s.engaged_ms), 0) AS avg_ms,
             count(*) FILTER (WHERE s.lead_type = 'new') AS leads
      FROM analytics_sessions s
-     WHERE s.started_at >= $1 AND s.started_at < $2 AND ${where}
+     WHERE s.started_at >= $1 AND s.started_at < $2 AND ${where} AND ${vis}
      GROUP BY 1 ORDER BY sessions DESC LIMIT ${limit}`,
     [start, end],
   );
@@ -86,21 +91,22 @@ async function grouped(dimension: string, start: Date, end: Date, limit = 20, wh
   });
 }
 
-async function pages(start: Date, end: Date) {
+async function pages(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `WITH pv AS (
        SELECT p.path, count(*) AS views, count(DISTINCT p.visitor_id) AS visitors,
               avg(p.engaged_ms) FILTER (WHERE p.engaged_ms > 0) AS avg_ms,
               avg(p.max_scroll) FILTER (WHERE p.engaged_ms > 0) AS avg_scroll,
               count(*) FILTER (WHERE p.max_scroll >= 75) AS read_75
-       FROM analytics_pageviews p WHERE p.started_at >= $1 AND p.started_at < $2
+       FROM analytics_pageviews p JOIN analytics_sessions s ON s.id = p.session_id
+       WHERE p.started_at >= $1 AND p.started_at < $2 AND ${vis}
        GROUP BY p.path
      ), ex AS (
        SELECT s.exit_path AS path, count(*) AS exits FROM analytics_sessions s
-       WHERE s.started_at >= $1 AND s.started_at < $2 GROUP BY 1
+       WHERE s.started_at >= $1 AND s.started_at < $2 AND ${vis} GROUP BY 1
      ), ld AS (
-       SELECT e.path, count(*) AS leads FROM analytics_events e
-       WHERE e.type = 'identify' AND e.label = 'new' AND e.occurred_at >= $1 AND e.occurred_at < $2 GROUP BY 1
+       SELECT e.path, count(*) AS leads FROM analytics_events e JOIN analytics_sessions s ON s.id = e.session_id
+       WHERE ${vis} AND e.type = 'identify' AND e.label = 'new' AND e.occurred_at >= $1 AND e.occurred_at < $2 GROUP BY 1
      )
      SELECT pv.*, COALESCE(ex.exits, 0) AS exits, COALESCE(ld.leads, 0) AS leads
      FROM pv LEFT JOIN ex USING (path) LEFT JOIN ld USING (path)
@@ -120,12 +126,12 @@ async function pages(start: Date, end: Date) {
   }));
 }
 
-async function clicks(start: Date, end: Date) {
+async function clicks(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `SELECT e.type, e.target, e.label, count(*) AS clicks, count(DISTINCT e.session_id) AS sessions,
             mode() WITHIN GROUP (ORDER BY e.path) AS on_path
-     FROM analytics_events e
-     WHERE e.occurred_at >= $1 AND e.occurred_at < $2 AND e.type IN ('click', 'cta', 'outbound', 'download', 'form_submit')
+     FROM analytics_events e JOIN analytics_sessions s ON s.id = e.session_id
+     WHERE ${vis} AND e.occurred_at >= $1 AND e.occurred_at < $2 AND e.type IN ('click', 'cta', 'outbound', 'download', 'form_submit')
      GROUP BY 1, 2, 3 ORDER BY clicks DESC LIMIT 40`,
     [start, end],
   );
@@ -135,22 +141,22 @@ async function clicks(start: Date, end: Date) {
   }));
 }
 
-async function daily(start: Date, end: Date) {
+async function daily(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `SELECT to_char(s.started_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day,
             count(*) AS sessions, count(DISTINCT s.visitor_id) AS visitors,
             count(*) FILTER (WHERE s.lead_type = 'new') AS leads
-     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2
+     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2 AND ${vis}
      GROUP BY 1 ORDER BY 1`,
     [start, end],
   );
   return rows.map((r) => ({ day: r.day as string, sessions: num(r.sessions), visitors: num(r.visitors), leads: num(r.leads) }));
 }
 
-async function hourly(start: Date, end: Date) {
+async function hourly(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `SELECT extract(hour FROM s.started_at AT TIME ZONE 'Asia/Kolkata')::int AS hour, count(*) AS sessions
-     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2 GROUP BY 1 ORDER BY 1`,
+     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2 AND ${vis} GROUP BY 1 ORDER BY 1`,
     [start, end],
   );
   const out = Array.from({ length: 24 }, (_, hour) => ({ hour, sessions: 0 }));
@@ -185,14 +191,14 @@ async function contactFunnel(start: Date, end: Date) {
   ];
 }
 
-async function siteFunnel(start: Date, end: Date) {
+async function siteFunnel(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `SELECT count(*) AS sessions,
             count(*) FILTER (WHERE ${ENGAGED}) AS engaged,
             count(*) FILTER (WHERE s.pageviews >= 3) AS explored,
             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM analytics_events e WHERE e.session_id = s.id AND e.type IN ('cta','form_submit'))) AS acted,
             count(*) FILTER (WHERE s.lead_type = 'new') AS leads
-     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2`,
+     FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2 AND ${vis}`,
     [start, end],
   );
   const r = rows[0];
@@ -214,7 +220,7 @@ export async function recentSessions(limit = 50, filter: { contactId?: number } 
   }
   const { rows } = await pool.query(
     `SELECT s.id, s.started_at, s.last_activity_at, s.channel, s.source, s.campaign, s.referrer_host, s.landing_path, s.exit_path,
-            s.country, s.city, s.device, s.browser, s.os, s.pageviews, s.engaged_ms, s.max_scroll, s.lead_type, s.is_new_visitor,
+            s.country, s.city, s.device, s.browser, s.os, s.pageviews, s.engaged_ms, s.max_scroll, s.lead_type, s.is_new_visitor, s.is_internal,
             s.contact_id, c.email AS contact_email, COALESCE(c.name, NULLIF(trim(concat(c.first_name, ' ', c.last_name)), '')) AS contact_name
      FROM analytics_sessions s LEFT JOIN contacts c ON c.id = s.contact_id
      WHERE ${where}
@@ -242,6 +248,7 @@ export async function recentSessions(limit = 50, filter: { contactId?: number } 
     maxScroll: num(r.max_scroll),
     leadType: r.lead_type as string | null,
     isNewVisitor: !!r.is_new_visitor,
+    isTest: !!r.is_internal,
     contactId: r.contact_id ? Number(r.contact_id) : null,
     contactEmail: r.contact_email as string | null,
     contactName: r.contact_name as string | null,
@@ -397,32 +404,40 @@ function buildInsights(report: BaseReport): Insight[] {
 
 type BaseReport = Awaited<ReturnType<typeof buildBaseReport>>;
 
-async function buildBaseReport(range: RangeKey) {
+async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
   const b = rangeBounds(range);
+  const v = visibility(includeInternal);
   const [current, previous, out, outPrev, channels, sources, campaigns, countries, cities, landingPages, pageRows, clickRows, devices, browsers, dailyRows, hourlyRows, cFunnel, sFunnel, trackingSince] =
     await Promise.all([
-      kpis(b.start, b.end), kpis(b.prevStart, b.prevEnd),
+      kpis(v, b.start, b.end), kpis(v, b.prevStart, b.prevEnd),
       outcomes(b.start, b.end), outcomes(b.prevStart, b.prevEnd),
-      grouped("s.channel", b.start, b.end, 12),
-      grouped("COALESCE(s.source, s.referrer_host, '(direct)')", b.start, b.end, 20),
-      grouped("s.campaign", b.start, b.end, 15, "s.campaign IS NOT NULL"),
-      grouped("s.country", b.start, b.end, 20),
-      grouped("concat_ws(', ', s.city, s.country)", b.start, b.end, 15, "s.city IS NOT NULL"),
-      grouped("s.landing_path", b.start, b.end, 25),
-      pages(b.start, b.end),
-      clicks(b.start, b.end),
-      grouped("s.device", b.start, b.end, 5),
-      grouped("s.browser", b.start, b.end, 8),
-      daily(b.start, b.end),
-      hourly(b.start, b.end),
+      grouped(v, "s.channel", b.start, b.end, 12),
+      grouped(v, "COALESCE(s.source, s.referrer_host, '(direct)')", b.start, b.end, 20),
+      grouped(v, "s.campaign", b.start, b.end, 15, "s.campaign IS NOT NULL"),
+      grouped(v, "s.country", b.start, b.end, 20),
+      grouped(v, "concat_ws(', ', s.city, s.country)", b.start, b.end, 15, "s.city IS NOT NULL"),
+      grouped(v, "s.landing_path", b.start, b.end, 25),
+      pages(v, b.start, b.end),
+      clicks(v, b.start, b.end),
+      grouped(v, "s.device", b.start, b.end, 5),
+      grouped(v, "s.browser", b.start, b.end, 8),
+      daily(v, b.start, b.end),
+      hourly(v, b.start, b.end),
       contactFunnel(b.start, b.end),
-      siteFunnel(b.start, b.end),
-      pool.query("SELECT min(started_at) AS since FROM analytics_sessions"),
+      siteFunnel(v, b.start, b.end),
+      pool.query(
+        `SELECT min(started_at) AS since,
+                (SELECT count(*) FROM analytics_sessions WHERE is_internal AND started_at >= $1 AND started_at < $2) AS test_visits
+         FROM analytics_sessions`,
+        [b.start, b.end],
+      ),
     ]);
   return {
     range,
     bounds: { start: b.start.toISOString(), end: b.end.toISOString(), startDate: b.startDate, endDate: b.endDate },
     trackingSince: trackingSince.rows[0]?.since ? new Date(trackingSince.rows[0].since).toISOString() : null,
+    includeInternal,
+    testVisits: num(trackingSince.rows[0]?.test_visits),
     kpis: { current, previous },
     outcomes: { current: out, previous: outPrev },
     channels: channels.map((c) => ({ ...c, label: CHANNEL_LABELS[c.key as Channel] || c.key })),
@@ -433,7 +448,7 @@ async function buildBaseReport(range: RangeKey) {
   };
 }
 
-export async function getFirstPartyReport(range: RangeKey) {
-  const base = await buildBaseReport(range);
+export async function getFirstPartyReport(range: RangeKey, includeInternal = false) {
+  const base = await buildBaseReport(range, includeInternal);
   return { ...base, insights: buildInsights(base) };
 }

@@ -1,12 +1,10 @@
 import { pool } from "@/lib/db";
 import { decryptCredential, encryptCredential } from "@/lib/secureCredential";
 
-// Connector settings for /console/analytics. Secrets are encrypted at rest
-// and never returned to the browser, only a "configured" flag.
+// Connector settings for /console/analytics (currently Yandex). Secrets are
+// encrypted at rest and never returned to the browser, only a flag.
 
 export const SETTING_KEYS = {
-  clarityProjectId: { secret: false },
-  clarityApiToken: { secret: true },
   yandexOauthToken: { secret: true },
   yandexHostId: { secret: false },
   yandexRelayUrl: { secret: false },
@@ -57,8 +55,6 @@ export async function saveAnalyticsSetting(key: SettingKey, value: string | null
 export async function publicAnalyticsSettings() {
   const s = await getAnalyticsSettings();
   return {
-    clarityProjectId: s.clarityProjectId || "",
-    clarityApiToken: !!s.clarityApiToken,
     yandexOauthToken: !!s.yandexOauthToken,
     yandexHostId: s.yandexHostId || "",
     yandexRelayUrl: s.yandexRelayUrl || "",

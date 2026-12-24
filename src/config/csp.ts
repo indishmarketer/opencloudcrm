@@ -39,7 +39,7 @@ export function buildCspDirectives(assetOrigin: string, siteWww: string): string
     // No sentry-cdn.com entry needed: Sentry is loaded from our own bundle
     // (@sentry/nextjs) and events go out through /api/monitoring, not a
     // direct browser request to Sentry's domains.
-    "script-src 'self' 'unsafe-inline' https://www.clarity.ms https://*.clarity.ms https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com https://static.cloudflareinsights.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.paypal.com https://www.paypalobjects.com",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com https://static.cloudflareinsights.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.paypal.com https://www.paypalobjects.com",
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
     // image.mux.com: left in place for any historic Mux-hosted thumbnail.
@@ -50,7 +50,7 @@ export function buildCspDirectives(assetOrigin: string, siteWww: string): string
     // host added here**, or the CSP blocks the image and it renders broken
     // with no other symptom. easylaunch.dev appears twice because its apex
     // redirects to www and the snippet embeds the apex.
-    `img-src 'self' data: blob: https://*.clarity.ms ${assetOrigin} ${siteWww} https://images.pexels.com https://www.google-analytics.com https://c.bing.com https://www.facebook.com https://i.ytimg.com https://www.paypalobjects.com https://image.mux.com https://cdn.razorpay.com https://launchfree.io https://www.listbulb.com https://easylaunch.dev https://www.easylaunch.dev https://bricklaun.ch https://api.producthunt.com https://verifieddr.com https://easydofollow.dev https://www.easydofollow.dev https://launchbuff.com https://lemonlaunch.dev`,
+    `img-src 'self' data: blob: ${assetOrigin} ${siteWww} https://images.pexels.com https://www.google-analytics.com https://c.bing.com https://www.facebook.com https://i.ytimg.com https://www.paypalobjects.com https://image.mux.com https://cdn.razorpay.com https://launchfree.io https://www.listbulb.com https://easylaunch.dev https://www.easylaunch.dev https://bricklaun.ch https://api.producthunt.com https://verifieddr.com https://easydofollow.dev https://www.easydofollow.dev https://launchbuff.com https://lemonlaunch.dev`,
     "font-src 'self' data:",
     // blob: + *.mux.com: Mux Player/hls.js fetch HLS manifests/segments from
     // *.mux.com and buffer them via blob: media sources.
@@ -60,7 +60,7 @@ export function buildCspDirectives(assetOrigin: string, siteWww: string): string
     // longer need any Daily.co entries here -- the actual video call happens
     // on Cal.com's own domain (app.cal.com), which visitors are simply
     // navigated to via a normal link, not embedded on this site.
-    `connect-src 'self' https://*.clarity.ms https://www.google-analytics.com https://analytics.google.com https://challenges.cloudflare.com https://*.r2.cloudflarestorage.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.paypal.com https://connect.facebook.net https://www.facebook.com https://*.mux.com https://*.litix.io`,
+    `connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://challenges.cloudflare.com https://*.r2.cloudflarestorage.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.paypal.com https://connect.facebook.net https://www.facebook.com https://*.mux.com https://*.litix.io`,
     // 'self': the console's own page preview embeds /preview/page/:id in an
     // iframe -- frame-src doesn't fall back to default-src once it's set
     // explicitly, so without this every same-origin iframe (not just

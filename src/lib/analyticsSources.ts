@@ -5,14 +5,13 @@ import { getAnalyticsSettings } from "@/lib/analyticsSettings";
 import { rangeBounds, type RangeKey } from "@/lib/analyticsClassify";
 
 // External analytics and search sources (GA4, Search Console, Bing,
-// Yandex Webmaster, Microsoft Clarity). Each one is fetched live ONLY when
+// Yandex Webmaster). Each one is fetched live ONLY when
 // the owner clicks "Refresh" for a source and date range in
 // /console/analytics, never on a schedule or an ordinary page view. The
 // result is stored in analytics_cache under "<source>:<range>", and every
-// normal page view reads that copy back. Clarity additionally has a hard
-// daily quota (10 export calls per project), enforced in analytics_api_quota.
+// normal page view reads that copy back.
 
-export const EXTERNAL_SOURCES = ["ga4", "search_console", "bing", "yandex", "clarity"] as const;
+export const EXTERNAL_SOURCES = ["ga4", "search_console", "bing", "yandex"] as const;
 export type ExternalSource = (typeof EXTERNAL_SOURCES)[number];
 export function isExternalSource(v: unknown): v is ExternalSource {
   return typeof v === "string" && (EXTERNAL_SOURCES as readonly string[]).includes(v);
@@ -242,76 +241,9 @@ async function fetchYandex(range: RangeKey): Promise<SourceResult> {
   }
 }
 
-// ── Microsoft Clarity ───────────────────────────────────────────────────
-const CLARITY_DAILY_CAP = 10; // Clarity's documented per-project daily limit
-const CLARITY_CALLS_PER_REFRESH = 2;
-
-async function clarityCallsToday(): Promise<number> {
-  const r = await pool.query("SELECT calls FROM analytics_api_quota WHERE source = 'clarity' AND day = (now() AT TIME ZONE 'UTC')::date");
-  return Number(r.rows[0]?.calls || 0);
-}
-
-async function bumpClarityQuota(n: number) {
-  await pool.query(
-    `INSERT INTO analytics_api_quota (source, day, calls) VALUES ('clarity', (now() AT TIME ZONE 'UTC')::date, $1)
-     ON CONFLICT (source, day) DO UPDATE SET calls = analytics_api_quota.calls + $1`,
-    [n],
-  );
-}
-
-type ClarityMetric = { metricName: string; information: Record<string, string | number | null>[] };
-
-async function fetchClarity(range: RangeKey): Promise<SourceResult> {
-  const settings = await getAnalyticsSettings();
-  const token = settings.clarityApiToken;
-  if (!token) return { error: "Clarity API token not configured. Add it under Connections." };
-  const used = await clarityCallsToday();
-  if (used + CLARITY_CALLS_PER_REFRESH > CLARITY_DAILY_CAP) {
-    return { error: `Clarity's daily limit is ${CLARITY_DAILY_CAP} API calls and ${used} were used today (UTC). Showing the last saved copy.` };
-  }
-  // The Clarity export API only covers the last 1 to 3 days.
-  const numOfDays = range === "today" ? 1 : range === "yesterday" ? 2 : 3;
-  const call = async (dimension?: string) => {
-    const qs = new URLSearchParams({ numOfDays: String(numOfDays) });
-    if (dimension) qs.set("dimension1", dimension);
-    const res = await fetch(`https://www.clarity.ms/export-data/api/v1/project-live-insights?${qs}`, {
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(`Clarity API ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    return (await res.json()) as ClarityMetric[];
-  };
-  try {
-    await bumpClarityQuota(CLARITY_CALLS_PER_REFRESH);
-    const [overall, byUrl] = await Promise.all([call(), call("URL").catch(() => [] as ClarityMetric[])]);
-    const metrics: Record<string, Record<string, string | number | null>> = {};
-    for (const m of overall) metrics[m.metricName] = m.information?.[0] || {};
-    const pages = new Map<string, Row>();
-    for (const m of byUrl) {
-      for (const info of m.information || []) {
-        const url = String(info.Url || info.URL || "");
-        if (!url) continue;
-        const row = pages.get(url) || { url };
-        const val = info.sessionsCount ?? info.totalSessionCount ?? info.averageScrollDepth ?? info.activeTime ?? info.subTotal;
-        if (val !== undefined && val !== null) row[m.metricName] = Number(val) || 0;
-        pages.set(url, row);
-      }
-    }
-    return {
-      days: numOfDays,
-      metrics,
-      pages: [...pages.values()].sort((a, z) => Number(z.Traffic || 0) - Number(a.Traffic || 0)).slice(0, 25),
-      callsUsedToday: used + CLARITY_CALLS_PER_REFRESH,
-      note: `Clarity's API only returns the last ${numOfDays === 1 ? "24 hours" : `${numOfDays} days`}. Recordings and heatmaps are in the Clarity dashboard.`,
-    };
-  } catch (e) {
-    return errorOf(e, "Clarity fetch failed.");
-  }
-}
-
 // ── Cache ───────────────────────────────────────────────────────────────
 const FETCHERS: Record<ExternalSource, (r: RangeKey) => Promise<SourceResult>> = {
-  ga4: fetchGA4, search_console: fetchSearchConsole, bing: fetchBing, yandex: fetchYandex, clarity: fetchClarity,
+  ga4: fetchGA4, search_console: fetchSearchConsole, bing: fetchBing, yandex: fetchYandex,
 };
 
 export type CachedSource = SourceResult & { fetchedAt?: string; stale?: boolean };
