@@ -4,7 +4,7 @@ import { isRangeKey } from "@/lib/analyticsClassify";
 import { getFirstPartyReport } from "@/lib/analyticsReports";
 import { getCachedSources } from "@/lib/analyticsSources";
 import { publicAnalyticsSettings } from "@/lib/analyticsSettings";
-import { AI_PROVIDERS, availableAiProviders, latestSummary } from "@/lib/analyticsAi";
+import { availableAiModels, latestSummary } from "@/lib/analyticsAi";
 import { clientIp, isExcludedIp } from "@/lib/analyticsTracking";
 
 /** Everything the analytics page shows for one range. First-party numbers
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   ]);
   return NextResponse.json({
     range, report, external, settings, summary,
-    aiProviders: availableAiProviders().map((p) => ({ id: p, label: AI_PROVIDERS[p].label })),
+    aiModels: availableAiModels(),
     me: { ip, ipExcluded },
   });
 }

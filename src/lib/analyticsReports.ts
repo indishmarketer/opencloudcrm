@@ -1,5 +1,24 @@
 import { pool } from "@/lib/db";
 import { CHANNEL_LABELS, rangeBounds, type Channel, type RangeKey } from "@/lib/analyticsClassify";
+import { CONTACT_SOURCE_LABELS } from "@/lib/contacts";
+
+/** Groups every URL (including pages added later) into a site section by
+ * its path prefix, so the report stays readable as the site grows. */
+const SECTION_SQL = (col: string) => `CASE
+  WHEN ${col} = '/' THEN 'Home'
+  WHEN ${col} LIKE '/blog%' OR ${col} LIKE '/author%' THEN 'Blog'
+  WHEN ${col} LIKE '/courses%' OR ${col} LIKE '/account/courses%' THEN 'Courses'
+  WHEN ${col} LIKE '/tools%' THEN 'Tools directory'
+  WHEN ${col} LIKE '/servers%' THEN 'Server finder'
+  WHEN ${col} LIKE '/guides%' THEN 'Free guides'
+  WHEN ${col} LIKE '/newsletter%' OR ${col} LIKE '/new-newsletter%' THEN 'Newsletter'
+  WHEN ${col} LIKE '/contact%' OR ${col} LIKE '/book%' THEN 'Contact & booking'
+  WHEN ${col} LIKE '/f/%' THEN 'Forms'
+  WHEN ${col} ~ '^/(signup|login|verify|verify-email|forgot-password|reset-password|oauth)' THEN 'Sign up & login'
+  WHEN ${col} LIKE '/account%' THEN 'Member area'
+  WHEN ${col} LIKE '/reviews%' THEN 'Reviews'
+  WHEN ${col} ~ '^/(privacy-policy|terms|refund-policy)' THEN 'Legal'
+  ELSE 'Other pages' END`;
 
 // Reports over the first-party analytics tables. Everything here is a plain
 // database read, so the dashboard can recompute on every view at no API cost.
@@ -145,12 +164,55 @@ async function daily(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
     `SELECT to_char(s.started_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day,
             count(*) AS sessions, count(DISTINCT s.visitor_id) AS visitors,
-            count(*) FILTER (WHERE s.lead_type = 'new') AS leads
+            count(*) FILTER (WHERE s.lead_type = 'new') AS leads,
+            COALESCE(sum(s.pageviews), 0) AS pageviews
      FROM analytics_sessions s WHERE s.started_at >= $1 AND s.started_at < $2 AND ${vis}
      GROUP BY 1 ORDER BY 1`,
     [start, end],
   );
-  return rows.map((r) => ({ day: r.day as string, sessions: num(r.sessions), visitors: num(r.visitors), leads: num(r.leads) }));
+  return rows.map((r) => ({ day: r.day as string, sessions: num(r.sessions), visitors: num(r.visitors), leads: num(r.leads), pageviews: num(r.pageviews) }));
+}
+
+async function sections(vis: Vis, start: Date, end: Date) {
+  const { rows } = await pool.query(
+    `SELECT ${SECTION_SQL("p.path")} AS section, count(*) AS views, count(DISTINCT p.visitor_id) AS visitors,
+            avg(p.engaged_ms) FILTER (WHERE p.engaged_ms > 0) AS avg_ms,
+            count(DISTINCT p.path) AS pages
+     FROM analytics_pageviews p JOIN analytics_sessions s ON s.id = p.session_id
+     WHERE p.started_at >= $1 AND p.started_at < $2 AND ${vis}
+     GROUP BY 1 ORDER BY views DESC`,
+    [start, end],
+  );
+  const leads = await pool.query(
+    `SELECT ${SECTION_SQL("e.path")} AS section, count(*) AS leads
+     FROM analytics_events e JOIN analytics_sessions s ON s.id = e.session_id
+     WHERE ${vis} AND e.type = 'identify' AND e.label = 'new' AND e.occurred_at >= $1 AND e.occurred_at < $2
+     GROUP BY 1`,
+    [start, end],
+  );
+  const leadMap = new Map(leads.rows.map((r) => [r.section as string, num(r.leads)]));
+  return rows.map((r) => ({
+    section: r.section as string, views: num(r.views), visitors: num(r.visitors), pages: num(r.pages),
+    avgReadSeconds: Math.round(num(r.avg_ms) / 1000), leads: leadMap.get(r.section as string) || 0,
+  }));
+}
+
+/** How new contacts came in during the range, from the CRM itself (covers
+ * forms, newsletter, guides, account signups, courses, meetings...). */
+async function signupSources(start: Date, end: Date) {
+  const { rows } = await pool.query(
+    `SELECT COALESCE(source, 'synced') AS source, count(*) AS contacts,
+            mode() WITHIN GROUP (ORDER BY source_detail) AS top_detail
+     FROM contacts WHERE created_at >= $1 AND created_at < $2
+     GROUP BY 1 ORDER BY contacts DESC`,
+    [start, end],
+  );
+  return rows.map((r) => ({
+    source: r.source as string,
+    label: (CONTACT_SOURCE_LABELS as Record<string, string>)[r.source as string] || (r.source === "synced" ? "Imported / synced" : String(r.source)),
+    contacts: num(r.contacts),
+    topDetail: r.top_detail as string | null,
+  }));
 }
 
 async function hourly(vis: Vis, start: Date, end: Date) {
@@ -407,7 +469,7 @@ type BaseReport = Awaited<ReturnType<typeof buildBaseReport>>;
 async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
   const b = rangeBounds(range);
   const v = visibility(includeInternal);
-  const [current, previous, out, outPrev, channels, sources, campaigns, countries, cities, landingPages, pageRows, clickRows, devices, browsers, dailyRows, hourlyRows, cFunnel, sFunnel, trackingSince] =
+  const [current, previous, out, outPrev, channels, sources, campaigns, countries, cities, landingPages, pageRows, clickRows, devices, browsers, dailyRows, hourlyRows, cFunnel, sFunnel, sectionRows, signupRows, trackingSince] =
     await Promise.all([
       kpis(v, b.start, b.end), kpis(v, b.prevStart, b.prevEnd),
       outcomes(b.start, b.end), outcomes(b.prevStart, b.prevEnd),
@@ -425,6 +487,8 @@ async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
       hourly(v, b.start, b.end),
       contactFunnel(b.start, b.end),
       siteFunnel(v, b.start, b.end),
+      sections(v, b.start, b.end),
+      signupSources(b.start, b.end),
       pool.query(
         `SELECT min(started_at) AS since,
                 (SELECT count(*) FROM analytics_sessions WHERE is_internal AND started_at >= $1 AND started_at < $2) AS test_visits
@@ -445,6 +509,7 @@ async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
     pages: pageRows, clicks: clickRows, devices, browsers,
     daily: dailyRows, hourly: hourlyRows,
     contactFunnel: cFunnel, siteFunnel: sFunnel,
+    sections: sectionRows, signupSources: signupRows,
   };
 }
 
