@@ -1,25 +1,30 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { getCachedAnalytics, refreshAllAnalytics } from "@/lib/analyticsSources";
+import { isRangeKey } from "@/lib/analyticsClassify";
+import { getFirstPartyReport } from "@/lib/analyticsReports";
+import { getCachedSources } from "@/lib/analyticsSources";
+import { publicAnalyticsSettings } from "@/lib/analyticsSettings";
+import { AI_PROVIDERS, availableAiProviders, latestSummary } from "@/lib/analyticsAi";
+import { clientIp, isExcludedIp } from "@/lib/analyticsTracking";
 
-/** Returns the last dump on file, no external API calls -- this is what
- * the analytics page loads by default so there's always something to
- * show, never a "click to load" empty state. */
-export async function GET() {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const { ga4, searchConsole, bing } = await getCachedAnalytics();
-  return NextResponse.json({ ga4, searchConsole, bing });
-}
-
-/** Only called when the owner clicks "Refresh" -- these platforms have
- * real rate/quota limits, so nothing here ever
- * runs on a schedule or on an ordinary page view. */
-export async function POST() {
-  const isAdmin = await getAdminSession();
-  if (!isAdmin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const data = await refreshAllAnalytics();
-  return NextResponse.json(data);
+/** Everything the analytics page shows for one range. First-party numbers
+ * are computed from our own tables; external sources are the last saved
+ * copy for that range. No external API is called here. */
+export async function GET(req: NextRequest) {
+  if (!(await getAdminSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const rangeParam = req.nextUrl.searchParams.get("range");
+  const range = isRangeKey(rangeParam) ? rangeParam : "7d";
+  const ip = clientIp(req.headers);
+  const [report, external, settings, summary, ipExcluded] = await Promise.all([
+    getFirstPartyReport(range),
+    getCachedSources(range),
+    publicAnalyticsSettings(),
+    latestSummary(range),
+    isExcludedIp(ip).catch(() => false),
+  ]);
+  return NextResponse.json({
+    range, report, external, settings, summary,
+    aiProviders: availableAiProviders().map((p) => ({ id: p, label: AI_PROVIDERS[p].label })),
+    me: { ip, ipExcluded },
+  });
 }

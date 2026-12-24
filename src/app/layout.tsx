@@ -258,8 +258,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               ` : ""}
 
               var trackingLoaded = false;
+              function isInternalVisit() {
+                return window.__imInternal || document.cookie.indexOf('im_internal=') !== -1;
+              }
               function loadTrackingScripts() {
                 if (trackingLoaded) return;
+                // The owner's own visits (console login or an excluded IP,
+                // flagged by /api/a/e) never load GA4 or Meta, so their
+                // numbers only count real visitors.
+                if (isInternalVisit()) return;
                 trackingLoaded = true;
                 clearTimeout(fallbackTimer);
 

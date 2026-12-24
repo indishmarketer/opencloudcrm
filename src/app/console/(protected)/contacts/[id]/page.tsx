@@ -16,6 +16,7 @@ import ContactMarketingToggle from "@/components/ContactMarketingToggle";
 import ContactNotes from "@/components/ContactNotes";
 import ContactWhatsAppToggle from "@/components/ContactWhatsAppToggle";
 import { countryName } from "@/lib/countries";
+import ContactWebsiteJourney from "@/components/ContactWebsiteJourney";
 import { listContactFormDetails } from "@/lib/formSubmission";
 
 function parseContactId(id: string): { contactId: number | null; userId: number | null; email: string | null } {
@@ -483,6 +484,8 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             : null
         }
       />
+
+      <ContactWebsiteJourney contactId={contactId} />
 
       <section className="rounded-2xl border border-line bg-paper p-6">
         <h2 className="font-display text-lg font-semibold">Notes</h2>

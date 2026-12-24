@@ -20,6 +20,6 @@ export async function POST(req: NextRequest) {
   const country = parsed.success ? normalizeCountry(parsed.data.country) : null;
   if (!country) return NextResponse.json({ error: "Choose a country from the list." }, { status: 400 });
 
-  await ensureContact({ email: session.email, userId: session.userId, country, countrySource: "self" });
+  await ensureContact({ email: session.email, userId: session.userId, country, countrySource: "self", linkVisitor: true });
   return NextResponse.json({ ok: true, country });
 }

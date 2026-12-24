@@ -3,8 +3,10 @@ import { pool } from "@/lib/db";
 import { verifyEmailClickToken } from "@/lib/emailOpenTracking";
 import { BURST_WINDOW_SECONDS, classifyEmailClick } from "@/lib/emailClickFilter";
 import { SITE_URL as FALLBACK } from "@/lib/liveSiteUrl";
+import { EMAIL_CLICK_COOKIE, signEmailClick } from "@/lib/analyticsTracking";
 
 async function handle(req: NextRequest) {
+  let humanContactId: number | null = null;
   const tracking = await verifyEmailClickToken(req.nextUrl.searchParams.get("t") || "");
   if (!tracking) return NextResponse.redirect(FALLBACK);
 
@@ -60,6 +62,7 @@ async function handle(req: NextRequest) {
            `redirect:clicked:${tracking.deliveryId}:${new Date().toISOString().slice(0, 10)}:${tracking.target}`],
         );
         if (row.contact_id) {
+          humanContactId = Number(row.contact_id);
           await pool.query("UPDATE contacts SET last_engaged_at = now(), updated_at = now() WHERE id = $1", [row.contact_id]);
         }
       }
@@ -69,7 +72,13 @@ async function handle(req: NextRequest) {
   }
 
   // Everyone, scanner or person, still gets the real destination.
-  return NextResponse.redirect(tracking.target);
+  const res = NextResponse.redirect(tracking.target);
+  // Lets website analytics recognise this person and credit the visit to
+  // email when the link lands on our own site.
+  if (humanContactId && req.method === "GET") {
+    res.cookies.set(EMAIL_CLICK_COOKIE, signEmailClick(humanContactId), { path: "/", maxAge: 600, sameSite: "lax", secure: true, httpOnly: true });
+  }
+  return res;
 }
 
 export const GET = handle;

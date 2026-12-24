@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyChannel, cleanPath, isBotUserAgent, parseUserAgent, rangeBounds } from "../src/lib/analyticsClassify.ts";
+
+const SITE = "example.com";
+
+test("classifyChannel: referrer-based grouping", () => {
+  assert.equal(classifyChannel({ referrer: "https://www.google.com/", siteHost: SITE }).channel, "organic_search");
+  assert.equal(classifyChannel({ referrer: "https://yandex.ru/search?text=x", siteHost: SITE }).source, "yandex");
+  assert.equal(classifyChannel({ referrer: "https://chatgpt.com/", siteHost: SITE }).channel, "ai_assistant");
+  assert.equal(classifyChannel({ referrer: "https://www.perplexity.ai/search", siteHost: SITE }).source, "perplexity");
+  assert.equal(classifyChannel({ referrer: "https://gemini.google.com/app", siteHost: SITE }).channel, "ai_assistant");
+  assert.equal(classifyChannel({ referrer: "https://l.facebook.com/", siteHost: SITE }).channel, "organic_social");
+  assert.equal(classifyChannel({ referrer: "https://t.co/abc", siteHost: SITE }).source, "x");
+  assert.equal(classifyChannel({ referrer: "https://www.youtube.com/", siteHost: SITE }).channel, "video");
+  assert.equal(classifyChannel({ referrer: "https://blog.other.org/post", siteHost: SITE }).channel, "referral");
+  assert.equal(classifyChannel({ referrer: "https://www.example.com/blog", siteHost: SITE }).channel, "internal");
+  assert.equal(classifyChannel({ referrer: null, siteHost: SITE }).channel, "direct");
+});
+
+test("classifyChannel: UTM and click ids win over the referrer", () => {
+  assert.equal(classifyChannel({ referrer: "https://www.google.com/", utmSource: "newsletter", utmMedium: "email" }).channel, "email");
+  assert.equal(classifyChannel({ utmSource: "google", utmMedium: "cpc" }).channel, "paid_search");
+  assert.equal(classifyChannel({ clickId: "gclid" }).channel, "paid_search");
+  assert.equal(classifyChannel({ clickId: "msclkid" }).source, "bing");
+  assert.equal(classifyChannel({ utmSource: "facebook", utmMedium: "paid_social" }).channel, "paid_social");
+  assert.equal(classifyChannel({ utmSource: "linkedin" }).channel, "organic_social");
+  assert.equal(classifyChannel({ utmSource: "chatgpt.com" }).channel, "ai_assistant");
+  assert.equal(classifyChannel({ utmSource: "youtube" }).channel, "video");
+  assert.equal(classifyChannel({ utmSource: "partner-site" }).channel, "referral");
+  assert.equal(classifyChannel({ clickId: "fbclid" }).channel, "organic_social");
+});
+
+test("isBotUserAgent", () => {
+  assert.equal(isBotUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"), true);
+  assert.equal(isBotUserAgent("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/120.0 Safari/537.36"), true);
+  assert.equal(isBotUserAgent(""), true);
+  assert.equal(isBotUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"), false);
+});
+
+test("parseUserAgent", () => {
+  const iphone = parseUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1");
+  assert.deepEqual(iphone, { device: "mobile", browser: "Safari", os: "iOS" });
+  const win = parseUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0");
+  assert.deepEqual(win, { device: "desktop", browser: "Edge", os: "Windows" });
+  assert.equal(parseUserAgent("Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 Chrome/131.0 Safari/537.36").device, "tablet");
+});
+
+test("cleanPath strips queries, hashes and trailing slashes", () => {
+  assert.equal(cleanPath("/blog/post/?utm_source=x#top"), "/blog/post");
+  assert.equal(cleanPath("https://example.com/a/b?token=secret"), "/a/b");
+  assert.equal(cleanPath(""), "/");
+  assert.equal(cleanPath("/"), "/");
+});
+
+test("rangeBounds uses India calendar days", () => {
+  // 2026-12-24 10:00 IST = 04:30 UTC
+  const now = new Date("2026-12-24T04:30:00Z");
+  const today = rangeBounds("today", now);
+  assert.equal(today.start.toISOString(), "2026-12-23T18:30:00.000Z");
+  assert.equal(today.startDate, "2026-12-24");
+  const y = rangeBounds("yesterday", now);
+  assert.equal(y.startDate, "2026-12-23");
+  assert.equal(y.endDate, "2026-12-23");
+  assert.equal(y.end.toISOString(), "2026-12-23T18:30:00.000Z");
+  const w = rangeBounds("7d", now);
+  assert.equal(w.startDate, "2026-12-18");
+  assert.equal(w.prevEnd.toISOString(), w.start.toISOString());
+});

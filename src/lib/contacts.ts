@@ -70,6 +70,10 @@ export async function ensureContact(
     /** More source labels to record alongside, e.g. the page someone came
      * from before creating an account. */
     extraSources?: ContactSourceEntry[];
+    /** Link the requesting browser's website history to this contact.
+     * Defaults to on for first-party captures (forms, signups, ...) and off
+     * for system sources, where the request may belong to someone else. */
+    linkVisitor?: boolean;
   },
   db: Queryable = pool,
 ): Promise<number> {
@@ -139,6 +143,15 @@ export async function ensureContact(
        ON CONFLICT DO NOTHING`,
       [contactId, sourceEntries.map((entry) => entry.label), sourceEntries.map((entry) => entry.path)],
     ).catch((error) => console.error("recording contact source failed (non-fatal):", error));
+  }
+  // Website journey: link this browser's analytics history to the contact.
+  // Only when using the shared pool, never inside a caller's transaction.
+  const linkVisitor = input.linkVisitor ??
+    (!!input.source && !["email", "synced", "webhook", "event", "payment", "review"].includes(input.source));
+  if (db === pool && contactId && linkVisitor) {
+    await import("@/lib/analyticsTracking")
+      .then((m) => m.linkCurrentVisitorToContact(contactId))
+      .catch(() => {});
   }
   return contactId;
 }

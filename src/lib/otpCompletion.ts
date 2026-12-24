@@ -62,7 +62,7 @@ export async function completeNewsletterVerification(email: string, payload?: Re
 async function saveFormCountry(email: string, name: string | null, userId: number | null, raw: unknown): Promise<void> {
   const country = normalizeCountry(raw);
   if (!country) return;
-  await ensureContact({ email, name, userId, country, countrySource: "ip" }).catch((err) =>
+  await ensureContact({ email, name, userId, country, countrySource: "ip", linkVisitor: true }).catch((err) =>
     console.error("saving form country failed (non-fatal):", err),
   );
 }

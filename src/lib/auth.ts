@@ -148,6 +148,14 @@ export async function createAdminSession(email: string) {
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
+  // Marks this browser as the owner's for a year, so website analytics,
+  // GA4 and Meta skip it even after the console session expires.
+  store.set("im_internal", "1", {
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
 }
 
 /** Re-validates against the current authorized-admin list on every call

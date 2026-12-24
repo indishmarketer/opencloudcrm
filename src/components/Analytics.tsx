@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ATTRIBUTION_COOKIE } from "@/lib/attribution";
+import { trackPageview } from "@/lib/siteTracker";
 
 declare global {
   interface Window {
@@ -63,6 +64,11 @@ export default function Analytics() {
     captureAttribution(searchParams);
     refreshTrackingCookies(searchParams.get("fbclid"));
   }, [pathname, searchParams]);
+
+  useEffect(() => {
+    if (pathname.startsWith("/console")) return;
+    trackPageview(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (pathname.startsWith("/console")) return;
