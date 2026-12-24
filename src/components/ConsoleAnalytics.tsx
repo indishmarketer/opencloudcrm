@@ -579,6 +579,14 @@ function SourceStatus({ ext }: { ext: Ext | undefined }) {
 }
 
 type SearchRow = { query?: string; page?: string; country?: string; device?: string; clicks: number; impressions: number; ctr?: number; position?: number };
+/** Search engines report full URLs. The www site shows as a bare path; any
+ * other host (the non-www domain, a subdomain) keeps its host so the two
+ * versions of the same path don't look like duplicate rows. */
+function shortUrl(u: string) {
+  const m = u.match(/^https?:\/\/([^/]+)(.*)$/);
+  if (!m) return u || "/";
+  return m[1].startsWith("www.") ? m[2] || "/" : `${m[1]}${m[2] || "/"}`;
+}
 const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
 
 function SearchTables({ ext, withCtr }: { ext: Ext; withCtr?: boolean }) {
@@ -602,7 +610,7 @@ function SearchTables({ ext, withCtr }: { ext: Ext; withCtr?: boolean }) {
         {!!pages.length && (
           <div>
             <h3 className="mb-2 text-sm font-medium">Top pages</h3>
-            <Table columns={[{ label: "Page" }, ...cols.slice(1)]} rows={pages.slice(0, 25).map((q) => [String(q.page).replace(/^https?:\/\/[^/]+/, "") || "/", fmt(q.clicks), fmt(q.impressions), pct(q.ctr ?? q.clicks / Math.max(1, q.impressions)), q.position ?? "-"])} />
+            <Table columns={[{ label: "Page" }, ...cols.slice(1)]} rows={pages.slice(0, 25).map((q) => [shortUrl(String(q.page)), fmt(q.clicks), fmt(q.impressions), pct(q.ctr ?? q.clicks / Math.max(1, q.impressions)), q.position ?? "-"])} />
           </div>
         )}
       </div>
@@ -636,9 +644,9 @@ function Search({ data, range, onExternal }: { data: Payload; range: RangeKey; o
         {gsc?.fetchedAt && <SearchTables ext={gsc} withCtr />}
         {gsc?.fetchedAt && arr<SearchRow>(gsc.countries).length > 0 && (
           <div className="mt-6">
-            <h3 className="mb-2 text-sm font-medium">Search clicks by country</h3>
+            <h3 className="mb-2 text-sm font-medium">Search clicks by country (3-letter codes)</h3>
             <Table columns={[{ label: "Country" }, { label: "Clicks", align: "right" }, { label: "Impr.", align: "right" }]}
-              rows={arr<SearchRow>(gsc.countries).map((c) => [countryName(String(c.country).toUpperCase().slice(0, 2)) || c.country, fmt(c.clicks), fmt(c.impressions)])} />
+              rows={arr<SearchRow>(gsc.countries).map((c) => [String(c.country).toUpperCase(), fmt(c.clicks), fmt(c.impressions)])} />
           </div>
         )}
       </Card>
