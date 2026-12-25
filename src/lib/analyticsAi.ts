@@ -20,58 +20,24 @@ export function isAiProvider(v: unknown): v is AiProvider {
   return typeof v === "string" && v in AI_PROVIDERS;
 }
 
-// Providers retire models often (a hard-coded list went stale within
-// weeks), so the choices come from each provider's own model list, cached
-// for an hour, filtered to text chat models and newest first.
-let modelCache: { at: number; models: ModelOption[] } | null = null;
+// A short, deliberately inexpensive list (Dec 2026 prices per 1M tokens,
+// input / output). A summary is ~10k tokens in and ~1k out, so Luna costs
+// about $0.002 per summary, Terra ~$0.02, Sol ~$0.04. Flagship models
+// (e.g. gpt-6.3-astra at $8 / $40) are left out on purpose. First = default.
+const MODELS: ModelOption[] = [
+  { provider: "openai", model: "gpt-6-luna", label: "OpenAI GPT-6 Luna (cheapest, ~$0.002)" },
+  { provider: "openai", model: "gpt-6.1-terra", label: "OpenAI GPT-6.1 Terra (balanced, ~$0.02)" },
+  { provider: "openai", model: "gpt-6.2-sol", label: "OpenAI GPT-6.2 Sol (best of the three, ~$0.04)" },
+  { provider: "anthropic", model: "claude-haiku-4-5", label: "Claude Haiku 4.5 (low cost)" },
+];
 
-const OPENAI_SKIP = /(audio|realtime|tts|transcribe|whisper|image|dall-e|embedding|moderation|search|instruct|codex|computer-use|babbage|davinci|-\d{4}-\d{2}-\d{2}$|-\d{4}$)/;
-
-async function listProviderModels(provider: AiProvider, key: string): Promise<string[]> {
-  const signal = AbortSignal.timeout(10_000);
-  if (provider === "openai") {
-    const res = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${key}` }, signal });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return (data.data || [])
-      .filter((m: { id: string }) => /^(gpt-|o\d)/.test(m.id) && !OPENAI_SKIP.test(m.id))
-      .sort((x: { created: number }, y: { created: number }) => y.created - x.created)
-      .map((m: { id: string }) => m.id);
-  }
-  if (provider === "anthropic") {
-    const res = await fetch("https://api.anthropic.com/v1/models?limit=50", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" }, signal });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return (data.data || []).map((m: { id: string }) => m.id);
-  }
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", { headers: { "x-goog-api-key": key }, signal });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data.models || [])
-    .filter((m: { name: string; supportedGenerationMethods?: string[] }) =>
-      m.supportedGenerationMethods?.includes("generateContent") && /^models\/gemini-/.test(m.name) && !/(image|tts|audio|live|embedding|vision)/.test(m.name))
-    .map((m: { name: string }) => m.name.replace(/^models\//, ""))
-    .reverse();
-}
-
-/** Provider/model choices for the console, only for keys that are set. */
+/** Model choices for the console, only for providers whose key is set. */
 export async function availableAiModels(): Promise<ModelOption[]> {
-  if (modelCache && Date.now() - modelCache.at < 3600_000) return modelCache.models;
-  const lists = await Promise.all(
-    (Object.keys(AI_PROVIDERS) as AiProvider[]).map(async (provider) => {
-      const key = process.env[AI_PROVIDERS[provider].keyEnv];
-      if (!key) return [];
-      const ids = await listProviderModels(provider, key).catch(() => [] as string[]);
-      return ids.slice(0, 12).map((model) => ({ provider, model, label: `${AI_PROVIDERS[provider].label}: ${model}` }));
-    }),
-  );
-  const models = lists.flat();
-  if (models.length) modelCache = { at: Date.now(), models };
-  return models;
+  return MODELS.filter((m) => !!process.env[AI_PROVIDERS[m.provider].keyEnv]);
 }
 
 export async function isModelFor(provider: AiProvider, model: unknown): Promise<boolean> {
-  return typeof model === "string" && (await availableAiModels()).some((m) => m.provider === provider && m.model === model);
+  return (await availableAiModels()).some((m) => m.provider === provider && m.model === model);
 }
 
 function trimArrays(value: unknown, max = 10): unknown {
