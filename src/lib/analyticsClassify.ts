@@ -189,14 +189,16 @@ export function cleanPath(raw: string | null | undefined): string {
 }
 
 export const RANGE_KEYS = ["today", "yesterday", "7d", "28d", "90d"] as const;
-export type RangeKey = (typeof RANGE_KEYS)[number];
-export const RANGE_LABELS: Record<RangeKey, string> = {
+export type PresetRange = (typeof RANGE_KEYS)[number];
+/** A preset, or a custom span written "c:YYYY-MM-DD:YYYY-MM-DD" (IST days,
+ * both ends inclusive). One string keeps URLs, caches and saved AI
+ * summaries keyed the same way for presets and custom periods. */
+export type RangeKey = PresetRange | `c:${string}`;
+export const RANGE_LABELS: Record<PresetRange, string> = {
   today: "Today", yesterday: "Yesterday", "7d": "Last 7 days", "28d": "Last 28 days", "90d": "Last 90 days",
 };
-
-export function isRangeKey(v: unknown): v is RangeKey {
-  return typeof v === "string" && (RANGE_KEYS as readonly string[]).includes(v);
-}
+const CUSTOM_RE = /^c:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/;
+const MAX_CUSTOM_DAYS = 400;
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
@@ -206,22 +208,63 @@ function istMidnightUtc(now: Date, daysBack: number): Date {
   return new Date(midnightIst - IST_OFFSET_MS);
 }
 
+/** Midnight IST at the start of a YYYY-MM-DD day, as a UTC instant. */
+function istDayStart(ymd: string): Date {
+  return new Date(Date.parse(`${ymd}T00:00:00Z`) - IST_OFFSET_MS);
+}
+
+const ymdOf = (d: Date) => new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+
+export function customRange(from: string, to: string): RangeKey {
+  return `c:${from}:${to}`;
+}
+
+export function parseCustomRange(range: string): { from: string; to: string } | null {
+  const m = CUSTOM_RE.exec(range);
+  if (!m) return null;
+  const [, from, to] = m;
+  const f = istDayStart(from), t = istDayStart(to);
+  if (Number.isNaN(f.getTime()) || Number.isNaN(t.getTime()) || ymdOf(f) !== from || ymdOf(t) !== to) return null;
+  if (t < f || (t.getTime() - f.getTime()) / 86400000 + 1 > MAX_CUSTOM_DAYS) return null;
+  return { from, to };
+}
+
+export function isRangeKey(v: unknown): v is RangeKey {
+  if (typeof v !== "string") return false;
+  return (RANGE_KEYS as readonly string[]).includes(v) || parseCustomRange(v) !== null;
+}
+
+export function rangeLabel(range: RangeKey): string {
+  const c = parseCustomRange(range);
+  if (!c) return RANGE_LABELS[range as PresetRange];
+  const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return c.from === c.to ? fmt(c.from) : `${fmt(c.from)} to ${fmt(c.to)}`;
+}
+
 /** Date bounds for a range, using IST calendar days (the owner's timezone).
  * "7d" means the last 7 full days including today. Also returns the
  * equally long previous period, for "vs previous" comparisons, and the
  * YYYY-MM-DD dates external APIs want. */
 export function rangeBounds(range: RangeKey, now = new Date()) {
-  const days = range === "today" || range === "yesterday" ? 1 : Number(range.replace("d", ""));
-  const start = range === "yesterday" ? istMidnightUtc(now, 1) : istMidnightUtc(now, days - 1);
-  const end = range === "yesterday" ? istMidnightUtc(now, 0) : now;
-  const spanMs = days * 86400000;
-  const prevStart = new Date(start.getTime() - spanMs);
-  const prevEnd = start;
-  const ymd = (d: Date) => new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
-  return {
-    days,
-    start, end, prevStart, prevEnd,
-    startDate: ymd(start),
-    endDate: range === "yesterday" ? ymd(new Date(end.getTime() - 1)) : ymd(now),
-  };
+  const custom = parseCustomRange(range);
+  let days: number, start: Date, end: Date, endDate: string;
+  if (custom) {
+    start = istDayStart(custom.from);
+    const dayAfter = new Date(istDayStart(custom.to).getTime() + 86400000);
+    end = dayAfter < now ? dayAfter : now;
+    days = Math.round((dayAfter.getTime() - start.getTime()) / 86400000);
+    endDate = custom.to;
+  } else if (range === "yesterday") {
+    days = 1;
+    start = istMidnightUtc(now, 1);
+    end = istMidnightUtc(now, 0);
+    endDate = ymdOf(new Date(end.getTime() - 1));
+  } else {
+    days = range === "today" ? 1 : Number(range.replace("d", ""));
+    start = istMidnightUtc(now, days - 1);
+    end = now;
+    endDate = ymdOf(now);
+  }
+  const prevStart = new Date(start.getTime() - days * 86400000);
+  return { days, start, end, prevStart, prevEnd: start, startDate: ymdOf(start), endDate };
 }

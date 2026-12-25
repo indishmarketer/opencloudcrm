@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import BrandSelect from "@/components/BrandSelect";
+import BrandDatePicker from "@/components/BrandDatePicker";
+import { customRange, parseCustomRange, rangeLabel, type PresetRange, type RangeKey } from "@/lib/analyticsClassify";
+import { ANALYTICS_VIEW_COOKIE, type AnalyticsTab } from "@/lib/analyticsView";
 import { countryName } from "@/lib/countries";
 import { BLUE, Donut, HourlyBars, SERIES, Sparkline, TrendArea } from "@/components/ConsoleAnalyticsCharts";
 
 // ── Types (mirror src/lib/analyticsReports.ts) ──────────────────────────
-type RangeKey = "today" | "yesterday" | "7d" | "28d" | "90d";
-const RANGES: { key: RangeKey; label: string }[] = [
+const RANGES: { key: PresetRange; label: string }[] = [
   { key: "today", label: "Today" },
   { key: "yesterday", label: "Yesterday" },
   { key: "7d", label: "7 days" },
@@ -76,7 +78,7 @@ const TABS = [
   { key: "ga4", label: "GA4 check" },
   { key: "settings", label: "Settings" },
 ] as const;
-type TabKey = (typeof TABS)[number]["key"];
+type TabKey = AnalyticsTab;
 
 // ── Formatting ──────────────────────────────────────────────────────────
 const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-IN");
@@ -408,14 +410,24 @@ const groupItems = (rows: Group[], label?: (g: Group) => string): BarItem[] =>
   }));
 
 // ── Main ────────────────────────────────────────────────────────────────
-export default function ConsoleAnalytics() {
-  const [range, setRange] = useState<RangeKey>("7d");
-  const [tab, setTab] = useState<TabKey>("overview");
+export default function ConsoleAnalytics({ initialRange, initialTab, initialIncludeTest }: { initialRange: RangeKey; initialTab: TabKey; initialIncludeTest: boolean }) {
+  const [range, setRange] = useState<RangeKey>(initialRange);
+  const [tab, setTab] = useState<TabKey>(initialTab);
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
-  const [includeTest, setIncludeTest] = useState(false);
+  const [includeTest, setIncludeTest] = useState(initialIncludeTest);
+
+  // Remember the view: in the URL (refresh, back/forward, shareable) and in a
+  // cookie (opening Analytics from the menu or after a new login).
+  useEffect(() => {
+    const qs = new URLSearchParams({ range, tab });
+    if (includeTest) qs.set("test", "1");
+    const value = qs.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}?${value}`);
+    document.cookie = `${ANALYTICS_VIEW_COOKIE}=${encodeURIComponent(value)}; path=/console; max-age=31536000; samesite=lax`;
+  }, [range, tab, includeTest]);
 
   // Plain database read: safe on every switch. External APIs are only
   // called from the explicit Refresh buttons.
@@ -448,8 +460,9 @@ export default function ConsoleAnalytics() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">Analytics</h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Every visit, read and click on your site, linked to your contacts.
-            {report?.trackingSince && <> Tracking since {new Date(report.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</>}
+            Showing <strong className="font-medium text-ink">{rangeLabel(range)}</strong>
+            {report && report.bounds.startDate !== report.bounds.endDate && !parseCustomRange(range) ? <> ({report.bounds.startDate} to {report.bounds.endDate})</> : null}
+            {report?.trackingSince && <>. Tracking since {new Date(report.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -461,7 +474,10 @@ export default function ConsoleAnalytics() {
             </span>
             Hide my test visits{report && report.testVisits > 0 ? ` (${report.testVisits})` : ""}
           </button>
-          <Segmented value={range} options={RANGES} onChange={pickRange} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented value={range} options={RANGES} onChange={pickRange} />
+            <CustomRangePicker range={range} onApply={pickRange} />
+          </div>
         </div>
       </div>
 
@@ -486,6 +502,38 @@ export default function ConsoleAnalytics() {
           {tab === "search" && <Search data={data} range={range} onExternal={mergeExternal} />}
           {tab === "ga4" && <Ga4 data={data} range={range} onExternal={mergeExternal} />}
           {tab === "settings" && <SettingsTab data={data} onChange={reload} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Custom" period: two branded date pickers in a small popover. */
+function CustomRangePicker({ range, onApply }: { range: RangeKey; onApply: (r: RangeKey) => void }) {
+  const current = parseCustomRange(range);
+  const [open, setOpen] = useState(false);
+  // Today in India, fixed when the picker first renders.
+  const [today] = useState(() => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10));
+  const [from, setFrom] = useState(current?.from || "");
+  const [to, setTo] = useState(current?.to || "");
+  const valid = !!from && !!to && from <= to;
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+        className={`rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${current ? "border-ink bg-ink text-paper" : "border-line bg-paper text-ink-soft hover:text-ink"}`}>
+        {current ? rangeLabel(range) : "Custom"}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-paper p-4 shadow-xl">
+          <p className="mb-3 text-sm font-medium">Custom period (India time)</p>
+          <div className="space-y-2">
+            <BrandDatePicker value={from} onChange={setFrom} max={to || today} ariaLabel="Start date" placeholder="Start date" fullWidth variant="input" />
+            <BrandDatePicker value={to} onChange={setTo} min={from || undefined} max={today} ariaLabel="End date" placeholder="End date" fullWidth variant="input" />
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={btn} onClick={() => setOpen(false)}>Cancel</button>
+            <button type="button" className={btnDark} disabled={!valid} onClick={() => { onApply(customRange(from, to)); setOpen(false); }}>Apply</button>
+          </div>
         </div>
       )}
     </div>
@@ -595,7 +643,7 @@ function AiSummary({ data, range, onSummary, className }: { data: Payload; range
   }
 
   return (
-    <Card title="AI summary" subtitle="A plain-English briefing of this period. Only totals are sent, never contact details." className={className}>
+    <Card title={`AI summary: ${rangeLabel(range)}`} subtitle="Covers exactly the period selected above. Only totals are sent, never contact details." className={className}>
       {!options.length ? (
         <p className="text-sm text-ink-soft">Add an OpenAI, Gemini or Anthropic API key to the server to turn this on.</p>
       ) : (

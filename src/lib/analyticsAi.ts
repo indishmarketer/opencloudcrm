@@ -1,5 +1,5 @@
 import { pool } from "@/lib/db";
-import { RANGE_LABELS, type RangeKey } from "@/lib/analyticsClassify";
+import { rangeLabel, type RangeKey } from "@/lib/analyticsClassify";
 import { getFirstPartyReport } from "@/lib/analyticsReports";
 import { getCachedSources } from "@/lib/analyticsSources";
 
@@ -109,7 +109,7 @@ async function callModel(provider: AiProvider, model: string, prompt: string): P
 async function buildPrompt(range: RangeKey) {
   const [report, external] = await Promise.all([getFirstPartyReport(range), getCachedSources(range)]);
   const payload = {
-    period: RANGE_LABELS[range],
+    period: rangeLabel(range),
     bounds: report.bounds,
     trackingSince: report.trackingSince,
     firstParty: trimArrays({ ...report, insights: undefined }, 12),
@@ -118,7 +118,7 @@ async function buildPrompt(range: RangeKey) {
       12,
     ),
   };
-  return `Analytics for ${RANGE_LABELS[range]} (${report.bounds.startDate} to ${report.bounds.endDate}, India time):\n\n${JSON.stringify(payload)}`;
+  return `Analytics for ${rangeLabel(range)} (${report.bounds.startDate} to ${report.bounds.endDate}, India time):\n\n${JSON.stringify(payload)}`;
 }
 
 /** Creates the job row and returns at once; the model call continues in the

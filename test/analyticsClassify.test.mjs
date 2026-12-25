@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyChannel, cleanPath, isBotUserAgent, parseUserAgent, rangeBounds } from "../src/lib/analyticsClassify.ts";
+import { classifyChannel, cleanPath, isBotUserAgent, isRangeKey, parseUserAgent, rangeBounds, rangeLabel } from "../src/lib/analyticsClassify.ts";
 
 const SITE = "example.com";
 
@@ -66,4 +66,24 @@ test("rangeBounds uses India calendar days", () => {
   const w = rangeBounds("7d", now);
   assert.equal(w.startDate, "2026-12-18");
   assert.equal(w.prevEnd.toISOString(), w.start.toISOString());
+});
+
+test("custom ranges: validation, bounds and label", () => {
+  assert.equal(isRangeKey("c:2026-12-20:2026-12-22"), true);
+  assert.equal(isRangeKey("c:2026-12-22:2026-12-20"), false, "end before start");
+  assert.equal(isRangeKey("c:2026-02-30:2026-03-01"), false, "impossible date");
+  assert.equal(isRangeKey("c:2024-01-01:2026-12-01"), false, "too long");
+  assert.equal(isRangeKey("3d"), false);
+  const now = new Date("2026-12-24T04:30:00Z");
+  const b = rangeBounds("c:2026-12-20:2026-12-22", now);
+  assert.equal(b.days, 3);
+  assert.equal(b.start.toISOString(), "2026-12-19T18:30:00.000Z");
+  assert.equal(b.end.toISOString(), "2026-12-22T18:30:00.000Z");
+  assert.equal(b.startDate, "2026-12-20");
+  assert.equal(b.endDate, "2026-12-22");
+  assert.equal(b.prevStart.toISOString(), "2026-12-16T18:30:00.000Z");
+  // A custom span ending today stops at "now".
+  assert.equal(rangeBounds("c:2026-12-23:2026-12-24", now).end.toISOString(), now.toISOString());
+  assert.equal(rangeLabel("c:2026-12-20:2026-12-22"), "20 Dec 2026 to 22 Dec 2026");
+  assert.equal(rangeLabel("7d"), "Last 7 days");
 });
