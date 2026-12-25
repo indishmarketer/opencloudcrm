@@ -87,3 +87,13 @@ test("custom ranges: validation, bounds and label", () => {
   assert.equal(rangeLabel("c:2026-12-20:2026-12-22"), "20 Dec 2026 to 22 Dec 2026");
   assert.equal(rangeLabel("7d"), "Last 7 days");
 });
+
+test("isBotUserAgent rejects identities with no real browser engine", () => {
+  assert.equal(isBotUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) CustomFetcher/3.1 (+contact)"), true);
+  assert.equal(isBotUserAgent("Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"), false);
+  assert.equal(isBotUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"), false, "in-app iOS webviews still contain Gecko");
+});
+
+test("iPhone in-app browsers are labelled, not Other", () => {
+  assert.equal(parseUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS]").browser, "In-app browser");
+});

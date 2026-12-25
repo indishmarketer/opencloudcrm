@@ -143,8 +143,14 @@ export function classifyChannel(input: ChannelInput): ChannelResult {
 
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|quora link|whatsapp|telegrambot|discordbot|bingpreview|python-requests|curl\/|wget|go-http|axios|node-fetch|phantomjs|puppeteer|playwright|selenium|chrome-lighthouse|gtmetrix|pingdom|uptime|monitor|scan|httpclient|okhttp|java\//i;
 
+// Every real browser names a known engine (Chrome, Safari, Firefox, Gecko,
+// Edge, Opera). A JavaScript-running crawler with a made-up identity does
+// not: on 25 Dec 2026 one sent ~150 one-second "visits" from Germany.
+const REAL_ENGINE = /chrome|crios|safari|firefox|fxios|gecko|edg\/|opr\//i;
+
 export function isBotUserAgent(ua: string | null | undefined): boolean {
   if (!ua || ua.length < 20) return true;
+  if (!REAL_ENGINE.test(ua)) return true;
   return BOT_UA.test(ua);
 }
 
@@ -162,6 +168,7 @@ export function parseUserAgent(ua: string | null | undefined): ParsedUA {
   else if (/firefox|fxios/i.test(s)) browser = "Firefox";
   else if (/chrome|crios/i.test(s)) browser = "Chrome";
   else if (/safari/i.test(s)) browser = "Safari";
+  else if (/applewebkit/i.test(s) && /iphone|ipad|ipod/i.test(s)) browser = "In-app browser";
   let os = "Other";
   if (/iphone|ipad|ipod/i.test(s)) os = "iOS";
   else if (/android/i.test(s)) os = "Android";
