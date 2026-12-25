@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { isRangeKey } from "@/lib/analyticsClassify";
-import { getSummary, isAiProvider, isModelFor, startSummary } from "@/lib/analyticsAi";
+import { deleteSummary, getSummary, isAiProvider, isModelFor, startSummary } from "@/lib/analyticsAi";
 
 /** Starts a background summary (only when the owner clicks). Returns the
  * job id straight away; the page polls GET ?id= until it is done. */
@@ -21,4 +21,13 @@ export async function GET(req: NextRequest) {
   if (!Number.isSafeInteger(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
   const summary = await getSummary(id);
   return summary ? NextResponse.json(summary) : NextResponse.json({ error: "Not found" }, { status: 404 });
+}
+
+/** Erases a saved summary from the server. */
+export async function DELETE(req: NextRequest) {
+  if (!(await getAdminSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const id = Number(req.nextUrl.searchParams.get("id"));
+  if (!Number.isSafeInteger(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+  await deleteSummary(id);
+  return NextResponse.json({ ok: true });
 }

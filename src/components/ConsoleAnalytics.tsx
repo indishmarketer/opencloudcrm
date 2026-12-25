@@ -456,29 +456,10 @@ export default function ConsoleAnalytics({ initialRange, initialTab, initialIncl
 
   return (
     <div className="min-w-0">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">Analytics</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            Showing <strong className="font-medium text-ink">{rangeLabel(range)}</strong>
-            {report && report.bounds.startDate !== report.bounds.endDate && !parseCustomRange(range) ? <> ({report.bounds.startDate} to {report.bounds.endDate})</> : null}
-            {report?.trackingSince && <>. Tracking since {new Date(report.trackingSince).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}.</>}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" role="switch" aria-checked={!includeTest} onClick={() => { setLoading(true); setIncludeTest((v) => !v); }}
-            title="Your own visits (console browser and your marked IPs) are recorded as test visits"
-            className="flex items-center gap-2 text-xs font-medium text-ink-soft hover:text-ink">
-            <span className={`relative h-5 w-9 rounded-full transition-colors ${includeTest ? "bg-line" : "bg-ink"}`}>
-              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-paper transition-all ${includeTest ? "left-0.5" : "left-[18px]"}`} />
-            </span>
-            Hide my test visits{report && report.testVisits > 0 ? ` (${report.testVisits})` : ""}
-          </button>
-          <div className="flex flex-wrap items-center gap-2">
-            <Segmented value={range} options={RANGES} onChange={pickRange} />
-            <CustomRangePicker range={range} onApply={pickRange} />
-          </div>
-        </div>
+      <h1 className="font-display text-2xl font-semibold sm:text-3xl">Analytics</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Segmented value={range} options={RANGES} onChange={pickRange} />
+        <CustomRangePicker range={range} onApply={pickRange} />
       </div>
 
       <nav className="mt-6 flex flex-wrap gap-1 border-b border-line">
@@ -501,7 +482,7 @@ export default function ConsoleAnalytics({ initialRange, initialTab, initialIncl
           {tab === "visitors" && <Visitors includeTest={includeTest} />}
           {tab === "search" && <Search data={data} range={range} onExternal={mergeExternal} />}
           {tab === "ga4" && <Ga4 data={data} range={range} onExternal={mergeExternal} />}
-          {tab === "settings" && <SettingsTab data={data} onChange={reload} />}
+          {tab === "settings" && <SettingsTab data={data} onChange={reload} includeTest={includeTest} onToggleTest={() => { setLoading(true); setIncludeTest((v) => !v); }} />}
         </div>
       )}
     </div>
@@ -524,7 +505,7 @@ function CustomRangePicker({ range, onApply }: { range: RangeKey; onApply: (r: R
         {current ? rangeLabel(range) : "Custom"}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-paper p-4 shadow-xl">
+        <div className="absolute left-0 z-40 mt-2 w-72 rounded-2xl border border-line bg-paper p-4 shadow-xl">
           <p className="mb-3 text-sm font-medium">Custom period (India time)</p>
           <div className="space-y-2">
             <BrandDatePicker value={from} onChange={setFrom} max={to || today} ariaLabel="Start date" placeholder="Start date" fullWidth variant="input" />
@@ -633,6 +614,41 @@ function AiSummary({ data, range, onSummary, className }: { data: Payload; range
     return () => clearInterval(t);
   }, [running, data.summary, onSummary]);
 
+  const [copied, setCopied] = useState(false);
+  const text = data.summary?.summary || "";
+  const heading = `Analytics summary: ${rangeLabel(range)}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(`${heading}
+
+${text}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setErr("Could not copy. Select the text and copy it instead.");
+    }
+  }
+
+  function download() {
+    const blob = new Blob([`# ${heading}
+
+${text}
+`], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `analytics-summary-${range.replace(/[^a-z0-9-]+/gi, "-")}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function remove() {
+    if (!data.summary) return;
+    await fetch(`/api/console/analytics/summary?id=${data.summary.id}`, { method: "DELETE" });
+    onSummary(null);
+  }
+
   async function run() {
     setErr(null);
     const [provider, model] = choice.split(":");
@@ -663,12 +679,20 @@ function AiSummary({ data, range, onSummary, className }: { data: Payload; range
       )}
       {!running && data.summary?.summary && (
         <>
-          <p className="mb-3 text-xs text-ink-soft">Written {ago(data.summary.createdAt)} with {data.summary.model}.</p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-ink-soft">Written {ago(data.summary.createdAt)} with {data.summary.model}.</p>
+            <div className="flex gap-1.5">
+              <button type="button" onClick={copy} className={btn}>{copied ? "Copied" : "Copy"}</button>
+              <button type="button" onClick={download} className={btn}>Download</button>
+              <button type="button" onClick={remove} className={btn}>Delete</button>
+            </div>
+          </div>
           <div className="max-h-[420px] overflow-y-auto pr-1"><Markdown text={data.summary.summary} /></div>
+          <p className="mt-3 text-[11px] text-ink-soft">Only this one summary is kept for this period. Writing a new one replaces it; Delete erases it from the server.</p>
         </>
       )}
       {!running && !data.summary?.summary && options.length > 0 && !err && (
-        <p className="text-sm text-ink-soft">Pick a model and click Generate summary. Refresh the search engine data first if you want it included.</p>
+        <p className="text-sm text-ink-soft">No summary saved for {rangeLabel(range)} yet. Each period keeps its own summary, so switch periods to see earlier ones, or click Generate summary.</p>
       )}
     </Card>
   );
@@ -1050,7 +1074,7 @@ function Ga4({ data, range, onExternal }: { data: Payload; range: RangeKey; onEx
 }
 
 // ── Settings ────────────────────────────────────────────────────────────
-function SettingsTab({ data, onChange }: { data: Payload; onChange: () => void }) {
+function SettingsTab({ data, onChange, includeTest, onToggleTest }: { data: Payload; onChange: () => void; includeTest: boolean; onToggleTest: () => void }) {
   const [exclusions, setExclusions] = useState<{ id: number; cidr: string; label: string | null }[]>([]);
   const [cidr, setCidr] = useState("");
   const [label, setLabel] = useState("");
@@ -1078,6 +1102,18 @@ function SettingsTab({ data, onChange }: { data: Payload; onChange: () => void }
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card title="Your own visits (test visits)" subtitle="Recorded so you can check tracking works, hidden from the numbers unless you switch them on">
+        <button type="button" role="switch" aria-checked={!includeTest} onClick={onToggleTest}
+          className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-left text-sm">
+          <span>
+            <span className="font-medium">Hide my test visits from the numbers</span>
+            <span className="block text-xs text-ink-soft">
+              {data.report.testVisits > 0 ? `${data.report.testVisits} test visit${data.report.testVisits === 1 ? "" : "s"} in the selected period.` : "No test visits in the selected period."} Turn off to check your own visits are tracked.
+            </span>
+          </span>
+          <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${includeTest ? "bg-line" : "bg-ink"}`}>
+            <span className={`absolute top-1 h-4 w-4 rounded-full bg-paper transition-all ${includeTest ? "left-1" : "left-6"}`} />
+          </span>
+        </button>
         <p className="text-sm text-ink-soft">
           Any browser logged in to this console counts as a test visitor for a year. Mark IP addresses to cover a whole connection (home, office, phone hotspot). GA4 and Meta never load for test visitors. Home connections change IP from time to time, so check back if your visits stop showing as test visits.
         </p>

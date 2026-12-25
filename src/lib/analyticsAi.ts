@@ -134,6 +134,8 @@ export async function startSummary(range: RangeKey, provider: AiProvider, model:
       const text = await callModel(provider, model, await buildPrompt(range));
       if (!text.trim()) throw new Error("The model returned an empty answer.");
       await pool.query("UPDATE analytics_ai_summaries SET status = 'done', summary = $2 WHERE id = $1", [id, text]);
+      // One summary per period: the new one replaces older and failed ones.
+      await pool.query("DELETE FROM analytics_ai_summaries WHERE range_key = $1 AND id <> $2", [range, id]);
     } catch (e) {
       await pool.query("UPDATE analytics_ai_summaries SET status = 'failed', error = $2 WHERE id = $1", [
         id, (e instanceof Error ? e.message : "Summary failed").slice(0, 500),
@@ -154,6 +156,10 @@ function shape(r: SummaryRow) {
     error: stuck ? "The summary did not finish. Please try again." : r.error,
     createdAt: new Date(r.created_at).toISOString(),
   };
+}
+
+export async function deleteSummary(id: number) {
+  await pool.query("DELETE FROM analytics_ai_summaries WHERE id = $1", [id]);
 }
 
 export async function getSummary(id: number) {
