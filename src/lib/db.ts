@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import type { PoolClient, QueryConfig, QueryResult, QueryResultRow } from "pg";
+import type { PoolClient } from "pg";
 import { getRuntimeDatabaseUrl, isCloudflareRuntime } from "@/lib/runtime";
 
 // Not imported from "next/constants": that package resolves fine inside
@@ -70,13 +70,10 @@ function wrapWorkerClient(client: PoolClient, workerPool: Pool): PoolClient {
   return client;
 }
 
-async function workerQuery<R extends QueryResultRow = QueryResultRow, I = unknown[]>(
-  queryTextOrConfig: string | QueryConfig<I>,
-  values?: I,
-): Promise<QueryResult<R>> {
+async function workerQuery(...args: unknown[]): Promise<unknown> {
   const workerPool = createWorkerPool();
   try {
-    return await workerPool.query<R, I>(queryTextOrConfig, values);
+    return await (workerPool.query as (...a: unknown[]) => Promise<unknown>)(...args);
   } finally {
     await workerPool.end().catch(() => {});
   }
