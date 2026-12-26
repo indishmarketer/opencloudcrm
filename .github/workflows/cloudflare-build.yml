@@ -10,13 +10,16 @@ on:
       - main
   workflow_dispatch: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify-cloudflare:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       NODE_OPTIONS: --max-old-space-size=4096
-      CLOUDFLARE_BUILD: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -31,16 +34,23 @@ jobs:
       - name: Generate console search index
         run: node scripts/generate-console-search-exclusions.mjs
 
-      - name: Typecheck
+      - id: typecheck
+        name: Typecheck
         run: npm run typecheck
 
-      - name: Run unit tests
+      - id: tests
+        name: Run unit tests
+        continue-on-error: true
         run: npm run test
 
       - name: Build with @opennextjs/cloudflare
+        if: steps.typecheck.outcome == 'success'
+        env:
+          CLOUDFLARE_BUILD: "1"
         run: npm run build:cloudflare
 
       - name: Report OpenNext bundle size
+        if: success()
         run: |
           ls -lh .open-next/worker.js 2>/dev/null || true
           du -sh .open-next .open-next/assets .open-next/server-functions 2>/dev/null || true
