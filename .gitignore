@@ -30,3 +30,6 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .vercel
+.open-next/
+.wrangler/
+.dev.vars

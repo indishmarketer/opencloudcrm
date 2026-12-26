@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import { isCloudflareRuntime, loadOptionalModule } from "@/lib/runtime";
 
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
@@ -9,30 +9,96 @@ export const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
-const SHARP_FORMAT_BY_MIME: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpeg",
-  "image/gif": "gif",
-  "image/webp": "webp",
-};
+/** Pure-JS magic-byte check for PNG, JPEG, GIF, and WebP so image validation
+ * works identically on Node/Docker and Cloudflare Workers without requiring
+ * native `sharp` binaries. */
+export function detectImageMimeType(bytes: Uint8Array): string | null {
+  if (bytes.length < 12) return null;
 
-/** Confirms the bytes are actually a decodable image of the claimed type,
- * not just a file whose Content-Type says so. A browser's `file.type` and a
- * remote server's Content-Type response header are both attacker-controlled
- * inputs, not facts -- sharp's metadata() parses the real image header
- * (magic bytes), so a mismatch here means the bytes are lying about what
- * they are (e.g. an HTML/script payload uploaded with a spoofed image MIME
- * type, which would otherwise be stored in R2 with that same attacker-
- * chosen Content-Type). */
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return "image/png";
+  }
+
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+
+  // GIF: GIF87a or GIF89a
+  if (
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return "image/gif";
+  }
+
+  // WebP: RIFF....WEBP
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+
+  return null;
+}
+
+/** Confirms the bytes actually match the claimed image MIME type via magic
+ * bytes (works everywhere, including Cloudflare Workers). When `sharp` is
+ * available on Node/Docker, it also confirms the image header decodes cleanly. */
 export async function verifyImageBytes(bytes: Buffer, claimedMimeType: string): Promise<boolean> {
-  const expectedFormat = SHARP_FORMAT_BY_MIME[claimedMimeType];
-  if (!expectedFormat) return false;
+  if (!ALLOWED_IMAGE_TYPES[claimedMimeType]) return false;
+  if (detectImageMimeType(bytes) !== claimedMimeType) return false;
+
+  const sharpMod = await loadSharp();
+  if (!sharpMod) return true;
+
   try {
-    const { format } = await sharp(bytes).metadata();
+    const { format } = await sharpMod(bytes).metadata();
+    const expectedFormat = claimedMimeType === "image/jpeg" ? "jpeg" : ALLOWED_IMAGE_TYPES[claimedMimeType];
     return format === expectedFormat;
   } catch {
     return false;
   }
+}
+
+type SharpPipeline = {
+  metadata(): Promise<{ format?: string }>;
+  rotate(): SharpPipeline;
+  flatten(opts: { background: string }): SharpPipeline;
+  resize(widthOrOpts: number | Record<string, unknown>, height?: number, opts?: Record<string, unknown>): SharpPipeline;
+  webp(opts?: { quality?: number }): SharpPipeline;
+  png(opts?: { compressionLevel?: number }): SharpPipeline;
+  toBuffer(): Promise<Buffer>;
+};
+
+export type SharpFn = (input: Buffer, options?: { density?: number }) => SharpPipeline;
+
+export async function loadSharp(): Promise<SharpFn | null> {
+  if (isCloudflareRuntime()) return null;
+  const mod = await loadOptionalModule<{ default?: SharpFn }>("sharp");
+  const fn = mod?.default ?? (mod as unknown as SharpFn | null);
+  return typeof fn === "function" ? fn : null;
 }
 
 export const MAX_SVG_SOURCE_LENGTH = 400_000;
@@ -76,10 +142,13 @@ export function rejectUnsafeSvg(source: string): string | null {
 
 /** Rasterizes hand-written SVG to PNG, the format the rest of the upload
  * path already understands (it is re-encoded to WebP downstream like any
- * other upload). width/height override the SVG's own intrinsic size,
- * which is how a client gets a crisp result out of markup authored at
- * arbitrary viewBox units. */
+ * other upload). Requires `sharp`, so it is only available on Node/Docker
+ * runtimes and throws a clear error on Cloudflare Workers. */
 export async function rasterizeSvg(source: string, size?: { width?: number; height?: number }): Promise<Buffer> {
+  const sharp = await loadSharp();
+  if (!sharp) {
+    throw new Error("Server-side SVG rasterization requires sharp and is unavailable on Cloudflare Workers. Upload a PNG, JPEG, GIF, or WebP image instead.");
+  }
   // density, not just resize: librsvg rasterizes at this DPI before any
   // scaling, so text and thin strokes come out sharp instead of being
   // rendered small and then enlarged.

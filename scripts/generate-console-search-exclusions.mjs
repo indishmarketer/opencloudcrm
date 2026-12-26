@@ -4,8 +4,10 @@ import ts from "typescript";
 
 const root = process.cwd();
 const appRoot = path.join(root, "src", "app", "console");
-const output = path.join(root, "public", "console-search-excluded-routes.json");
+const excludedOutput = path.join(root, "public", "console-search-excluded-routes.json");
+const routesOutput = path.join(root, "src", "data", "console-search-routes.json");
 const excluded = new Set();
+const allRoutes = new Set();
 
 function walk(directory) {
   if (!fs.existsSync(directory)) return;
@@ -17,6 +19,18 @@ function walk(directory) {
 }
 
 function inspect(filePath) {
+  const relative = path.relative(path.join(root, "src", "app"), filePath).split(path.sep);
+  const segments = relative
+    .filter((segment) => !/^\([^/]+\)$/.test(segment))
+    .filter((segment) => !/^page\.(?:tsx?|jsx?)$/.test(segment));
+  if (segments[0] !== "console") return;
+  const route = `/${segments.join("/")}`;
+
+  const isDynamic = segments.some((segment) => /\[(?:\.\.\.)?.+?\]/.test(segment));
+  if (!isDynamic && segments.length > 1) {
+    allRoutes.add(route);
+  }
+
   const source = fs.readFileSync(filePath, "utf8");
   const sourceFile = ts.createSourceFile(filePath, source, ts.ScriptTarget.Latest, true);
   const redirectNames = new Set();
@@ -41,14 +55,15 @@ function inspect(filePath) {
   // A route with no rendered JSX that only calls Next's redirect is a legacy
   // alias. Keep it working for old bookmarks, but don't index it as a page.
   if (!callsRedirect || hasJsx) return;
-  const relative = path.relative(path.join(root, "src", "app"), filePath).split(path.sep);
-  const segments = relative
-    .filter((segment) => !/^\([^/]+\)$/.test(segment))
-    .filter((segment) => !/^page\.(?:tsx?|jsx?)$/.test(segment));
-  if (segments[0] !== "console") return;
-  excluded.add(`/${segments.join("/")}`);
+  excluded.add(route);
 }
 
 walk(appRoot);
-fs.mkdirSync(path.dirname(output), { recursive: true });
-fs.writeFileSync(output, `${JSON.stringify([...excluded].sort(), null, 2)}\n`);
+const sortedExcluded = [...excluded].sort();
+const searchableRoutes = [...allRoutes].filter((route) => !excluded.has(route)).sort();
+
+fs.mkdirSync(path.dirname(excludedOutput), { recursive: true });
+fs.writeFileSync(excludedOutput, `${JSON.stringify(sortedExcluded, null, 2)}\n`);
+
+fs.mkdirSync(path.dirname(routesOutput), { recursive: true });
+fs.writeFileSync(routesOutput, `${JSON.stringify(searchableRoutes, null, 2)}\n`);

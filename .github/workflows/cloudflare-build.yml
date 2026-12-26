@@ -1,0 +1,46 @@
+name: Cloudflare Workers Build Check
+
+on:
+  push:
+    branches:
+      - main
+      - cloudflare-workers
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+jobs:
+  verify-cloudflare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      CLOUDFLARE_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate console search index
+        run: node scripts/generate-console-search-exclusions.mjs
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Build with @opennextjs/cloudflare
+        run: npm run build:cloudflare
+
+      - name: Report OpenNext bundle size
+        run: |
+          ls -lh .open-next/worker.js 2>/dev/null || true
+          du -sh .open-next .open-next/assets .open-next/server-functions 2>/dev/null || true

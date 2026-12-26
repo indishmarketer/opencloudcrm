@@ -1,8 +1,7 @@
 import { S3Client, PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command, CopyObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
-import sharp from "sharp";
 import { fetchSafeRemoteImage } from "@/lib/safeRemoteImage";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, verifyImageBytes } from "@/lib/imagePolicy";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, detectImageMimeType, loadSharp, verifyImageBytes } from "@/lib/imagePolicy";
 
 export { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "@/lib/imagePolicy";
 
@@ -109,21 +108,33 @@ export async function uploadWebpImageToR2(file: File, keyPrefix: string): Promis
     return { error: "Image storage is not configured." };
   }
 
-  let webpBytes: Buffer;
+  let uploadBytes: Buffer;
+  let uploadExt = ext;
+  let uploadContentType = file.type;
   try {
     const inputBytes = Buffer.from(await file.arrayBuffer());
-    webpBytes = await sharp(inputBytes)
-      .rotate()
-      .resize({ width: 1600, withoutEnlargement: true })
-      .webp({ quality: 82 })
-      .toBuffer();
+    const sharp = await loadSharp();
+    if (sharp) {
+      uploadBytes = await sharp(inputBytes)
+        .rotate()
+        .resize({ width: 1600, withoutEnlargement: true })
+        .webp({ quality: 82 })
+        .toBuffer();
+      uploadExt = "webp";
+      uploadContentType = "image/webp";
+    } else {
+      if (!(await verifyImageBytes(inputBytes, file.type))) {
+        return { error: "That file isn't a valid image of the type it claims to be." };
+      }
+      uploadBytes = inputBytes;
+    }
   } catch {
     return { error: "Could not process that image." };
   }
 
   const s3 = getS3Client(endpoint, accessKeyId, secretAccessKey);
-  const key = `${keyPrefix}/${randomUUID()}.webp`;
-  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: webpBytes, ContentType: "image/webp" }));
+  const key = `${keyPrefix}/${randomUUID()}.${uploadExt}`;
+  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: uploadBytes, ContentType: uploadContentType }));
 
   return { url: `${publicUrl}/${key}` };
 }
@@ -164,20 +175,29 @@ export async function uploadSubmissionImageToR2(
     return { error: "That file isn't a valid PNG, WebP, or JPEG image." };
   }
 
-  let webpBytes: Buffer;
+  let uploadBytes: Buffer;
+  let uploadExt = ext;
+  let uploadContentType = file.type;
   try {
-    webpBytes = await sharp(bytes)
-      .rotate()
-      .resize({ width: opts.maxWidth ?? 1600, withoutEnlargement: true })
-      .webp({ quality: 84 })
-      .toBuffer();
+    const sharp = await loadSharp();
+    if (sharp) {
+      uploadBytes = await sharp(bytes)
+        .rotate()
+        .resize({ width: opts.maxWidth ?? 1600, withoutEnlargement: true })
+        .webp({ quality: 84 })
+        .toBuffer();
+      uploadExt = "webp";
+      uploadContentType = "image/webp";
+    } else {
+      uploadBytes = bytes;
+    }
   } catch {
     return { error: "Could not process that image." };
   }
 
   const s3 = getS3Client(endpoint, accessKeyId, secretAccessKey);
-  const key = `${keyPrefix}/${randomUUID()}.webp`;
-  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: webpBytes, ContentType: "image/webp" }));
+  const key = `${keyPrefix}/${randomUUID()}.${uploadExt}`;
+  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: uploadBytes, ContentType: uploadContentType }));
   return { url: `${publicUrl}/${key}` };
 }
 
@@ -326,19 +346,33 @@ export async function uploadMediaLibraryImage(
   const config = r2Config();
   if (!config) return { error: "Image storage is not configured." };
 
-  let webpBytes: Buffer;
+  let uploadBytes: Buffer;
+  let uploadExt = ext;
+  let uploadContentType = file.type;
   try {
     const inputBytes = Buffer.from(await file.arrayBuffer());
     if (!(await verifyImageBytes(inputBytes, file.type))) return { error: "That file isn't a valid image of the type it claims to be." };
-    webpBytes = await sharp(inputBytes).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+    const sharp = await loadSharp();
+    if (sharp) {
+      uploadBytes = await sharp(inputBytes).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+      uploadExt = "webp";
+      uploadContentType = "image/webp";
+    } else {
+      const detected = detectImageMimeType(inputBytes);
+      if (detected) {
+        uploadContentType = detected;
+        uploadExt = ALLOWED_IMAGE_TYPES[detected] || ext;
+      }
+      uploadBytes = inputBytes;
+    }
   } catch {
     return { error: "Could not process that image." };
   }
 
   const safePrefix = prefix.replace(/[^a-z0-9/_-]/gi, "-").replace(/^\/+|\/+$/g, "") || "uploads";
-  const key = `${safePrefix}/${randomUUID()}.webp`;
+  const key = `${safePrefix}/${randomUUID()}.${uploadExt}`;
   await config.s3.send(new PutObjectCommand({
-    Bucket: config.bucket, Key: key, Body: webpBytes, ContentType: "image/webp",
+    Bucket: config.bucket, Key: key, Body: uploadBytes, ContentType: uploadContentType,
     Metadata: { alt: encodeMeta(meta.alt || ""), title: encodeMeta(meta.title || "") },
   }));
   return { url: `${config.publicUrl}/${key}`, key };

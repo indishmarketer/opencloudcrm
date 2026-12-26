@@ -5,6 +5,7 @@ import { getSessionSecret } from "@/lib/sessionSecret";
 import { buildCspDirectives, withRazorpayUnsafeEval, withOauthAuthorizeFormAction } from "@/config/csp";
 import { isRetiredPublicPath } from "@/lib/retiredFeatures";
 import { isServerDirectoryPreview } from "@/lib/serverDirectoryVisibility";
+import { getWorkerSelfReference, isCloudflareRuntime } from "@/lib/runtime";
 
 const SESSION_COOKIE = "im_session";
 const ADMIN_COOKIE = "im_admin_session";
@@ -61,8 +62,21 @@ let slugInflight: Promise<void> | null = null;
 
 function refreshActiveSlugs(): Promise<void> {
   if (slugInflight) return slugInflight;
-  const base = `http://127.0.0.1:${process.env.PORT || 3000}`;
-  slugInflight = fetch(`${base}/api/internal/link-slugs`, { cache: "no-store" })
+
+  let reqPromise: Promise<Response>;
+  const selfRef = getWorkerSelfReference();
+  if (selfRef) {
+    reqPromise = selfRef.fetch(new Request("https://internal/api/internal/link-slugs", { cache: "no-store" }));
+  } else if (isCloudflareRuntime()) {
+    // On Cloudflare Workers without a WORKER_SELF_REFERENCE service binding,
+    // skip the 127.0.0.1 loopback fetch (it cannot reach the Worker).
+    return Promise.resolve();
+  } else {
+    const base = `http://127.0.0.1:${process.env.PORT || 3000}`;
+    reqPromise = fetch(`${base}/api/internal/link-slugs`, { cache: "no-store" });
+  }
+
+  slugInflight = reqPromise
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       if (data && Array.isArray(data.slugs)) {
