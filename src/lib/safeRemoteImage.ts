@@ -1,7 +1,7 @@
-import dns from "node:dns";
 import ipaddr from "ipaddr.js";
-import { Agent, request } from "undici";
+import type { Agent } from "undici";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "@/lib/imagePolicy";
+import { isCloudflareRuntime, loadOptionalModule, requireNodeModule } from "@/lib/runtime";
 
 function assertPublicIp(address: string): void {
   const parsed = ipaddr.process(address);
@@ -10,8 +10,25 @@ function assertPublicIp(address: string): void {
   }
 }
 
+function assertPublicHostname(hostname: string): void {
+  const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !lower ||
+    lower === "localhost" ||
+    lower.endsWith(".localhost") ||
+    lower.endsWith(".local") ||
+    lower.endsWith(".internal")
+  ) {
+    throw new Error("Private or reserved network destinations are not allowed.");
+  }
+  if (ipaddr.isValid(lower)) {
+    assertPublicIp(lower);
+  }
+}
+
 export function createPinnedImageDispatcher(address: string, family: 4 | 6): Agent {
-  return new Agent({
+  const undici = requireNodeModule<typeof import("undici")>("undici");
+  return new undici.Agent({
     connect: {
       lookup(_hostname, options, callback) {
         if (options?.all) callback(null, [{ address, family }]);
@@ -21,32 +38,122 @@ export function createPinnedImageDispatcher(address: string, family: 4 | 6): Age
   });
 }
 
-async function pinnedDispatcher(hostname: string): Promise<Agent> {
-  const records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
-  if (records.length === 0) throw new Error("Remote host did not resolve.");
-  records.forEach(({ address }) => assertPublicIp(address));
+async function readWebResponseCapped(body: ReadableStream<Uint8Array> | null, maximumBytes: number): Promise<Buffer> {
+  if (!body) throw new Error("Remote image is empty.");
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maximumBytes) throw new Error("Remote image is too large.");
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (size === 0) throw new Error("Remote image is empty.");
+  return Buffer.concat(chunks.map((c) => Buffer.from(c)));
+}
 
-  const selected = records[0];
-  return createPinnedImageDispatcher(selected.address, selected.family as 4 | 6);
+async function fetchSafeRemoteImageEdge(
+  rawUrl: string,
+  maximumBytes: number,
+): Promise<{ bytes: Buffer; contentType: string }> {
+  let current = new URL(rawUrl);
+
+  for (let redirectCount = 0; redirectCount <= 3; redirectCount++) {
+    if (!["http:", "https:"].includes(current.protocol)) {
+      throw new Error("Only HTTP and HTTPS image URLs are allowed.");
+    }
+    if (current.username || current.password) {
+      throw new Error("URLs containing credentials are not allowed.");
+    }
+    assertPublicHostname(current.hostname);
+
+    const response = await fetch(current.toString(), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(8_000),
+      headers: { "user-agent": "IndishMarketer-ImageFetcher/1.0" },
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      await response.body?.cancel().catch(() => {});
+      if (!location) throw new Error("Invalid redirect.");
+      current = new URL(location, current);
+      continue;
+    }
+
+    if (response.status !== 200) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error("Remote server rejected the image request.");
+    }
+
+    const contentType = (response.headers.get("content-type") || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (!ALLOWED_IMAGE_TYPES[contentType]) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error("Remote content is not an allowed image.");
+    }
+
+    const declaredLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error("Remote image is too large.");
+    }
+
+    const bytes = await readWebResponseCapped(response.body, maximumBytes);
+    return { bytes, contentType };
+  }
+
+  throw new Error("Too many redirects.");
 }
 
 export async function fetchSafeRemoteImage(
   rawUrl: string,
   maximumBytes = MAX_IMAGE_SIZE,
 ): Promise<{ bytes: Buffer; contentType: string }> {
+  if (isCloudflareRuntime()) {
+    return fetchSafeRemoteImageEdge(rawUrl, maximumBytes);
+  }
+
+  const dns = await loadOptionalModule<typeof import("node:dns")>("node:dns");
+  const undici = await loadOptionalModule<typeof import("undici")>("undici");
+  if (!dns?.promises || !undici?.Agent || !undici?.request) {
+    return fetchSafeRemoteImageEdge(rawUrl, maximumBytes);
+  }
+
   let current = new URL(rawUrl);
 
   for (let redirectCount = 0; redirectCount <= 3; redirectCount++) {
-    if (!['http:', 'https:'].includes(current.protocol)) {
+    if (!["http:", "https:"].includes(current.protocol)) {
       throw new Error("Only HTTP and HTTPS image URLs are allowed.");
     }
     if (current.username || current.password) {
       throw new Error("URLs containing credentials are not allowed.");
     }
 
-    const dispatcher = await pinnedDispatcher(current.hostname);
+    const records = await dns.promises.lookup(current.hostname, { all: true, verbatim: true });
+    if (records.length === 0) throw new Error("Remote host did not resolve.");
+    records.forEach(({ address }) => assertPublicIp(address));
+
+    const selected = records[0];
+    const dispatcher = new undici.Agent({
+      connect: {
+        lookup(_hostname, options, callback) {
+          if (options?.all) callback(null, [{ address: selected.address, family: selected.family }]);
+          else callback(null, selected.address, selected.family as 4 | 6);
+        },
+      },
+    });
+
     try {
-      const response = await request(current, {
+      const response = await undici.request(current, {
         dispatcher,
         headersTimeout: 8_000,
         bodyTimeout: 8_000,

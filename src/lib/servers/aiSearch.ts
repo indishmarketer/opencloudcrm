@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { isIP } from "node:net";
+import ipaddr from "ipaddr.js";
 import { pool, withTransaction } from "@/lib/db";
 import { consumeRateLimit } from "@/lib/rateLimit";
 import { SITE_URL } from "@/lib/liveSiteUrl";
@@ -72,7 +72,7 @@ export async function assistedDirectorySearch(req: Request, query: DirectoryQuer
   if(cached?.status==='ready') return {body:apply(cached.ids)};
   if(cached?.status==='pending') return {body:{...base,notice:'A similar search is being processed. Please try again shortly.'}};
   const ip=req.headers.get('cf-connecting-ip') ?? '';
-  if(!isIP(ip)) return {body:base};
+  if(!ipaddr.isValid(ip)) return {body:base};
   if(!(await consumeRateLimit('server-ai-network:'+hash(ip),15,60000))) return {body:{...base,notice:'Search assistance is busy. You can still browse the directory.'}};
   let session=req.headers.get('cookie')?.match(/(?:^|;\s*)server_search=([a-f0-9]{64})(?:;|$)/)?.[1];
   let cookie:string|undefined;

@@ -1,8 +1,7 @@
-import dns from "node:dns";
 import ipaddr from "ipaddr.js";
-import { Agent, request } from "undici";
 import { SITE_NAME } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { isCloudflareRuntime, loadOptionalModule } from "@/lib/runtime";
 
 const BOT_USER_AGENT = `${SITE_NAME.replace(/\s+/g, "")}Bot/1.0 (+${SITE_URL}/tools)`;
 
@@ -49,20 +48,66 @@ export function assertPublicHostname(hostname: string): void {
   }
 }
 
-async function pinnedDispatcher(hostname: string): Promise<Agent> {
-  assertPublicHostname(hostname);
-  const records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
-  if (records.length === 0) throw new Error("That domain did not resolve.");
-  records.forEach(({ address }) => assertPublicIp(address));
-  const [selected] = records;
-  return new Agent({
-    connect: {
-      lookup(_hostname, options, callback) {
-        if (options?.all) callback(null, [{ address: selected.address, family: selected.family }]);
-        else callback(null, selected.address, selected.family as 4 | 6);
+async function fetchHtmlEdge(rawUrl: string): Promise<{ html: string; finalUrl: URL }> {
+  let current = new URL(rawUrl);
+
+  for (let hop = 0; hop <= 3; hop++) {
+    if (!["http:", "https:"].includes(current.protocol)) {
+      throw new Error("Only http and https links work here.");
+    }
+    if (current.username || current.password) {
+      throw new Error("Remove the credentials from that link.");
+    }
+    assertPublicHostname(current.hostname);
+
+    const response = await fetch(current.toString(), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: {
+        "user-agent": BOT_USER_AGENT,
+        accept: "text/html,application/xhtml+xml",
       },
-    },
-  });
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      await response.body?.cancel().catch(() => {});
+      if (!location) throw new Error("That link redirects somewhere invalid.");
+      current = new URL(location, current);
+      continue;
+    }
+    if (response.status !== 200) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error("That site did not return a page.");
+    }
+
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.includes("html")) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error("That link is not a web page.");
+    }
+
+    const reader = response.body?.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    if (reader) {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > MAX_HTML_BYTES) break;
+          chunks.push(value);
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+        reader.releaseLock();
+      }
+    }
+    return { html: Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8"), finalUrl: current };
+  }
+
+  throw new Error("That link redirects too many times.");
 }
 
 /**
@@ -75,6 +120,16 @@ export async function fetchSafeHtml(rawUrl: string): Promise<{ html: string; fin
 }
 
 async function fetchHtml(rawUrl: string): Promise<{ html: string; finalUrl: URL }> {
+  if (isCloudflareRuntime()) {
+    return fetchHtmlEdge(rawUrl);
+  }
+
+  const dns = await loadOptionalModule<typeof import("node:dns")>("node:dns");
+  const undici = await loadOptionalModule<typeof import("undici")>("undici");
+  if (!dns?.promises || !undici?.Agent || !undici?.request) {
+    return fetchHtmlEdge(rawUrl);
+  }
+
   let current = new URL(rawUrl);
 
   for (let hop = 0; hop <= 3; hop++) {
@@ -85,9 +140,21 @@ async function fetchHtml(rawUrl: string): Promise<{ html: string; finalUrl: URL 
       throw new Error("Remove the credentials from that link.");
     }
 
-    const dispatcher = await pinnedDispatcher(current.hostname);
+    assertPublicHostname(current.hostname);
+    const records = await dns.promises.lookup(current.hostname, { all: true, verbatim: true });
+    if (records.length === 0) throw new Error("That domain did not resolve.");
+    records.forEach(({ address }) => assertPublicIp(address));
+    const [selected] = records;
+    const dispatcher = new undici.Agent({
+      connect: {
+        lookup(_hostname, options, callback) {
+          if (options?.all) callback(null, [{ address: selected.address, family: selected.family }]);
+          else callback(null, selected.address, selected.family as 4 | 6);
+        },
+      },
+    });
     try {
-      const response = await request(current, {
+      const response = await undici.request(current, {
         dispatcher,
         headersTimeout: TIMEOUT_MS,
         bodyTimeout: TIMEOUT_MS,

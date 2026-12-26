@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import type { PoolClient } from "pg";
+import { getRuntimeDatabaseUrl, isCloudflareRuntime } from "@/lib/runtime";
 
 // Not imported from "next/constants": that package resolves fine inside
 // Next's own webpack build but breaks plain Node ESM resolution (this
@@ -20,21 +21,90 @@ export function isUniqueViolation(err: unknown): boolean {
   return err instanceof Error && "code" in err && (err as { code?: unknown }).code === "23505";
 }
 
-export const pool =
-  global._pgPool ??
-  new Pool({
-    connectionString: process.env.DATABASE_URL,
-    max: 10,
+function getNodePool(): Pool {
+  if (!global._pgPool) {
+    const p = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 10,
+    });
+    // Idle clients emit 'error' on unexpected disconnects (e.g. the DB
+    // restarting) -- without a handler, that's an uncaught exception that
+    // crashes the whole Node process instead of just failing the next query.
+    p.on("error", (err) => {
+      console.error("Unexpected error on idle Postgres client:", err);
+    });
+    global._pgPool = p;
+  }
+  return global._pgPool;
+}
+
+function createWorkerPool(): Pool {
+  const connectionString = getRuntimeDatabaseUrl();
+  if (!connectionString) {
+    throw new Error("DATABASE_URL (or Cloudflare Hyperdrive HYPERDRIVE binding) is not configured.");
+  }
+  // Cloudflare Workers disallow reusing open TCP sockets across requests.
+  // With Hyperdrive bound, Cloudflare handles real connection pooling at the
+  // edge, so a short-lived max:1 pool per operation is cheap and safe.
+  const p = new Pool({
+    connectionString,
+    max: 1,
+    idleTimeoutMillis: 1000,
+    connectionTimeoutMillis: 10_000,
   });
+  p.on("error", (err) => {
+    console.error("Unexpected error on Postgres client:", err);
+  });
+  return p;
+}
 
-// Idle clients emit 'error' on unexpected disconnects (e.g. the DB
-// restarting) -- without a handler, that's an uncaught exception that
-// crashes the whole Node process instead of just failing the next query.
-pool.on("error", (err) => {
-  console.error("Unexpected error on idle Postgres client:", err);
+function wrapWorkerClient(client: PoolClient, workerPool: Pool): PoolClient {
+  let released = false;
+  const originalRelease = client.release.bind(client);
+  client.release = (err?: Error | boolean) => {
+    if (released) return;
+    released = true;
+    originalRelease(err);
+    void workerPool.end().catch(() => {});
+  };
+  return client;
+}
+
+async function workerQuery(...args: unknown[]): Promise<unknown> {
+  const workerPool = createWorkerPool();
+  try {
+    return await (workerPool.query as (...a: unknown[]) => Promise<unknown>)(...args);
+  } finally {
+    await workerPool.end().catch(() => {});
+  }
+}
+
+async function workerConnect(): Promise<PoolClient> {
+  const workerPool = createWorkerPool();
+  try {
+    const client = await workerPool.connect();
+    return wrapWorkerClient(client, workerPool);
+  } catch (err) {
+    await workerPool.end().catch(() => {});
+    throw err;
+  }
+}
+
+// Preserve the exact `pool` export shape for all existing callers while
+// avoiding a global long-lived TCP Pool inside Cloudflare Workers.
+export const pool: Pool = new Proxy({} as Pool, {
+  get(_target, prop) {
+    if (isCloudflareRuntime()) {
+      if (prop === "query") return workerQuery;
+      if (prop === "connect") return workerConnect;
+      if (prop === "end") return async () => {};
+      if (prop === "on") return () => pool;
+    }
+    const target = getNodePool();
+    const value = Reflect.get(target, prop, target);
+    return typeof value === "function" ? value.bind(target) : value;
+  },
 });
-
-global._pgPool = pool;
 
 /** Runs a DB read that's safe to skip during `next build`: a fresh
  * self-host install's database may not exist or be migrated yet when the

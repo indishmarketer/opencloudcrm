@@ -1,25 +1,34 @@
 /* eslint-disable @next/next/no-img-element */
 import { ImageResponse } from "next/og";
-import sharp from "sharp";
 import { fetchSafeRemoteImage } from "@/lib/safeRemoteImage";
+import { detectImageMimeType, loadSharp } from "@/lib/imagePolicy";
 import { SITE_NAME } from "@/config/brand";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-/** Converts a remote logo/image (PNG, JPEG, WebP, GIF, etc.) into a PNG data
- * URI so Satori never fails on unsupported formats or slow external hosts. */
+/** Converts a remote logo/image into a data URI so Satori never fails on
+ * unsupported formats or slow external hosts. Uses `sharp` on Node/Docker
+ * and falls back to PNG/JPEG/GIF data URIs on Cloudflare Workers. */
 export async function safeOgLogoDataUrl(url: string | null | undefined): Promise<string | null> {
   if (!url || !/^https?:\/\//i.test(url.trim())) return null;
   try {
     const { bytes } = await fetchSafeRemoteImage(url.trim(), 1_500_000);
-    const png = await sharp(bytes)
-      .resize(144, 144, {
-        fit: "contain",
-        background: { r: 255, g: 255, b: 255, alpha: 0 },
-      })
-      .png()
-      .toBuffer();
-    return `data:image/png;base64,${png.toString("base64")}`;
+    const sharp = await loadSharp();
+    if (sharp) {
+      const png = await sharp(bytes)
+        .resize(144, 144, {
+          fit: "contain",
+          background: { r: 255, g: 255, b: 255, alpha: 0 },
+        })
+        .png()
+        .toBuffer();
+      return `data:image/png;base64,${png.toString("base64")}`;
+    }
+    const mime = detectImageMimeType(bytes);
+    if (mime === "image/png" || mime === "image/jpeg" || mime === "image/gif") {
+      return `data:${mime};base64,${bytes.toString("base64")}`;
+    }
+    return null;
   } catch {
     return null;
   }

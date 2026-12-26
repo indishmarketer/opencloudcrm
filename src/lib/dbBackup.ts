@@ -1,15 +1,10 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { gzip } from "node:zlib";
 import {
   S3Client,
   PutObjectCommand,
   ListObjectsV2Command,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
-
-const execFileAsync = promisify(execFile);
-const gzipAsync = promisify(gzip);
+import { isCloudflareRuntime, loadOptionalModule } from "@/lib/runtime";
 
 // Separate bucket from course-videos/blog-images (src/lib/r2Upload.ts) --
 // backups are internal-only, never publicly served, so they don't share a
@@ -38,15 +33,33 @@ function todayKey(date = new Date()): string {
  * to the dedicated db-backups R2 bucket as daily/YYYY-MM-DD.sql.gz. Then
  * applies retention: keep the last 14 daily backups, plus one backup per
  * month for the last 6 months (the earliest available one that month),
- * delete everything else. Throws on any real failure -- a silent backup
- * failure is worse than a loud one, unlike most best-effort helpers in
- * this codebase. */
+ * delete everything else.
+ *
+ * On Cloudflare Workers there is no shell or pg_dump binary, so this throws
+ * an explicit error directing operators to use managed Postgres snapshots or
+ * an external cron job (e.g. GitHub Actions) running pg_dump. */
 export async function runDatabaseBackup(): Promise<{ key: string; sizeBytes: number; deleted: string[] }> {
+  if (isCloudflareRuntime()) {
+    throw new Error(
+      "pg_dump database backups are not supported on Cloudflare Workers. Use your Postgres provider's automated backups or run pg_dump from an external cron job (such as GitHub Actions)."
+    );
+  }
+
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is not set.");
 
   const s3 = getS3Client();
   if (!s3) throw new Error("R2 credentials are not configured.");
+
+  const cpMod = await loadOptionalModule<typeof import("node:child_process")>("node:child_process");
+  const utilMod = await loadOptionalModule<typeof import("node:util")>("node:util");
+  const zlibMod = await loadOptionalModule<typeof import("node:zlib")>("node:zlib");
+  if (!cpMod?.execFile || !utilMod?.promisify || !zlibMod?.gzip) {
+    throw new Error("Node backup utilities are unavailable in this runtime.");
+  }
+
+  const execFileAsync = utilMod.promisify(cpMod.execFile);
+  const gzipAsync = utilMod.promisify(zlibMod.gzip);
 
   const { stdout } = await execFileAsync("pg_dump", [databaseUrl], {
     maxBuffer: 512 * 1024 * 1024, // this DB is ~12MB uncompressed today; 512MB is a generous ceiling

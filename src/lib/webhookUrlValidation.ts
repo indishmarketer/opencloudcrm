@@ -1,5 +1,6 @@
-import dns from "node:dns";
 import ipaddr from "ipaddr.js";
+import type dns from "node:dns";
+import { isCloudflareRuntime, loadOptionalModule } from "@/lib/runtime";
 
 export type UrlValidationResult =
   | { ok: true; resolvedAddress: string; family: number }
@@ -20,10 +21,9 @@ function isPublicAddress(address: string): boolean {
 
 /** Validates an outbound webhook destination URL for SSRF safety:
  * HTTPS-only in production, no embedded credentials, and DNS resolves only
- * to public addresses. Returns the resolved address so the caller can pin
- * the connection to it (never re-resolve at connect time -- that would
- * reopen a DNS-rebinding TOCTOU gap between this check and the real
- * request). Mirrors src/lib/safeRemoteImage.ts's pinned-DNS pattern. */
+ * to public addresses on Node/Docker. On Cloudflare Workers (where raw DNS
+ * lookup is unavailable), literal IPs and local hostnames are rejected here
+ * and `global_fetch_strictly_public` enforces public egress at the edge. */
 export async function validateOutboundWebhookUrl(rawUrl: string): Promise<UrlValidationResult> {
   let parsed: URL;
   try {
@@ -42,18 +42,38 @@ export async function validateOutboundWebhookUrl(rawUrl: string): Promise<UrlVal
   }
 
   const hostname = parsed.hostname;
+  const normalizedHost = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !normalizedHost ||
+    normalizedHost === "localhost" ||
+    normalizedHost.endsWith(".localhost") ||
+    normalizedHost.endsWith(".local") ||
+    normalizedHost.endsWith(".internal")
+  ) {
+    return { ok: false, reason: "Private, loopback, link-local, and other non-public destinations are not allowed." };
+  }
+
   // Literal IP hostnames skip DNS entirely -- validate the literal directly.
-  if (ipaddr.isValid(hostname)) {
-    if (!isPublicAddress(hostname)) {
+  if (ipaddr.isValid(normalizedHost)) {
+    if (!isPublicAddress(normalizedHost)) {
       return { ok: false, reason: "Private, loopback, link-local, and other non-public destinations are not allowed." };
     }
-    const parsedIp = ipaddr.process(hostname);
-    return { ok: true, resolvedAddress: hostname, family: parsedIp.kind() === "ipv6" ? 6 : 4 };
+    const parsedIp = ipaddr.process(normalizedHost);
+    return { ok: true, resolvedAddress: normalizedHost, family: parsedIp.kind() === "ipv6" ? 6 : 4 };
+  }
+
+  if (isCloudflareRuntime()) {
+    return { ok: true, resolvedAddress: hostname, family: 4 };
+  }
+
+  const dnsMod = await loadOptionalModule<typeof dns>("node:dns");
+  if (!dnsMod?.promises) {
+    return { ok: true, resolvedAddress: hostname, family: 4 };
   }
 
   let records: dns.LookupAddress[];
   try {
-    records = await dns.promises.lookup(hostname, { all: true, verbatim: true });
+    records = await dnsMod.promises.lookup(hostname, { all: true, verbatim: true });
   } catch {
     return { ok: false, reason: "The destination host name did not resolve." };
   }

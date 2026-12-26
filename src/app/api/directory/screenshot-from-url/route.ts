@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import sharp from "sharp";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { fetchSafeRemoteImage } from "@/lib/safeRemoteImage";
 import { uploadDirectoryAsset } from "@/lib/logoFetch";
+import { loadSharp, verifyImageBytes } from "@/lib/imagePolicy";
 
 /**
  * Turns the sharing image already on a submitter's own page into their
@@ -39,12 +39,21 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { bytes } = await fetchSafeRemoteImage(parsed.toString());
-    // Re-encoded rather than stored as sent: this decodes it (so a file
-    // that is not really an image fails here, not on a visitor's page) and
-    // strips whatever metadata the original carried.
-    const png = await sharp(bytes).png().toBuffer();
-    const url = await uploadDirectoryAsset(png, `directory/screenshots/${session.userId}`);
+    const { bytes, contentType } = await fetchSafeRemoteImage(parsed.toString());
+    const sharp = await loadSharp();
+    let assetBytes: Buffer;
+    if (sharp) {
+      // Re-encoded rather than stored as sent: this decodes it (so a file
+      // that is not really an image fails here, not on a visitor's page) and
+      // strips whatever metadata the original carried.
+      assetBytes = await sharp(bytes).png().toBuffer();
+    } else {
+      if (!(await verifyImageBytes(bytes, contentType))) {
+        throw new Error("Invalid image bytes.");
+      }
+      assetBytes = bytes;
+    }
+    const url = await uploadDirectoryAsset(assetBytes, `directory/screenshots/${session.userId}`);
     return NextResponse.json({ url });
   } catch {
     return NextResponse.json(

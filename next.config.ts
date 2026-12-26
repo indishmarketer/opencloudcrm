@@ -20,7 +20,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  serverExternalPackages: ["sharp", "undici"],
   images: {
+    // Cloudflare Workers cannot run Next's default sharp-based optimizer.
+    // Enable unoptimized mode during Cloudflare builds unless you configure
+    // a custom Cloudflare Images loader.
+    unoptimized: process.env.CLOUDFLARE_BUILD === "1",
     // Unlike CSP (moved to middleware.ts for exactly this reason), there's
     // no per-request hook for next/image's own remote-host allowlist --
     // it's internal to Next's image-optimization route and has to be

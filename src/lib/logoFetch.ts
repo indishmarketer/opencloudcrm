@@ -1,7 +1,7 @@
-import sharp from "sharp";
 import { randomUUID } from "crypto";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { fetchSafeRemoteImage } from "@/lib/safeRemoteImage";
+import { ALLOWED_IMAGE_TYPES, detectImageMimeType, loadSharp } from "@/lib/imagePolicy";
 
 const SIZE = 256;
 
@@ -23,28 +23,39 @@ async function fetchBytes(url: string): Promise<Buffer | null> {
   }
 }
 
+async function normalizeLogoBytes(raw: Buffer, compressionLevel?: number): Promise<Buffer | null> {
+  const sharp = await loadSharp();
+  if (sharp) {
+    try {
+      return await sharp(raw)
+        .flatten({ background: "#ffffff" })
+        .resize(SIZE, SIZE, { fit: "contain", background: "#ffffff" })
+        .png(compressionLevel !== undefined ? { compressionLevel } : undefined)
+        .toBuffer();
+    } catch {
+      return null;
+    }
+  }
+  // Cloudflare Workers fallback: keep valid raw raster bytes instead of
+  // requiring native `sharp` binaries.
+  return detectImageMimeType(raw) ? raw : null;
+}
+
 /** Tries the domain's own touch icon first, then Google's favicon proxy,
  * checking against a known-fake domain's response so we can tell a real
  * icon apart from Google's generic placeholder (same pattern already
  * proven in scripts/image-gen -- see image-generation-methodology.md).
- * Every result is normalized to a flat white 256x256 PNG so logos from
- * different sources look consistent next to each other. Returns null if
- * no real logo was discoverable, never a fabricated one. */
+ * On Node/Docker every result is normalized to a flat white 256x256 PNG;
+ * on Cloudflare Workers valid image bytes are returned directly. Returns
+ * null if no real logo was discoverable, never a fabricated one. */
 export async function findRealLogo(domain: string): Promise<Buffer | null> {
   const normalized = new URL(`https://${domain}`);
   if (normalized.hostname !== domain.toLowerCase() || normalized.port) return null;
 
   const ownIcon = await fetchBytes(new URL("/apple-touch-icon.png", normalized).toString());
   if (ownIcon) {
-    try {
-      return await sharp(ownIcon)
-        .flatten({ background: "#ffffff" })
-        .resize(SIZE, SIZE, { fit: "contain", background: "#ffffff" })
-        .png()
-        .toBuffer();
-    } catch {
-      // not a real decodable image, fall through
-    }
+    const normalizedIcon = await normalizeLogoBytes(ownIcon);
+    if (normalizedIcon) return normalizedIcon;
   }
 
   const proxyUrl = (d: string) => {
@@ -60,15 +71,7 @@ export async function findRealLogo(domain: string): Promise<Buffer | null> {
   if (!real) return null;
   if (fake && real.length === fake.length) return null; // generic globe placeholder
 
-  try {
-    return await sharp(real)
-      .flatten({ background: "#ffffff" })
-      .resize(SIZE, SIZE, { fit: "contain", background: "#ffffff" })
-      .png()
-      .toBuffer();
-  } catch {
-    return null;
-  }
+  return normalizeLogoBytes(real);
 }
 
 /** Logo for a directory listing's link. Open source tools often have no
@@ -88,15 +91,8 @@ export async function findToolLogo(link: string): Promise<Buffer | null> {
     if (owner && /^[A-Za-z0-9-]{1,39}$/.test(owner)) {
       const avatar = await fetchBytes(`https://github.com/${owner}.png?size=${SIZE}`);
       if (avatar) {
-        try {
-          return await sharp(avatar)
-            .flatten({ background: "#ffffff" })
-            .resize(SIZE, SIZE, { fit: "contain", background: "#ffffff" })
-            .png()
-            .toBuffer();
-        } catch {
-          // not decodable, fall back to the domain lookup
-        }
+        const normalizedAvatar = await normalizeLogoBytes(avatar);
+        if (normalizedAvatar) return normalizedAvatar;
       }
     }
   }
@@ -110,14 +106,17 @@ export async function uploadDirectoryAsset(buf: Buffer, keyPrefix: string): Prom
   const bucket = process.env.R2_BUCKET!;
   const publicUrl = process.env.R2_PUBLIC_URL!;
 
+  const contentType = detectImageMimeType(buf) || "image/png";
+  const ext = ALLOWED_IMAGE_TYPES[contentType] || "png";
+
   const s3 = getS3Client(endpoint, accessKeyId, secretAccessKey);
-  const key = `${keyPrefix}/${randomUUID()}.png`;
-  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buf, ContentType: "image/png" }));
+  const key = `${keyPrefix}/${randomUUID()}.${ext}`;
+  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buf, ContentType: contentType }));
   return `${publicUrl}/${key}`;
 }
 
-/** Resolves a tool's logo into an in-memory PNG data URL for browser preview on
- * Step 2 without uploading anything to Cloudflare R2 yet. */
+/** Resolves a tool's logo into an in-memory image data URL for browser
+ * preview on Step 2 without uploading anything to Cloudflare R2 yet. */
 export async function fetchLogoPreviewDataUrl(
   websiteUrl: string,
   explicitLogoUrl?: string | null,
@@ -126,20 +125,13 @@ export async function fetchLogoPreviewDataUrl(
   if (explicitLogoUrl) {
     const raw = await fetchBytes(explicitLogoUrl);
     if (raw) {
-      try {
-        buf = await sharp(raw)
-          .flatten({ background: "#ffffff" })
-          .resize(SIZE, SIZE, { fit: "contain", background: "#ffffff" })
-          .png({ compressionLevel: 9 })
-          .toBuffer();
-      } catch {
-        buf = null;
-      }
+      buf = await normalizeLogoBytes(raw, 9);
     }
   }
   if (!buf) {
     buf = await findToolLogo(websiteUrl).catch(() => null);
   }
   if (!buf || buf.length > 48 * 1024) return null;
-  return `data:image/png;base64,${buf.toString("base64")}`;
+  const contentType = detectImageMimeType(buf) || "image/png";
+  return `data:${contentType};base64,${buf.toString("base64")}`;
 }
