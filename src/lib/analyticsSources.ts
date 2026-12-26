@@ -257,7 +257,7 @@ async function readCache(key: string): Promise<CachedSource | null> {
 /** Last saved copy of every source for one range. No external calls. */
 export async function getCachedSources(range: RangeKey): Promise<Record<ExternalSource, CachedSource>> {
   const entries = await Promise.all(
-    EXTERNAL_SOURCES.map(async (s) => [s, (await readCache(`${s}:${range}`)) || { error: "Not refreshed yet for this range. Click Refresh." }] as const),
+    EXTERNAL_SOURCES.map(async (s) => [s, (await readCache(`${s}:${range}`)) || { error: "Not refreshed yet for this range." }] as const),
   );
   return Object.fromEntries(entries) as Record<ExternalSource, CachedSource>;
 }

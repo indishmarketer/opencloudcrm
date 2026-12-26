@@ -430,7 +430,7 @@ export default function ConsoleAnalytics({ initialRange, initialTab, initialIncl
   }, [range, tab, includeTest]);
 
   // Plain database read: safe on every switch. External APIs are only
-  // called from the explicit Refresh buttons.
+  // called from the Refresh buttons and the once-a-day auto refresh.
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/console/analytics?range=${range}${includeTest ? "&internal=1" : ""}`, { cache: "no-store" })
@@ -452,7 +452,11 @@ export default function ConsoleAnalytics({ initialRange, initialTab, initialIncl
   };
   const reload = () => { setLoading(true); setNonce((n) => n + 1); };
   const report = data?.report;
-  const mergeExternal = (external: Record<string, Ext>) => data && setData({ ...data, external: { ...data.external, ...external } });
+  // Functional update so two refreshes finishing together both land, and a
+  // result for a range the owner has since left is dropped.
+  const mergeExternal = (forRange: RangeKey, external: Record<string, Ext>) =>
+    setData((d) => d && d.range === forRange ? { ...d, external: { ...d.external, ...external } } : d);
+  const ready = !loading && data?.range === range;
 
   return (
     <div className="min-w-0">
@@ -480,8 +484,8 @@ export default function ConsoleAnalytics({ initialRange, initialTab, initialIncl
           {tab === "content" && <Content report={report} />}
           {tab === "conversions" && <Conversions report={report} />}
           {tab === "visitors" && <Visitors includeTest={includeTest} />}
-          {tab === "search" && <Search data={data} range={range} onExternal={mergeExternal} />}
-          {tab === "ga4" && <Ga4 data={data} range={range} onExternal={mergeExternal} />}
+          {tab === "search" && <Search data={data} range={range} ready={ready} onExternal={mergeExternal} />}
+          {tab === "ga4" && <Ga4 data={data} range={range} ready={ready} onExternal={mergeExternal} />}
           {tab === "settings" && <SettingsTab data={data} onChange={reload} includeTest={includeTest} onToggleTest={() => { setLoading(true); setIncludeTest((v) => !v); }} />}
         </div>
       )}
@@ -905,20 +909,22 @@ function SessionTimeline({ id, contactId }: { id: string; contactId: number | nu
           </li>
         ))}
       </ol>
-      {contactId && <Link href={`/console/contacts/c-${contactId}`} className="mt-3 inline-block text-xs font-medium underline">Open contact and full journey</Link>}
+      {contactId && <Link href={`/console/contacts/c-${contactId}`} className="mt-3 inline-block text-xs font-medium underline">Open contact and customer journey</Link>}
     </div>
   );
 }
 
 // ── Search engines ──────────────────────────────────────────────────────
-function useRefresh(range: RangeKey, onExternal: (e: Record<string, Ext>) => void) {
+type OnExternal = (range: RangeKey, e: Record<string, Ext>) => void;
+
+function useRefresh(range: RangeKey, onExternal: OnExternal) {
   const [busy, setBusy] = useState<string | null>(null);
   const refresh = async (source: string) => {
     setBusy(source);
     try {
       const res = await fetch("/api/console/analytics/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source, range }) });
       const body = await readJson<{ results?: Record<string, Ext> }>(res);
-      if (body.results) onExternal(body.results);
+      if (body.results) onExternal(range, body.results);
     } finally {
       setBusy(null);
     }
@@ -926,7 +932,40 @@ function useRefresh(range: RangeKey, onExternal: (e: Record<string, Ext>) => voi
   return { busy, refresh };
 }
 
-function SourceStatus({ ext }: { ext: Ext | undefined }) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+const AUTO_KEY = "im_analytics_auto";
+
+function lastAutoAttempt(key: string): number {
+  try { return Number((JSON.parse(localStorage.getItem(AUTO_KEY) || "{}") as Record<string, number>)[key]) || 0; } catch { return 0; }
+}
+function markAutoAttempt(key: string) {
+  try {
+    const all = JSON.parse(localStorage.getItem(AUTO_KEY) || "{}") as Record<string, number>;
+    for (const k of Object.keys(all)) if (Date.now() - all[k] > DAY_MS) delete all[k];
+    all[key] = Date.now();
+    localStorage.setItem(AUTO_KEY, JSON.stringify(all));
+  } catch { /* storage blocked: the saved copy's age still limits calls */ }
+}
+
+/** Opening a source refreshes it by itself, at most once a day per source and
+ * range: skipped while the saved copy is under 24 hours old, or when an auto
+ * refresh was already tried in the last 24 hours (so a failing API is not
+ * called on every click). The Refresh buttons always work. */
+function useDailyAutoRefresh(source: string, ext: Ext | undefined, range: RangeKey, ready: boolean, busy: string | null, refresh: (s: string) => Promise<void>) {
+  useEffect(() => {
+    if (!ready || busy) return;
+    const savedAt = ext?.fetchedAt ? Date.parse(ext.fetchedAt) : 0;
+    if (Date.now() - savedAt < DAY_MS) return;
+    const key = `${source}:${range}`;
+    if (Date.now() - lastAutoAttempt(key) < DAY_MS) return;
+    markAutoAttempt(key);
+    void refresh(source);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the source, range or loaded data changes, not on every refresh identity
+  }, [source, range, ready, ext?.fetchedAt]);
+}
+
+function SourceStatus({ ext, fetching }: { ext: Ext | undefined; fetching?: boolean }) {
+  if (fetching && !ext?.fetchedAt) return <p className="text-xs text-ink-soft">Fetching the latest numbers…</p>;
   if (!ext) return null;
   return (
     <div className="text-xs">
@@ -947,11 +986,12 @@ const ENGINES = [
 ] as const;
 type EngineKey = (typeof ENGINES)[number]["key"];
 
-function Search({ data, range, onExternal }: { data: Payload; range: RangeKey; onExternal: (e: Record<string, Ext>) => void }) {
+function Search({ data, range, ready, onExternal }: { data: Payload; range: RangeKey; ready: boolean; onExternal: OnExternal }) {
   const { busy, refresh } = useRefresh(range, onExternal);
   const [engine, setEngine] = useState<EngineKey>("search_console");
   const [metric, setMetric] = useState<"clicks" | "impressions">("clicks");
   const ext = data.external[engine];
+  useDailyAutoRefresh(engine, ext, range, ready, busy, refresh);
   const ok = !!ext?.fetchedAt;
   const queries = arr<SearchRow>(ext?.queries);
   const pagesRows = arr<SearchRow>(ext?.pages);
@@ -972,8 +1012,8 @@ function Search({ data, range, onExternal }: { data: Payload; range: RangeKey; o
           <button type="button" className={btnDark} disabled={!!busy} onClick={() => refresh("all")}>{busy === "all" ? "Refreshing…" : "Refresh all sources"}</button>
         </div>
       </div>
-      <p className="text-xs text-ink-soft">Search data is fetched only when you click Refresh, once per date range, so no API quota is wasted.</p>
-      <SourceStatus ext={ext} />
+      <p className="text-xs text-ink-soft">Each engine refreshes by itself when you open it, once a day. Use Refresh any time for the latest numbers.</p>
+      <SourceStatus ext={ext} fetching={busy === engine || busy === "all"} />
 
       {ok && (
         <>
@@ -1035,9 +1075,10 @@ function CompareRow({ label, ours, ga, format = fmt }: { label: string; ours: nu
   );
 }
 
-function Ga4({ data, range, onExternal }: { data: Payload; range: RangeKey; onExternal: (e: Record<string, Ext>) => void }) {
+function Ga4({ data, range, ready, onExternal }: { data: Payload; range: RangeKey; ready: boolean; onExternal: OnExternal }) {
   const { busy, refresh } = useRefresh(range, onExternal);
   const ga = data.external.ga4;
+  useDailyAutoRefresh("ga4", ga, range, ready, busy, refresh);
   const fp = data.report.kpis.current;
   const ok = !!ga?.fetchedAt;
   const rows = (key: string, label: string, valueKey: string) =>
@@ -1050,7 +1091,7 @@ function Ga4({ data, range, onExternal }: { data: Payload; range: RangeKey; onEx
         </p>
         <button type="button" className={btnDark} disabled={!!busy} onClick={() => refresh("ga4")}>{busy ? "Refreshing…" : "Refresh GA4"}</button>
       </div>
-      <SourceStatus ext={ga} />
+      <SourceStatus ext={ga} fetching={!!busy} />
       {ok && (
         <>
           <Card title="Our tracking vs GA4">

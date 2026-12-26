@@ -8,6 +8,7 @@ import ContactActivity, {
   type EmailRow,
   type PaymentRow,
   type TimelineRow,
+  type VisitRow,
 } from "@/components/ContactActivity";
 import ContactDeleteButton from "@/components/ContactDeleteButton";
 import ContactEditForm from "@/components/ContactEditForm";
@@ -16,7 +17,7 @@ import ContactMarketingToggle from "@/components/ContactMarketingToggle";
 import ContactNotes from "@/components/ContactNotes";
 import ContactWhatsAppToggle from "@/components/ContactWhatsAppToggle";
 import { countryName } from "@/lib/countries";
-import ContactWebsiteJourney from "@/components/ContactWebsiteJourney";
+import { contactJourney } from "@/lib/analyticsReports";
 import { listContactFormDetails } from "@/lib/formSubmission";
 
 function parseContactId(id: string): { contactId: number | null; userId: number | null; email: string | null } {
@@ -248,6 +249,13 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
+  // Website visits and completed lessons come from the analytics journey;
+  // everything else in it is already loaded above.
+  const journey = await contactJourney(contactId);
+  const visits: VisitRow[] = (journey?.items || [])
+    .filter((it) => it.kind === "visit" || it.kind === "lesson")
+    .map((it, i) => ({ id: it.sessionId ? `visit-${it.sessionId}` : `lesson-${i}`, at: it.at, title: it.title, detail: it.detail ?? null, sessionId: it.sessionId }));
+
   const bookings: BookingRow[] = [
     ...meetings.rows.map((row) => ({
       id: `meeting-${row.id}`,
@@ -465,6 +473,13 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
         })) as PaymentRow[]}
         bookings={bookings}
         timeline={timeline}
+        visits={visits}
+        journey={{
+          firstVisit: journey?.firstTouch || null,
+          sessions: journey?.totals.sessions || 0,
+          pageviews: journey?.totals.pageviews || 0,
+          engagedSeconds: journey?.totals.engagedSeconds || 0,
+        }}
         source={
           // A visit with no UTM tags still has a landing page and/or a
           // referrer worth showing -- most direct-signup traffic (an
@@ -484,8 +499,6 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             : null
         }
       />
-
-      <ContactWebsiteJourney contactId={contactId} />
 
       <section className="rounded-2xl border border-line bg-paper p-6">
         <h2 className="font-display text-lg font-semibold">Notes</h2>
