@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+const NEXT_CLOUDFLARE_VERSION = "16.4.5";
 const OPENNEXT_VERSION = "1.21.0";
 const WRANGLER_VERSION = "4.177.0";
 
@@ -20,11 +21,14 @@ const openNextBin = path.join(
 );
 const openNextPkg = path.join(process.cwd(), "node_modules", "@opennextjs", "cloudflare", "package.json");
 
-// Ensure @opennextjs/cloudflare is present in node_modules so esbuild can
-// resolve open-next.config.ts without modifying package-lock.json (which
-// Docker's `npm ci` requires to match package.json).
+// Ensure @opennextjs/cloudflare (and a peer-compatible Next.js 16.4.5+) is
+// present in node_modules so esbuild can resolve open-next.config.ts without
+// modifying package-lock.json (which Docker's `npm ci` requires to match
+// package.json).
 if (!fs.existsSync(openNextPkg) || !fs.existsSync(openNextBin)) {
-  console.log(`Installing @opennextjs/cloudflare@${OPENNEXT_VERSION} and wrangler@${WRANGLER_VERSION} (--no-save)...`);
+  console.log(
+    `Installing next@${NEXT_CLOUDFLARE_VERSION}, @opennextjs/cloudflare@${OPENNEXT_VERSION}, and wrangler@${WRANGLER_VERSION} (--no-save)...`,
+  );
   const install = spawnSync(
     npmCmd,
     [
@@ -32,6 +36,7 @@ if (!fs.existsSync(openNextPkg) || !fs.existsSync(openNextBin)) {
       "--no-save",
       "--no-audit",
       "--no-fund",
+      `next@${NEXT_CLOUDFLARE_VERSION}`,
       `@opennextjs/cloudflare@${OPENNEXT_VERSION}`,
       `wrangler@${WRANGLER_VERSION}`,
     ],
