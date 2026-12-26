@@ -4,6 +4,7 @@ import { getPublishedToolBySlug } from "@/lib/directory";
 import { checkRateLimit, privateRateLimitKey } from "@/lib/rateLimit";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { raiseInboxAlert } from "@/lib/systemAlerts";
+import { optInValue, requestUpdatesOptIn } from "@/lib/updatesOptIn";
 
 /** Public endpoint for visitors clicking "Ask a Question" on a tool page. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -42,6 +43,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     [tool.id, name, email, question],
   );
   const questionId = result.rows[0].id;
+
+  // A question alone does not make someone a contact; ticking the updates
+  // box does.
+  if (optInValue(body.updatesOptIn)) {
+    await requestUpdatesOptIn({ email, name, source: "form", label: "Tool question" });
+  }
 
   void raiseInboxAlert({
     kind: "directory_question",

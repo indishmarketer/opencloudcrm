@@ -10,6 +10,7 @@ import { raiseInboxAlert } from "@/lib/systemAlerts";
 import { extractYoutubeId } from "@/lib/youtube";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { isOwnedR2Url } from "@/lib/r2Upload";
+import { optInValue, requestUpdatesOptIn } from "@/lib/updatesOptIn";
 
 const MAX_SCREENSHOTS = 4;
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Too many submissions. Try again later." }, { status: 429 });
   }
 
-  const { role, website, rating, message, screenshots, youtubeUrl, turnstileToken } = await req.json();
+  const { role, website, rating, message, screenshots, youtubeUrl, turnstileToken, updatesOptIn } = await req.json();
 
   if (typeof message !== "string" || !message.trim() || message.length > 3000) {
     return NextResponse.json({ error: "Review message is required." }, { status: 400 });
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Could not verify you're human." }, { status: 400 });
   }
 
-  const userRow = await pool.query("SELECT name FROM users WHERE id = $1", [session.userId]);
+  const userRow = await pool.query("SELECT name, email_verified_at FROM users WHERE id = $1", [session.userId]);
   const name = userRow.rows[0]?.name || session.email;
 
   const inserted = await pool.query(
@@ -77,6 +78,10 @@ export async function POST(req: NextRequest) {
     userId: session.userId,
     data: { review_id: inserted.rows[0].id, rating: Math.min(5, Math.max(1, Number(rating) || 5)), role: role || null },
   }).catch(() => {});
+
+  if (optInValue(updatesOptIn)) {
+    await requestUpdatesOptIn({ email: session.email, name: userRow.rows[0]?.name || null, source: "review", label: "Review", verified: !!userRow.rows[0]?.email_verified_at });
+  }
 
   const receivedTpl = await getEmailTemplateOptional("review-submission-received");
   if (receivedTpl) {

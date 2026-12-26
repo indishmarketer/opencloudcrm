@@ -8,6 +8,7 @@ import { sendAuthorApplicationEmail } from "@/lib/authorApplicationEmails";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { raiseInboxAlert } from "@/lib/systemAlerts";
 import { ensureContact } from "@/lib/contacts";
+import { optInValue, requestUpdatesOptIn } from "@/lib/updatesOptIn";
 
 function text(form: FormData, key: string): string {
   const value = form.get(key);
@@ -102,6 +103,10 @@ export async function POST(req: NextRequest) {
      ON CONFLICT DO NOTHING`,
     [contactId, String(applicationId)],
   ).catch((error) => console.error("Author application contact activity failed:", error));
+
+  if (optInValue(form.get("updatesOptIn"))) {
+    await requestUpdatesOptIn({ email, name, source: "author", label: "Write for us" });
+  }
 
   await sendAuthorApplicationEmail("received", { name, email, accessToken }).catch((error) => {
     console.error("Author application receipt email failed:", error);

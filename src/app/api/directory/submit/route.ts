@@ -11,6 +11,7 @@ import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { parseToolFields, notifyAdminOfTool } from "@/lib/directoryReview";
 import { raiseInboxAlert } from "@/lib/systemAlerts";
 import { sendDirectoryEmail } from "@/lib/directoryEmails";
+import { optInValue, requestUpdatesOptIn } from "@/lib/updatesOptIn";
 import { findDuplicateListing, persistSubmissionWithRollback } from "@/lib/directorySubmissions";
 import {
   cleanSubmissionUrl,
@@ -266,6 +267,14 @@ export async function POST(req: NextRequest) {
         manage_url: statusUrl,
       },
     }).catch(() => {});
+
+    if (optInValue(body.updates_opt_in)) {
+      // A signed-in submitter using their own verified account email has
+      // already proven the address; anyone else confirms by email.
+      const verified = !!session && normalizeEmail(session.email) === submitterEmail &&
+        !!(await pool.query("SELECT 1 FROM users WHERE id = $1 AND email_verified_at IS NOT NULL", [session.userId])).rows[0];
+      await requestUpdatesOptIn({ email: submitterEmail, name: submitterName, source: "tool_submission", label: "Tool submission", verified });
+    }
 
     const firstName = (submitterName || "there").trim().split(/\s+/)[0] || "there";
     await sendDirectoryEmail("tool-submission-received", submitterEmail, {

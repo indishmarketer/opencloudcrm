@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import Turnstile from "@/components/Turnstile";
+import UpdatesOptIn from "@/components/UpdatesOptIn";
 import { trackEvent } from "@/lib/gtag";
 
 const MAX_SCREENSHOTS = 4;
@@ -18,6 +19,7 @@ export default function ReviewSubmitForm({
   const [error, setError] = useState("");
   const [rating, setRating] = useState(5);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [updatesOptIn, setUpdatesOptIn] = useState(true);
   const handleToken = useCallback((t: string) => setTurnstileToken(t), []);
 
   const [images, setImages] = useState<string[]>([]);
@@ -61,6 +63,7 @@ export default function ReviewSubmitForm({
       screenshots: images,
       rating,
       turnstileToken,
+      updatesOptIn,
     };
     try {
       const res = await fetch("/api/reviews/submit", {
@@ -233,6 +236,7 @@ export default function ReviewSubmitForm({
       {(status === "error" || error) && (
         <p className="text-sm text-red-600">{error || "Something went wrong. Try again."}</p>
       )}
+      <UpdatesOptIn checked={updatesOptIn} onChange={setUpdatesOptIn} />
       <Turnstile onToken={handleToken} />
       <button
         type="submit"

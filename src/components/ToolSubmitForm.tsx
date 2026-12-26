@@ -6,6 +6,7 @@ import { Check, CloudUpload, Globe, Pencil, X } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 import BrandSelect from "@/components/BrandSelect";
 import Turnstile from "@/components/Turnstile";
+import UpdatesOptIn from "@/components/UpdatesOptIn";
 import DirectoryListingCheckout from "@/components/DirectoryListingCheckout";
 import DirectoryStepHeader from "@/components/DirectoryStepHeader";
 import DirectorySubmitBadgeCard from "@/components/DirectorySubmitBadgeCard";
@@ -155,6 +156,7 @@ export default function ToolSubmitForm({
 
   const [turnstileToken, setTurnstileToken] = useState("");
   const [honeypot, setHoneypot] = useState("");
+  const [updatesOptIn, setUpdatesOptIn] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState<SubmittedResult | null>(null);
@@ -455,6 +457,7 @@ export default function ToolSubmitForm({
         submitter_email: draft.submitter_email.trim().toLowerCase(),
         turnstileToken,
         hp: honeypot,
+        updates_opt_in: updatesOptIn,
       };
 
       const formData = new FormData();
@@ -1296,6 +1299,10 @@ export default function ToolSubmitForm({
             <p className="mt-4 text-xs italic text-ink-soft">
               Star ratings are assigned by our team after hand-testing.
             </p>
+
+            <div className="mt-4">
+              <UpdatesOptIn checked={updatesOptIn} onChange={setUpdatesOptIn} />
+            </div>
 
             <div className="mt-4">
               <Turnstile onToken={handleTurnstile} />

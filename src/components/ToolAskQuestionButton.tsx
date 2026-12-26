@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Turnstile from "@/components/Turnstile";
+import UpdatesOptIn from "@/components/UpdatesOptIn";
 
 export default function ToolAskQuestionButton({
   toolSlug,
@@ -16,6 +17,7 @@ export default function ToolAskQuestionButton({
   const [email, setEmail] = useState("");
   const [question, setQuestion] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [updatesOptIn, setUpdatesOptIn] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState(false);
@@ -49,7 +51,7 @@ export default function ToolAskQuestionButton({
       const res = await fetch(`/api/directory/tools/${toolSlug}/question`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, question, turnstileToken }),
+        body: JSON.stringify({ name, email, question, turnstileToken, updatesOptIn }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -142,6 +144,7 @@ export default function ToolAskQuestionButton({
                     className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none focus:border-ink"
                   />
                 </label>
+                <UpdatesOptIn checked={updatesOptIn} onChange={setUpdatesOptIn} />
                 <Turnstile onToken={handleToken} action="directory_question" />
                 {err && <p className="text-xs text-red-600">{err}</p>}
                 <div className="flex gap-2 pt-1">

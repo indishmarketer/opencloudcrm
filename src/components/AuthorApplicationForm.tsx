@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import Turnstile from "@/components/Turnstile";
+import UpdatesOptIn from "@/components/UpdatesOptIn";
 import { trackEvent } from "@/lib/gtag";
 
 const field = "mt-2 w-full rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition-colors placeholder:text-ink-soft/65 focus:border-accent";
@@ -12,6 +13,7 @@ export default function AuthorApplicationForm() {
   const [error, setError] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [manageUrl, setManageUrl] = useState("");
+  const [updatesOptIn, setUpdatesOptIn] = useState(true);
   const onToken = useCallback((token: string) => setTurnstileToken(token), []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -20,6 +22,7 @@ export default function AuthorApplicationForm() {
     setError("");
     const form = new FormData(event.currentTarget);
     form.set("turnstileToken", turnstileToken);
+    form.set("updatesOptIn", updatesOptIn ? "true" : "false");
     try {
       const response = await fetch("/api/author-applications", { method: "POST", body: form });
       const body = await response.json().catch(() => ({}));
@@ -86,6 +89,7 @@ export default function AuthorApplicationForm() {
         </label>
       </fieldset>
 
+      <div className="mt-6"><UpdatesOptIn checked={updatesOptIn} onChange={setUpdatesOptIn} /></div>
       <div className="mt-6"><Turnstile onToken={onToken} /></div>
       {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
       <button type="submit" disabled={status === "submitting" || !turnstileToken} className="mt-6 w-full rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-on shadow-[0_12px_28px_-14px_var(--accent)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
