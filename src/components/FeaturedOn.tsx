@@ -90,15 +90,15 @@ export default function FeaturedOn({
   }
 
   return (
-    <section aria-labelledby="featured-on-heading" className="border-b border-line bg-paper-soft/70">
-      <div className="mx-auto max-w-6xl py-7 sm:py-8">
+    <section aria-labelledby="featured-on-heading" className="border-b border-line bg-paper-soft">
+      <div className="mx-auto max-w-6xl py-8 sm:py-10">
         <h2
           id="featured-on-heading"
-          className="px-6 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-soft"
+          className="px-6 text-center text-xs font-medium uppercase tracking-widest text-ink-soft"
         >
           {heading || "Featured on"}
         </h2>
-        <div className="badge-marquee-viewport mt-4 sm:mt-5">
+        <div className="badge-marquee-viewport mt-5 sm:mt-6">
           <ul className="badge-marquee">
             {listings.map((listing) => (
               <BadgeItem key={listing.href} listing={listing} />

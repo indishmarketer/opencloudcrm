@@ -90,7 +90,7 @@ export default async function ReviewsPage() {
 
   return (
     <BuiltInPage path="/reviews">
-    <div className="mx-auto max-w-6xl px-6 pb-16 pt-10">
+    <div className="mx-auto max-w-6xl px-6 pb-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}

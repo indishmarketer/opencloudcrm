@@ -17,8 +17,8 @@ export function directoryPageBlocks(legacy?: PageBlock): PageBlock[] {
     : element("tools-eyebrow", "heading", { text: hero.eyebrow, level: hero.eyebrowTag, textColor: "#a3a3a3", textAlign: "center", fontSize: 14, fontWeight: "bold", paddingY: 0, paddingX: 0 });
   return [
     element("tools-hero", "row", {
-      columns: "1", gap: "sm", paddingY: 84, paddingX: 32, sideGap: 24, mobile: { sideGap: 16 }, maxWidth: 1380, sectionWidth: "contained",
-      backgroundColor: "#1b1a17", backgroundPattern: "none", patternColor: "#242424", borderRadius: 28, items: [[
+      columns: "1", gap: "sm", paddingY: 88, paddingX: 32, sideGap: 24, mobile: { sideGap: 16 }, maxWidth: 1380, sectionWidth: "contained",
+      backgroundColor: "#0b0b0b", backgroundPattern: "grid", patternColor: "#242424", borderRadius: 28, items: [[
         eyebrow,
         element("tools-headline", "heading", { text: hero.heading, level: headingLevel, textAlign: "center", textColor: "#ffffff", fontSize: 60, lineHeight: 105, mobile: { fontSize: 48, lineHeight: 100 }, fontWeight: "bold", paddingY: 0, paddingX: 0 }),
         paragraph("tools-description", description, { textAlign: "center", textColor: "#b9b9b9", fontSize: 20, paddingY: 0, paddingX: 0 }),
@@ -69,17 +69,6 @@ export function upgradeDirectoryBlocks(blocks: PageBlock[]): PageBlock[] {
       return item;
     }));
     const mobile = props.mobile && typeof props.mobile === "object" ? props.mobile as Record<string, unknown> : {};
-    const upgradedBg = props.backgroundColor === "#0b0b0b" ? "#1b1a17" : props.backgroundColor;
-    const upgradedPattern = props.backgroundPattern === "grid" ? "none" : props.backgroundPattern;
-    return {
-      ...block,
-      props: {
-        ...props,
-        ...(upgradedBg !== undefined ? { backgroundColor: upgradedBg } : {}),
-        ...(upgradedPattern !== undefined ? { backgroundPattern: upgradedPattern } : {}),
-        ...(props.sideGap === undefined ? { sideGap: 24, mobile: { sideGap: 16, ...mobile } } : {}),
-        items: columns,
-      },
-    };
+    return { ...block, props: { ...props, ...(props.sideGap === undefined ? { sideGap: 24, mobile: { sideGap: 16, ...mobile } } : {}), items: columns } };
   });
 }

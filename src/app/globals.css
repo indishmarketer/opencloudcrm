@@ -297,47 +297,38 @@ body {
    Unlike the homepage badge strip nothing depends on those logos being
    crawlable -- they are decoration for listings that each have their own
    page -- so the strip is aria-hidden in the markup. */
-/* Tools & Hero atmospheric backdrop.
-
-   Replaces heavy wireframe grid lines with an ultra-subtle micro-dot studio
-   texture and warm theme-matched radial spotlights. Composites purely on
-   the GPU (transform/opacity) and adapts automatically to whatever brand
-   accent colour Console -> Site Settings -> Theme sets. */
 .directory-hero-grid {
-  background-image: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.14) 1px,
-    transparent 1px
-  );
-  background-size: 28px 28px;
-  mask-image: radial-gradient(95% 85% at 50% 35%, #000 18%, transparent 78%);
-}
-.hero-studio-spotlight {
-  background:
-    radial-gradient(65% 55% at 78% 18%, rgba(252, 211, 77, 0.14) 0%, transparent 65%),
-    radial-gradient(55% 60% at 15% 85%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 70%),
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 60%);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 46px 46px;
+  /* Fades the lattice out before it reaches the panel's edges, so the grid
+     reads as depth rather than as a table drawn on top of the hero. */
+  mask-image: radial-gradient(120% 100% at 50% 0%, #000 35%, transparent 78%);
 }
 .directory-hero-glow {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(88px);
+  filter: blur(72px);
   will-change: transform;
 }
 .directory-hero-glow-a {
   top: -28%;
   left: -10%;
-  width: 34rem;
-  height: 34rem;
-  background: color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, 0.08));
+  width: 32rem;
+  height: 32rem;
+  background: rgba(255, 255, 255, 0.16);
   animation: directory-glow-a 26s ease-in-out infinite alternate;
 }
 .directory-hero-glow-b {
-  right: -12%;
-  bottom: -36%;
-  width: 32rem;
-  height: 32rem;
-  background: rgba(252, 211, 77, 0.18);
+  right: -14%;
+  bottom: -40%;
+  width: 28rem;
+  height: 28rem;
+  /* The one place red appears in the hero. Any more of it and the panel
+     stops matching the rest of the site, which is black, white and red
+     used sparingly. */
+  background: rgba(220, 38, 38, 0.3);
   animation: directory-glow-b 32s ease-in-out infinite alternate;
 }
 @keyframes directory-glow-a {
@@ -490,50 +481,11 @@ body {
 .workflow-dots {
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--accent) 16%, transparent) 1px,
+    color-mix(in srgb, var(--accent) 26%, transparent) 1px,
     transparent 1px
   );
-  background-size: 24px 24px;
+  background-size: 22px 22px;
   background-attachment: fixed;
-}
-
-/* Programmatic product-marketing stage motion (Hero & Newsletter previews). */
-@keyframes stage-fade-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes stage-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-@keyframes stage-flow-dash {
-  to { stroke-dashoffset: -28; }
-}
-@keyframes stage-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-.stage-enter {
-  animation: stage-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.stage-progress-bar {
-  transform-origin: left center;
-  animation: stage-progress 4.6s linear forwards;
-}
-.stage-flow-line {
-  stroke-dasharray: 5 9;
-  animation: stage-flow-dash 1.4s linear infinite;
-}
-.stage-caret {
-  animation: stage-blink 1s step-end infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .stage-enter,
-  .stage-progress-bar,
-  .stage-flow-line,
-  .stage-caret {
-    animation: none;
-  }
 }
 .workflow-link {
   height: 46px;

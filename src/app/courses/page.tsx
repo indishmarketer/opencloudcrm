@@ -54,7 +54,7 @@ export default async function CoursesIndexPage() {
 
   return (
     <BuiltInPage path="/courses">
-    <div className="mx-auto max-w-6xl px-6 pb-20 pt-10">
+    <div className="mx-auto max-w-6xl px-6 pb-20">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}

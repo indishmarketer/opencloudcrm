@@ -68,7 +68,7 @@ export default async function BlogIndex({
 
   return (
     <BuiltInPage path="/blog">
-    <div className="mx-auto max-w-6xl px-6 pb-20 pt-10">
+    <div className="mx-auto max-w-6xl px-6 pb-20">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
 
       <div className="flex flex-wrap items-center gap-3">
