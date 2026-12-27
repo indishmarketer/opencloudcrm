@@ -46,11 +46,11 @@ export function buildCspDirectives(assetOrigin: string, siteWww: string): string
     // The trailing hosts are the "Featured on" badges, every one hotlinked
     // from the directory that issued it. They re-check our homepage for their
     // own domain and pull the listing if it stops appearing, so a local copy
-    // is not an option (see src/data/listings.ts). **Every new badge needs its
+    // is not an option. **Every new badge needs its
     // host added here**, or the CSP blocks the image and it renders broken
     // with no other symptom. easylaunch.dev appears twice because its apex
     // redirects to www and the snippet embeds the apex.
-    `img-src 'self' data: blob: ${assetOrigin} ${siteWww} https://images.pexels.com https://www.google-analytics.com https://c.bing.com https://www.facebook.com https://i.ytimg.com https://www.paypalobjects.com https://image.mux.com https://cdn.razorpay.com https://launchfree.io https://www.listbulb.com https://easylaunch.dev https://www.easylaunch.dev https://bricklaun.ch https://api.producthunt.com https://verifieddr.com https://easydofollow.dev https://www.easydofollow.dev https://launchbuff.com https://lemonlaunch.dev`,
+    `img-src 'self' data: blob: ${assetOrigin} ${siteWww} https://images.pexels.com https://www.google-analytics.com https://c.bing.com https://www.facebook.com https://i.ytimg.com https://www.paypalobjects.com https://image.mux.com https://cdn.razorpay.com https://launchfree.io https://www.listbulb.com https://easylaunch.dev https://www.easylaunch.dev https://bricklaun.ch https://api.producthunt.com https://verifieddr.com https://easydofollow.dev https://www.easydofollow.dev https://launchbuff.com https://lemonlaunch.dev https://nicklaunches.com`,
     "font-src 'self' data:",
     // blob: + *.mux.com: Mux Player/hls.js fetch HLS manifests/segments from
     // *.mux.com and buffer them via blob: media sources.
