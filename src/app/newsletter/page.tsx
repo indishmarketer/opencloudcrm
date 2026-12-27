@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Check } from "lucide-react";
 import NewsletterSignupDialog from "@/components/NewsletterSignupDialog";
+import NewsletterPreviewVisual from "@/components/NewsletterPreviewVisual";
 import { SITE_NAME, OG_LOCALE, assetUrl } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 
@@ -28,24 +30,46 @@ export const metadata: Metadata = {
   },
 };
 
+const BENEFITS = [
+  "One practical AI & automation lesson every Sunday",
+  "Real cost breakdowns & systems I actually run",
+  "Zero spam — unsubscribe in one click anytime",
+];
+
 export default function NewsletterPage() {
   return (
-    <section className="grid min-h-[100svh] place-items-center bg-[radial-gradient(ellipse_at_top,var(--accent-soft),var(--paper)_65%)] px-6 py-16 text-center sm:py-24">
-      <div className="mx-auto w-full max-w-3xl">
-        <h1 className="text-balance font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-          Join the Indish Marketer newsletter
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-ink-soft sm:text-lg">
-          Every Sunday, get one practical lesson on AI, marketing, or automation. See what I tried,
-          what worked, and how you can use it in your own business.
-        </p>
-        <div className="mt-8">
-          <NewsletterSignupDialog
-            label="Subscribe for free"
-            title="Join the newsletter"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-8 py-3 font-semibold text-accent-on transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-          />
+    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top_left,var(--accent-soft),var(--paper)_65%)] py-16 sm:py-24 lg:py-28">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+        <div>
+          <span className="inline-flex w-fit items-center rounded-full border border-accent/25 bg-accent-soft px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+            Weekly Sunday Dispatch
+          </span>
+          <h1 className="mt-5 text-balance font-display text-4xl font-bold leading-[1.06] tracking-[-0.035em] text-ink sm:text-5xl lg:text-[3.5rem]">
+            Build systems you own. <span className="text-accent">Read every Sunday.</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-pretty text-base leading-[1.7] text-ink-soft sm:text-lg">
+            Every Sunday, get one practical lesson on AI, marketing, or automation. See what I tried,
+            what worked, and how you can use it in your own business.
+          </p>
+          <ul className="mt-6 space-y-2.5 text-sm text-ink-soft">
+            {BENEFITS.map((item) => (
+              <li key={item} className="flex items-center gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <NewsletterSignupDialog
+              label="Subscribe for free"
+              title="Join the newsletter"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-8 py-3.5 text-sm font-semibold text-accent-on shadow-[0_14px_34px_-14px_var(--accent)] transition-all hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            />
+          </div>
         </div>
+        <NewsletterPreviewVisual />
       </div>
     </section>
   );

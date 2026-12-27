@@ -55,6 +55,7 @@ import CountdownTimer from "@/components/CountdownTimer";
 import BusinessContactDetails from "@/components/BusinessContactDetails";
 import BlockImage from "@/components/pageBlocks/BlockImage";
 import HeroSparks from "@/components/HeroSparks";
+import HeroMarketingVisual from "@/components/HeroMarketingVisual";
 
 /** Every block's actual visual output, as plain (non-async, no server-only
  * imports) components -- deliberately isomorphic: used by the public
@@ -77,7 +78,7 @@ const list = (props: Props, key: string): Props[] => (Array.isArray(props[key]) 
 // visible gap between stacked sections is roughly double these numbers --
 // kept modest for that reason, rather than sized as if each section stood
 // alone.
-const SPACING: Record<string, string> = { normal: "py-10 md:py-16", compact: "py-6 md:py-8", none: "py-0" };
+const SPACING: Record<string, string> = { normal: "py-14 md:py-20", compact: "py-8 md:py-10", none: "py-0" };
 const BACKGROUND: Record<string, string> = { default: "", soft: "bg-paper-soft", dark: "page-section-dark" };
 
 // The Style tab's finer overrides. Every lookup is a literal Tailwind class
@@ -353,16 +354,26 @@ function RichBox({ props, children }: { props: Props; children: React.ReactNode 
 function SectionHeading({ heading, text, link }: { heading: string; text?: string; link?: { href: string; label: string } }) {
   if (!heading && !text) return null;
   return (
-    <div className="mb-10">
-      <div className="flex items-end justify-between gap-4">
-        {heading && <h2 className="font-display text-3xl font-semibold"><AccentText text={heading} /></h2>}
+    <div className="mb-10 sm:mb-12">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        {heading && (
+          <h2 className="font-display text-3xl font-bold leading-[1.12] tracking-[-0.028em] sm:text-[2.25rem]">
+            <AccentText text={heading} />
+          </h2>
+        )}
         {link && link.label && (
-          <Link href={link.href} className="shrink-0 text-sm font-medium text-accent transition-opacity hover:opacity-75">
-            {link.label} →
+          <Link
+            href={link.href}
+            className="group/link inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-accent transition-opacity hover:opacity-80"
+          >
+            {link.label}
+            <span aria-hidden="true" className="transition-transform duration-200 group-hover/link:translate-x-0.5">
+              →
+            </span>
           </Link>
         )}
       </div>
-      {text && <p className="mt-3 max-w-2xl whitespace-pre-line text-ink-soft">{text}</p>}
+      {text && <p className="mt-3 max-w-2xl whitespace-pre-line text-base leading-relaxed text-ink-soft">{text}</p>}
     </div>
   );
 }
@@ -481,22 +492,27 @@ export function HeroView({
   const primaryLabel = str(props, "primaryLabel");
   const primaryAction = str(props, "primaryAction");
   const guideDocument = primaryAction === "leadMagnet" ? activeGuideDocument : null;
-  // On the dark hero the fill is a white-to-warm-sand gradient rather than
-  // flat white, so the button still reads as this brand rather than a default.
+  // Show the programmatic animated product-marketing showcase on dark
+  // flagship heroes whenever no custom photo is set.
+  const showMarketingVisual = dark && !image && !backgroundImage;
+  const twoColumn = Boolean(image) || showMarketingVisual;
+  // Keep one focused primary CTA on lead-magnet / flagship heroes instead of
+  // splitting visitor attention across two competing buttons.
+  const secondaryLabelRaw = str(props, "secondaryLabel");
+  const secondaryHref = str(props, "secondaryHref");
+  const hideSecondary = Boolean(primaryLabel) && (primaryAction === "leadMagnet" || secondaryHref === "/book/discovery-call");
+  const secondaryLabel = hideSecondary ? "" : secondaryLabelRaw;
+
   const primaryClass = dark
-    ? "w-full rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#faf1df_60%,#f3e2c2_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(224,166,92,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
+    ? "w-full rounded-xl bg-[linear-gradient(135deg,#ffffff_0%,#fdf3df_55%,#f4dcaf_100%)] px-7 py-3.5 text-center text-sm font-semibold text-ink shadow-[0_14px_34px_-12px_rgba(252,211,77,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-12px_rgba(252,211,77,0.75)] sm:w-auto"
     : `${BUTTON_DARK} w-full sm:w-auto`;
   const secondaryClass = dark
-    ? "w-full rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
+    ? "w-full rounded-xl border border-white/25 px-7 py-3.5 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
     : `${BUTTON_OUTLINE} w-full sm:w-auto`;
 
   return (
     <section
       id={str(props, "anchor") || undefined}
-      // The dark hero uses the sitewide dark gradient rather than a flat
-      // fill, but that gradient stays near-black on purpose. Purple is the
-      // accent that sits on top of it (buttons, the highlighted words in
-      // the headline), not the surface itself.
       className={`relative overflow-hidden ${dark ? "bg-ink-gradient text-paper" : "bg-paper-gradient text-ink"}`}
       style={surfaceStyle(backgroundColor)}
     >
@@ -510,63 +526,99 @@ export function HeroView({
       ) : (
         dark && (
           <div aria-hidden="true" className="absolute inset-0">
-            <div className="directory-hero-grid absolute inset-0" />
+            <div className="hero-studio-spotlight absolute inset-0" />
+            <div className="directory-hero-grid absolute inset-0 opacity-60" />
             <div className="directory-hero-glow directory-hero-glow-a" />
             <div className="directory-hero-glow directory-hero-glow-b" />
           </div>
         )
       )}
       {str(props, "cursorEffect") === "sparks" && <HeroSparks />}
-      <div className={`relative mx-auto grid max-w-6xl items-center gap-16 px-6 py-24 md:py-32 ${image ? "md:grid-cols-2" : ""}`}>
-        <div className={`flex flex-col gap-8 ${image ? "" : "max-w-3xl"} ${centered ? "mx-auto items-center text-center" : ""}`}>
+      <div
+        className={`relative mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 sm:py-24 lg:gap-14 lg:py-28 ${
+          twoColumn ? "lg:grid-cols-[1.06fr_0.94fr]" : ""
+        }`}
+      >
+        <div
+          className={`flex flex-col gap-6 sm:gap-7 ${twoColumn ? "lg:items-start lg:text-left" : "max-w-3xl"} ${
+            centered ? (twoColumn ? "mx-auto items-center text-center lg:mx-0" : "mx-auto items-center text-center") : ""
+          }`}
+        >
           {str(props, "eyebrow") && (
-            <span className={`hero-animate hero-animate-1 w-fit rounded-full border px-4 py-1 text-xs uppercase tracking-widest ${dark ? "border-white/20 text-white/70" : "border-ink/15 text-ink-soft"}`}>
+            <span
+              className={`hero-animate hero-animate-1 inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] ${
+                dark ? "border-white/20 bg-white/[0.06] text-amber-200" : "border-ink/15 bg-paper text-ink-soft"
+              }`}
+            >
               {str(props, "eyebrow")}
             </span>
           )}
-          <h1 className="hero-animate hero-animate-2 text-balance font-display text-4xl font-semibold leading-tight md:text-5xl">
+          <h1 className="hero-animate hero-animate-2 text-balance font-display text-[2.25rem] font-bold leading-[1.06] tracking-[-0.035em] sm:text-5xl lg:text-[3.5rem]">
             <AccentText
               text={str(props, "heading")}
-              accentClass={dark ? "font-bold text-amber-300 drop-shadow-[0_0_24px_rgba(252,211,77,0.45)]" : "text-accent font-semibold"}
+              accentClass={
+                dark
+                  ? "bg-gradient-to-r from-amber-200 via-amber-300 to-orange-200 bg-clip-text font-bold text-transparent drop-shadow-[0_0_24px_rgba(252,211,77,0.28)]"
+                  : "text-accent font-bold"
+              }
             />
           </h1>
           {str(props, "text") && (
-            <p className={`hero-animate hero-animate-3 max-w-xl whitespace-pre-line text-lg ${dark ? "text-white/70" : "text-ink-soft"}`}>
+            <p className={`hero-animate hero-animate-3 max-w-xl whitespace-pre-line text-base leading-[1.65] sm:text-lg ${dark ? "text-white/75" : "text-ink-soft"}`}>
               <HighlightSolutionText text={str(props, "text")} dark={dark} />
             </p>
           )}
-          {(primaryLabel || str(props, "secondaryLabel")) && (
-            <div className={`hero-animate hero-animate-4 flex w-full flex-col items-stretch gap-4 sm:flex-row ${centered ? "justify-center" : ""}`}>
-              {guideDocument && primaryLabel ? (
-                <div className="relative w-full sm:w-fit">
-                  <GuidePopup
-                    guideFile={{
-                      id: guideDocument.id,
-                      title: guideDocument.title,
-                      fileName: guideDocument.file_name,
-                    }}
-                    buttonLabel={primaryLabel}
-                    buttonClassName={`${primaryClass} hero-guide-attention`}
-                  />
-                </div>
-              ) : popup && primaryLabel ? (
-                <PopupTrigger buttonLabel={primaryLabel} buttonClassName={primaryClass} settings={popup.settings}>
-                  {popup.content}
-                </PopupTrigger>
-              ) : (
-                <ButtonLink href={str(props, "primaryHref")} label={primaryLabel} className={primaryClass} />
+          {(primaryLabel || secondaryLabel) && (
+            <div className="hero-animate hero-animate-4 flex w-full flex-col gap-3">
+              <div
+                className={`flex w-full flex-col items-stretch gap-3.5 sm:flex-row ${
+                  centered ? (twoColumn ? "justify-center lg:justify-start" : "justify-center") : ""
+                }`}
+              >
+                {guideDocument && primaryLabel ? (
+                  <div className="relative w-full sm:w-fit">
+                    <GuidePopup
+                      guideFile={{
+                        id: guideDocument.id,
+                        title: guideDocument.title,
+                        fileName: guideDocument.file_name,
+                      }}
+                      buttonLabel={primaryLabel}
+                      buttonClassName={`${primaryClass} hero-guide-attention`}
+                    />
+                  </div>
+                ) : popup && primaryLabel ? (
+                  <PopupTrigger buttonLabel={primaryLabel} buttonClassName={primaryClass} settings={popup.settings}>
+                    {popup.content}
+                  </PopupTrigger>
+                ) : (
+                  <ButtonLink href={str(props, "primaryHref")} label={primaryLabel} className={primaryClass} />
+                )}
+                {secondaryLabel && (
+                  <ButtonLink href={secondaryHref} label={secondaryLabel} className={secondaryClass} />
+                )}
+              </div>
+              {primaryAction === "leadMagnet" && primaryLabel && (
+                <p
+                  className={`text-xs ${dark ? "text-white/55" : "text-ink-soft"} ${
+                    centered ? (twoColumn ? "text-center lg:text-left" : "text-center") : ""
+                  }`}
+                >
+                  Free instant email delivery · Practical step-by-step guide
+                </p>
               )}
-              <ButtonLink href={str(props, "secondaryHref")} label={str(props, "secondaryLabel")} className={secondaryClass} />
             </div>
           )}
         </div>
-        {image && (
+        {image ? (
           <div className="relative mx-auto aspect-[900/1100] w-full max-w-sm">
             {dark && <div aria-hidden="true" className="hero-image-glow" />}
-            <div className="relative z-10 h-full w-full overflow-hidden rounded-3xl">
+            <div className="relative z-10 h-full w-full overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
               <BlockImage src={image} alt={str(props, "imageAlt")} sizes="(min-width: 768px) 400px, 90vw" className="object-cover" priority />
             </div>
           </div>
+        ) : (
+          showMarketingVisual && <HeroMarketingVisual />
         )}
       </div>
     </section>
@@ -576,22 +628,37 @@ export function HeroView({
 export function PageHeaderBlock({ props }: { props: Props }) {
   const center = str(props, "align") === "center";
   const compact = str(props, "spacing") === "compact";
+  const isDefaultBg = !str(props, "backgroundColor") && (!str(props, "background") || str(props, "background") === "default");
   return (
-    <Section props={props}>
-      <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
-        {str(props, "eyebrow") && (
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-soft">{str(props, "eyebrow")}</p>
-        )}
-        <h1 className={`font-display font-semibold ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"} ${str(props, "eyebrow") ? "mt-4" : ""}`}>
-          <AccentText text={str(props, "heading")} />
-        </h1>
-        {str(props, "text") && (
-          <p className={`whitespace-pre-line text-ink-soft ${compact ? "mt-3 text-base leading-relaxed" : "mt-5 text-lg leading-7"}`}>
-            {str(props, "text")}
-          </p>
-        )}
+    <section
+      id={str(props, "anchor") || undefined}
+      className={`${
+        isDefaultBg
+          ? "border-b border-line/80 bg-[radial-gradient(ellipse_at_top_left,var(--accent-soft),var(--paper)_68%)]"
+          : BACKGROUND[str(props, "background")] ?? ""
+      } ${compact ? "py-10 md:py-14" : "py-14 md:py-20"} ${str(props, "mobileClass")}`.trim()}
+      style={surfaceStyle(str(props, "backgroundColor"))}
+    >
+      <div className="mx-auto max-w-6xl px-6">
+        <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
+          {str(props, "eyebrow") && (
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{str(props, "eyebrow")}</p>
+          )}
+          <h1
+            className={`font-display font-bold tracking-[-0.03em] leading-[1.08] ${
+              compact ? "text-3xl sm:text-5xl" : "text-4xl sm:text-5xl"
+            } ${str(props, "eyebrow") ? "mt-4" : ""}`}
+          >
+            <AccentText text={str(props, "heading")} />
+          </h1>
+          {str(props, "text") && (
+            <p className={`whitespace-pre-line text-ink-soft ${compact ? "mt-4 text-base leading-relaxed sm:text-lg" : "mt-5 text-lg leading-7"}`}>
+              {str(props, "text")}
+            </p>
+          )}
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
@@ -998,12 +1065,8 @@ export function CardsBlock({ props }: { props: Props }) {
               </div>
             </>
           );
-          // lift-on-hover applies to every card, not just linked ones. The
-          // old rule gated the hover on `href`, so a grid of descriptive
-          // cards (no links) sat completely inert. Its shadow was also a
-          // hardcoded black, which ignored the theme's accent colour.
-          const cardClass = `group lift-on-hover flex flex-col overflow-hidden rounded-2xl border bg-paper ${
-            !href && str(item, "badge") ? "border-dashed border-line" : "border-line"
+          const cardClass = `group lift-on-hover flex flex-col overflow-hidden rounded-2xl border bg-paper shadow-[0_8px_28px_-16px_rgba(27,26,23,0.12)] ${
+            !href && str(item, "badge") ? "border-dashed border-line" : "border-line/85"
           }`;
           return href ? (
             <Link key={i} href={href} className={cardClass}>
@@ -1025,17 +1088,102 @@ export function SplitBlock({ props }: { props: Props }) {
   const tags = str(props, "tags").split("\n").map((t) => t.trim()).filter(Boolean);
   const imageLeft = str(props, "imagePosition") === "left";
   const Heading = str(props, "headingLevel") === "h1" ? "h1" : "h2";
+  const headingText = str(props, "heading");
+  const html = str(props, "html");
+  const eyebrow = str(props, "eyebrow");
+  const buttonLabel = str(props, "buttonLabel");
+
+  // Editorial 2-column layout when no image is provided: either a dedicated
+  // right-hand audience pill card when tags exist, or left-title / right-story
+  // editorial split so wide sections never leave an empty right half.
+  if (!image) {
+    if (tags.length > 0) {
+      return (
+        <Section props={props}>
+          <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+            <div>
+              {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>}
+              {headingText && (
+                <Heading
+                  className={`font-display font-bold tracking-[-0.028em] leading-[1.12] ${
+                    Heading === "h1" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-[2.25rem]"
+                  } ${eyebrow ? "mt-3" : ""}`}
+                >
+                  <AccentText text={headingText} />
+                </Heading>
+              )}
+              {html && <div className="page-richtext mt-5 text-base leading-[1.75] text-ink-soft" dangerouslySetInnerHTML={{ __html: html }} />}
+              {buttonLabel && (
+                <div className="mt-8 flex">
+                  <ButtonLink href={str(props, "buttonHref")} label={buttonLabel} className={BUTTON_DARK} />
+                </div>
+              )}
+            </div>
+            <div className="rounded-3xl border border-line bg-paper p-6 shadow-[0_14px_40px_-24px_rgba(27,26,23,0.16)] sm:p-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Built for</p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                {tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-soft/75 px-4 py-2 text-sm font-medium text-ink"
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Section>
+      );
+    }
+
+    return (
+      <Section props={props}>
+        <div className="grid items-start gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+          <div>
+            {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>}
+            {headingText && (
+              <Heading
+                className={`font-display font-bold tracking-[-0.028em] leading-[1.12] ${
+                  Heading === "h1" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-[2.25rem]"
+                } ${eyebrow ? "mt-3" : ""}`}
+              >
+                <AccentText text={headingText} />
+              </Heading>
+            )}
+            {buttonLabel && (
+              <div className="mt-8 flex">
+                <ButtonLink href={str(props, "buttonHref")} label={buttonLabel} className={BUTTON_DARK} />
+              </div>
+            )}
+          </div>
+          {html && (
+            <div
+              className="page-richtext max-w-2xl text-base leading-[1.8] text-ink-soft"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          )}
+        </div>
+      </Section>
+    );
+  }
+
   return (
     <Section props={props}>
-      <div className={`grid items-center gap-12 ${image ? "md:grid-cols-[1.1fr_1fr]" : ""}`}>
-        <div className={imageLeft && image ? "md:order-2" : ""}>
-          {str(props, "eyebrow") && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-soft">{str(props, "eyebrow")}</p>}
-          {str(props, "heading") && (
-            <Heading className={`font-display font-semibold ${Heading === "h1" ? "text-4xl" : "text-3xl"} ${str(props, "eyebrow") ? "mt-3" : ""}`}>
-              <AccentText text={str(props, "heading")} />
+      <div className="grid items-center gap-12 md:grid-cols-[1.1fr_1fr]">
+        <div className={imageLeft ? "md:order-2" : ""}>
+          {eyebrow && <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{eyebrow}</p>}
+          {headingText && (
+            <Heading
+              className={`font-display font-bold tracking-[-0.028em] leading-[1.12] ${
+                Heading === "h1" ? "text-4xl sm:text-5xl" : "text-3xl sm:text-[2.25rem]"
+              } ${eyebrow ? "mt-3" : ""}`}
+            >
+              <AccentText text={headingText} />
             </Heading>
           )}
-          {str(props, "html") && <div className="page-richtext mt-6 text-ink-soft" dangerouslySetInnerHTML={{ __html: str(props, "html") }} />}
+          {html && <div className="page-richtext mt-6 text-base leading-[1.75] text-ink-soft" dangerouslySetInnerHTML={{ __html: html }} />}
           {tags.length > 0 && (
             <div className="mt-8 flex flex-wrap gap-3">
               {tags.map((tag) => (
@@ -1045,17 +1193,15 @@ export function SplitBlock({ props }: { props: Props }) {
               ))}
             </div>
           )}
-          {str(props, "buttonLabel") && (
+          {buttonLabel && (
             <div className="mt-8 flex">
-              <ButtonLink href={str(props, "buttonHref")} label={str(props, "buttonLabel")} className={BUTTON_DARK} />
+              <ButtonLink href={str(props, "buttonHref")} label={buttonLabel} className={BUTTON_DARK} />
             </div>
           )}
         </div>
-        {image && (
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl">
-            <BlockImage src={image} alt={str(props, "imageAlt")} sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-          </div>
-        )}
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-line/80 shadow-[0_20px_50px_-24px_rgba(27,26,23,0.2)]">
+          <BlockImage src={image} alt={str(props, "imageAlt")} sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+        </div>
       </div>
     </Section>
   );
@@ -1242,12 +1388,14 @@ export function CtaBlock({
   popup?: { settings: PopupSettings; content: React.ReactNode };
 }) {
   const primaryLabel = str(props, "buttonLabel");
+  const darkButtonClass =
+    "rounded-xl bg-[linear-gradient(135deg,#ffffff_0%,#fdf3df_55%,#f4dcaf_100%)] px-7 py-3.5 text-center text-sm font-semibold text-ink shadow-[0_14px_32px_-12px_rgba(252,211,77,0.5)] transition-all duration-200 hover:-translate-y-0.5";
   const buttons = (light: boolean) => (
-    <div className="flex flex-col gap-3 sm:flex-row">
+    <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
       {popup && primaryLabel ? (
         <PopupTrigger
           buttonLabel={primaryLabel}
-          buttonClassName={light ? "rounded-full bg-paper px-6 py-3 text-center text-sm font-medium text-ink transition-opacity hover:opacity-80" : BUTTON_DARK}
+          buttonClassName={light ? darkButtonClass : BUTTON_DARK}
           settings={popup.settings}
         >
           {popup.content}
@@ -1256,45 +1404,60 @@ export function CtaBlock({
         <ButtonLink
           href={str(props, "buttonHref")}
           label={primaryLabel}
-          className={light ? "rounded-lg bg-paper px-6 py-3 text-center text-sm font-medium text-ink transition-opacity hover:opacity-80" : BUTTON_DARK}
+          className={light ? darkButtonClass : BUTTON_DARK}
         />
       )}
       <ButtonLink
         href={str(props, "secondaryHref")}
         label={str(props, "secondaryLabel")}
-        className={light ? "rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper hover:border-white" : BUTTON_OUTLINE}
+        className={light ? "rounded-xl border border-white/25 px-6 py-3.5 text-center text-sm font-medium text-paper transition-colors hover:border-white" : BUTTON_OUTLINE}
       />
     </div>
   );
   if (str(props, "style") === "card") {
     return (
       <Section props={props}>
-        <div className="flex flex-col items-start gap-6 rounded-2xl bg-ink-gradient p-10 text-paper md:flex-row md:items-center md:justify-between">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-semibold">
-              <AccentText text={str(props, "heading")} accentClass="font-bold text-amber-300 drop-shadow-[0_0_20px_rgba(252,211,77,0.4)]" />
-            </h2>
-            {str(props, "text") && <p className="mt-2 whitespace-pre-line text-white/70">{str(props, "text")}</p>}
+        <div className="relative overflow-hidden rounded-3xl bg-ink-gradient p-8 text-paper shadow-[0_24px_64px_-28px_rgba(27,26,23,0.65)] sm:p-12">
+          <div aria-hidden="true" className="hero-studio-spotlight pointer-events-none absolute inset-0" />
+          <div className="relative flex flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <h2 className="font-display text-2xl font-bold tracking-[-0.025em] sm:text-3xl">
+                <AccentText
+                  text={str(props, "heading")}
+                  accentClass="bg-gradient-to-r from-amber-200 via-amber-300 to-orange-200 bg-clip-text font-bold text-transparent"
+                />
+              </h2>
+              {str(props, "text") && <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-white/75">{str(props, "text")}</p>}
+            </div>
+            {buttons(true)}
           </div>
-          {buttons(true)}
         </div>
       </Section>
     );
   }
   return (
-    <section id={str(props, "anchor") || undefined} className={`border-t border-line ${str(props, "background") === "dark" ? "page-section-dark" : "bg-paper-gradient"}`}>
-      <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-6 py-24 md:flex-row md:items-center md:justify-between">
-        {/* max-w-lg (512px) forced the heading to wrap inside a 1152px
-            section, so a short line broke in two with hundreds of pixels
-            sitting empty before the button. The column only needs to stop
-            short of the button, not at half the width. */}
-        <div className="max-w-3xl">
-          <h2 className="text-balance font-display text-3xl font-semibold">
-            <AccentText text={str(props, "heading")} />
-          </h2>
-          {str(props, "text") && <p className="mt-3 whitespace-pre-line text-ink-soft">{str(props, "text")}</p>}
+    <section
+      id={str(props, "anchor") || undefined}
+      className={`border-t border-line py-14 md:py-20 ${str(props, "background") === "dark" ? "page-section-dark" : "bg-paper"}`}
+    >
+      <div className="mx-auto max-w-6xl px-6">
+        <div className="relative overflow-hidden rounded-[28px] bg-ink-gradient px-7 py-12 text-paper shadow-[0_28px_72px_-32px_rgba(27,26,23,0.7)] sm:px-12 sm:py-16">
+          <div aria-hidden="true" className="hero-studio-spotlight pointer-events-none absolute inset-0" />
+          <div className="relative flex flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <h2 className="text-balance font-display text-3xl font-bold leading-[1.12] tracking-[-0.03em] sm:text-4xl">
+                <AccentText
+                  text={str(props, "heading")}
+                  accentClass="bg-gradient-to-r from-amber-200 via-amber-300 to-orange-200 bg-clip-text font-bold text-transparent"
+                />
+              </h2>
+              {str(props, "text") && (
+                <p className="mt-3.5 whitespace-pre-line text-base leading-relaxed text-white/75">{str(props, "text")}</p>
+              )}
+            </div>
+            {buttons(true)}
+          </div>
         </div>
-        {buttons(false)}
       </div>
     </section>
   );
@@ -1346,15 +1509,22 @@ export function StatsBlock({ props }: { props: Props }) {
 
 function CardGridLink({ href, image, title, text }: { href: string; image: string | null; title: string; text: string | null }) {
   return (
-    <Link href={href} className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-paper">
+    <Link
+      href={href}
+      className="group lift-on-hover flex flex-col overflow-hidden rounded-2xl border border-line/85 bg-paper shadow-[0_8px_28px_-16px_rgba(27,26,23,0.12)]"
+    >
       {image && (
         <div className="relative aspect-[1200/650] w-full overflow-hidden border-b border-line bg-paper-soft">
           <BlockImage src={image} alt={title} sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition-transform duration-300 group-hover:scale-105" />
         </div>
       )}
-      <div className="flex flex-1 flex-col gap-2 p-6">
-        <h3 className="font-display text-lg font-semibold leading-snug">{title}</h3>
-        {text && <p className="line-clamp-2 text-sm text-ink-soft">{text}</p>}
+      <div className="flex flex-1 flex-col gap-2.5 p-6">
+        <h3 className="font-display text-lg font-bold leading-snug tracking-[-0.015em] text-ink transition-colors group-hover:text-accent">{title}</h3>
+        {text && <p className="line-clamp-2 flex-1 text-sm leading-relaxed text-ink-soft">{text}</p>}
+        <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+          Read more
+          <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+        </span>
       </div>
     </Link>
   );
@@ -1422,27 +1592,34 @@ export function ReviewsView({ props, reviewers, editorEmpty = false }: { props: 
   return (
     <Section props={props}>
       <SectionHeading heading={str(props, "heading")} link={{ href: "/reviews", label: str(props, "linkLabel") }} />
-      <div className="grid gap-8 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-3">
         {latest.map((review) => (
-          <div key={review.slug} className="flex flex-col gap-4 rounded-2xl border border-line bg-paper p-6">
-            <div className="flex items-center gap-4">
+          <div key={review.slug} className="lift-on-hover flex flex-col justify-between gap-5 rounded-2xl border border-line/85 bg-paper p-6 shadow-[0_8px_28px_-16px_rgba(27,26,23,0.12)] sm:p-7">
+            <div>
+              <div className="flex gap-0.5 text-amber-500" aria-label="5 out of 5 stars">
+                {Array.from({ length: 5 }, (_, idx) => (
+                  <Star key={idx} className="h-4 w-4" fill="currentColor" strokeWidth={1.5} />
+                ))}
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+                &ldquo;{review.text.length > 155 ? review.text.slice(0, 155) + "..." : review.text}&rdquo;
+              </p>
+            </div>
+            <div className="flex items-center gap-3.5 border-t border-line/70 pt-4">
               {review.avatar ? (
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-line">
-                  <BlockImage src={review.avatar} alt={review.name} sizes="48px" className="object-cover" />
+                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-line">
+                  <BlockImage src={review.avatar} alt={review.name} sizes="44px" className="object-cover" />
                 </div>
               ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-line bg-paper-gradient text-lg font-semibold">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-paper-gradient text-base font-semibold">
                   {review.name.charAt(0)}
                 </div>
               )}
-              <div>
-                <h3 className="font-semibold">{review.name}</h3>
-                <p className="text-sm text-ink-soft">{review.role}</p>
+              <div className="min-w-0">
+                <h3 className="truncate font-display text-sm font-bold text-ink">{review.name}</h3>
+                <p className="truncate text-xs text-ink-soft">{review.role}</p>
               </div>
             </div>
-            <p className="text-sm italic leading-relaxed text-ink-soft">
-              &quot;{review.text.length > 150 ? review.text.slice(0, 150) + "..." : review.text}&quot;
-            </p>
           </div>
         ))}
       </div>
@@ -2075,10 +2252,13 @@ export function StepsBlock({ props, nested = false }: { props: Props; nested?: b
                 className="workflow-step group relative flex flex-col items-center rounded-3xl border border-line/70 bg-paper px-6 py-8 text-center shadow-[0_10px_30px_-20px_rgba(15,10,26,0.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/50 hover:shadow-[0_24px_44px_-22px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
                 style={{ "--step-index": i } as React.CSSProperties}
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent transition-transform duration-300 group-hover:scale-110">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-accent/80">
+                  0{i + 1}
+                </span>
+                <span className="mt-2.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent transition-transform duration-300 group-hover:scale-110">
                   {icon}
                 </span>
-                <h3 className="mt-5 font-display text-lg font-bold leading-snug text-ink transition-colors group-hover:text-accent">
+                <h3 className="mt-4 font-display text-lg font-bold leading-snug text-ink transition-colors group-hover:text-accent">
                   {str(item, "title")}
                 </h3>
                 {str(item, "text") && (

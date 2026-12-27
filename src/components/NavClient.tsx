@@ -281,14 +281,14 @@ export default function NavClient({
   }
 
   return (
-    <header ref={navRef} className="sticky top-0 z-50 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <Link href="/" className="font-display text-lg font-semibold tracking-tight">
+    <header ref={navRef} className="sticky top-0 z-50 border-b border-line/80 bg-paper/92 backdrop-blur-md">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
+        <Link href="/" className="font-display text-lg font-bold tracking-[-0.025em]">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo is an arbitrary uploaded URL, no fixed dimensions
             <img src={logoUrl} alt={siteName} className="h-9 w-auto" />
           ) : (
-            <span className="bg-gradient-to-r from-accent to-ink bg-clip-text text-xl font-bold text-transparent tracking-tight">
+            <span className="bg-gradient-to-r from-accent via-ink to-ink bg-clip-text text-xl font-bold tracking-[-0.03em] text-transparent">
               {siteName}
             </span>
           )}
