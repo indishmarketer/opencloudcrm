@@ -130,7 +130,7 @@ export async function linkVisitorToContact(visitorId: string, sessionId: string 
     // produced the lead; otherwise a known contact came back and signed in
     // or submitted again.
     const updated = await pool.query(
-      `UPDATE analytics_sessions s SET contact_id = $3,
+      `UPDATE analytics_sessions s SET contact_id = $3, human_at = COALESCE(s.human_at, now()),
          lead_type = COALESCE(s.lead_type,
            CASE WHEN c.created_at > now() - interval '3 minutes' THEN 'new' ELSE 'returning' END)
        FROM contacts c

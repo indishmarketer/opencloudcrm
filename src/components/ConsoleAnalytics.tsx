@@ -37,6 +37,7 @@ type Report = {
   trackingSince: string | null;
   includeInternal: boolean;
   testVisits: number;
+  botVisits: number;
   kpis: { current: Kpis; previous: Kpis };
   outcomes: { current: Outcomes; previous: Outcomes };
   channels: Group[]; sources: Group[]; campaigns: Group[]; countries: Group[]; cities: Group[];
@@ -1142,6 +1143,16 @@ function SettingsTab({ data, onChange, includeTest, onToggleTest }: { data: Payl
   const s = data.settings;
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <Card title="Bot filtering" subtitle="Only visits from real people are counted">
+        <p className="text-sm">
+          {data.report.botVisits > 0
+            ? `${fmt(data.report.botVisits)} bot visit${data.report.botVisits === 1 ? "" : "s"} left out in the selected period.`
+            : "No bot visits in the selected period."}
+        </p>
+        <p className="mt-2 text-sm text-ink-soft">
+          A visit counts once it shows a sign of a real person: a scroll, tap, click or key press, a second page, 10 seconds of reading, or becoming a contact. Automated browsers that open one page and do nothing are kept out of every number here, the same way GA4 leaves them out.
+        </p>
+      </Card>
       <Card title="Your own visits (test visits)" subtitle="Recorded so you can check tracking works, hidden from the numbers unless you switch them on">
         <button type="button" role="switch" aria-checked={!includeTest} onClick={onToggleTest}
           className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-left text-sm">

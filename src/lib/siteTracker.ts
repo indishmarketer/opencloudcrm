@@ -3,9 +3,14 @@
 // clicks on links/buttons, and form submits. Requests are serialized so the
 // first response can set the visitor/session cookies before anything else
 // is sent, and the page-exit beacon uses sendBeacon so it survives unload.
+// A heartbeat saves reading time while the tab is open, so a lost exit beacon
+// no longer zeroes the visit, and the first real interaction is reported so
+// the server can tell a person from a browser that loads a page and idles.
 
 const ENDPOINT = "/api/a/e";
 const MAX_ACTIONS_PER_PAGE = 40;
+const HEARTBEAT_MS = 15_000;
+const MAX_HEARTBEATS = 120; // 30 minutes per page load
 
 type TrackerEvent = Record<string, unknown> & { t: string };
 
@@ -13,6 +18,8 @@ let installed = false;
 let chain: Promise<void> = Promise.resolve();
 let current: { pv: string; path: string; visibleSince: number | null; engagedMs: number; maxScroll: number; actions: number } | null = null;
 let lastPath: string | null = null;
+let humanSent = false;
+let heartbeats = 0;
 
 declare global {
   interface Window {
@@ -129,9 +136,28 @@ function onVisibility() {
   }
 }
 
+/** First real input: a tap, click, key or wheel. Scroll events are not
+ * used because a script calling scrollTo() fires them too. */
+function onInteract(ev: Event) {
+  if (humanSent || !ev.isTrusted || !current) return;
+  humanSent = true;
+  send([{ t: "hi", pv: current.pv }]);
+}
+
+function heartbeat() {
+  if (!current || document.visibilityState !== "visible" || heartbeats >= MAX_HEARTBEATS) return;
+  heartbeats += 1;
+  const end = endEvent();
+  if (end) send([end]);
+}
+
 function install() {
   if (installed) return;
   installed = true;
+  for (const type of ["pointerdown", "keydown", "touchstart", "wheel"]) {
+    window.addEventListener(type, onInteract, { capture: true, passive: true });
+  }
+  window.setInterval(heartbeat, HEARTBEAT_MS);
   document.addEventListener("click", onClick, { capture: true, passive: true });
   document.addEventListener("submit", onSubmit, { capture: true });
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -145,6 +171,9 @@ function install() {
 /** Call on every client-side route change (pathname). */
 export function trackPageview(pathname: string) {
   if (typeof window === "undefined") return;
+  // Automated browsers (Puppeteer, Playwright, Selenium) set this flag;
+  // real visitors never do.
+  if (navigator.webdriver) return;
   install();
   if (current && current.path === pathname) return;
   const end = endEvent();

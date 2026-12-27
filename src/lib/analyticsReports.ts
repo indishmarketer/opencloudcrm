@@ -30,9 +30,12 @@ const ENGAGED = "(s.engaged_ms >= 10000 OR s.pageviews >= 2 OR s.lead_type IS NO
 const num = (v: unknown) => Number(v || 0);
 
 /** Owner's own visits are stored as test visits (is_internal) and hidden
- * unless the dashboard's "Include my test visits" switch is on. */
+ * unless the dashboard's "Include my test visits" switch is on. A visit with
+ * no sign of a real person (human_at NULL, see migration 257) is treated as
+ * a bot and never counted. */
 type Vis = string;
-const visibility = (includeInternal: boolean): Vis => (includeInternal ? "TRUE" : "NOT s.is_internal");
+const visibility = (includeInternal: boolean): Vis =>
+  includeInternal ? "(s.is_internal OR s.human_at IS NOT NULL)" : "(NOT s.is_internal AND s.human_at IS NOT NULL)";
 
 async function kpis(vis: Vis, start: Date, end: Date) {
   const { rows } = await pool.query(
@@ -275,7 +278,8 @@ async function siteFunnel(vis: Vis, start: Date, end: Date) {
 
 export async function recentSessions(limit = 50, filter: { contactId?: number } = {}) {
   const params: unknown[] = [limit];
-  let where = "TRUE";
+  // A contact's own journey shows every visit; the visitor list hides bots.
+  let where = "(s.human_at IS NOT NULL OR s.is_internal)";
   if (filter.contactId) {
     params.push(filter.contactId);
     where = "s.contact_id = $2";
@@ -491,7 +495,8 @@ async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
       signupSources(b.start, b.end),
       pool.query(
         `SELECT min(started_at) AS since,
-                (SELECT count(*) FROM analytics_sessions WHERE is_internal AND started_at >= $1 AND started_at < $2) AS test_visits
+                (SELECT count(*) FROM analytics_sessions WHERE is_internal AND started_at >= $1 AND started_at < $2) AS test_visits,
+                (SELECT count(*) FROM analytics_sessions WHERE NOT is_internal AND human_at IS NULL AND started_at >= $1 AND started_at < $2) AS bot_visits
          FROM analytics_sessions`,
         [b.start, b.end],
       ),
@@ -502,6 +507,7 @@ async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
     trackingSince: trackingSince.rows[0]?.since ? new Date(trackingSince.rows[0].since).toISOString() : null,
     includeInternal,
     testVisits: num(trackingSince.rows[0]?.test_visits),
+    botVisits: num(trackingSince.rows[0]?.bot_visits),
     kpis: { current, previous },
     outcomes: { current: out, previous: outPrev },
     channels: channels.map((c) => ({ ...c, label: CHANNEL_LABELS[c.key as Channel] || c.key })),

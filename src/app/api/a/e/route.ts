@@ -16,7 +16,11 @@ import {
 type PageviewEvent = { t: "pv"; pv: string; p: string; q?: string; r?: string; ti?: string; l?: string; pp?: string };
 type EndEvent = { t: "end"; pv: string; ms?: number; sc?: number };
 type ActionEvent = { t: "ev"; pv?: string; k: string; p?: string; tg?: string; lb?: string };
-type IncomingEvent = PageviewEvent | EndEvent | ActionEvent;
+type HumanEvent = { t: "hi"; pv?: string };
+type IncomingEvent = PageviewEvent | EndEvent | ActionEvent | HumanEvent;
+
+// Reading time that marks a visit as a real person even without any input.
+const HUMAN_ENGAGED_MS = 10_000;
 
 const ACTION_KINDS = new Set(["click", "outbound", "cta", "form_submit", "download", "scroll", "video", "copy"]);
 const MAX_EVENTS = 25;
@@ -143,7 +147,8 @@ export async function POST(req: NextRequest) {
         const path = cleanPath(e.p);
         await pool.query(
           `WITH s AS (
-             UPDATE analytics_sessions SET pageviews = pageviews + 1, exit_path = $4, last_activity_at = now()
+             UPDATE analytics_sessions SET pageviews = pageviews + 1, exit_path = $4, last_activity_at = now(),
+               human_at = CASE WHEN pageviews >= 1 THEN COALESCE(human_at, now()) ELSE human_at END
              WHERE id = $2 RETURNING pageviews
            )
            INSERT INTO analytics_pageviews (id, session_id, visitor_id, path, title, previous_path, seq)
@@ -162,16 +167,22 @@ export async function POST(req: NextRequest) {
            )
            UPDATE analytics_sessions SET
              engaged_ms = engaged_ms + GREATEST((SELECT engaged_ms FROM pv) - COALESCE((SELECT engaged_ms FROM old), 0), 0),
-             max_scroll = GREATEST(max_scroll, $4), last_activity_at = now()
+             max_scroll = GREATEST(max_scroll, $4), last_activity_at = now(),
+             human_at = CASE WHEN $3::bigint >= $5::bigint THEN COALESCE(human_at, now()) ELSE human_at END
            WHERE id = $2 AND EXISTS (SELECT 1 FROM pv)`,
-          [e.pv, sessionId, ms, sc],
+          [e.pv, sessionId, ms, sc, HUMAN_ENGAGED_MS],
         );
       } else if (e.t === "ev" && ACTION_KINDS.has(e.k)) {
         await pool.query(
-          `WITH s AS (UPDATE analytics_sessions SET events = events + 1, last_activity_at = now() WHERE id = $1 RETURNING id)
+          `WITH s AS (UPDATE analytics_sessions SET events = events + 1, last_activity_at = now(), human_at = COALESCE(human_at, now()) WHERE id = $1 RETURNING id)
            INSERT INTO analytics_events (session_id, visitor_id, pageview_id, type, path, target, label)
            SELECT $1, $2, $3, $4, $5, $6, $7 FROM s`,
           [sessionId, visitorId, isUuid(e.pv) ? e.pv : null, e.k, e.p ? cleanPath(e.p) : null, str(e.tg, 500), str(e.lb, 120)],
+        );
+      } else if (e.t === "hi") {
+        await pool.query(
+          "UPDATE analytics_sessions SET human_at = COALESCE(human_at, now()), last_activity_at = now() WHERE id = $1",
+          [sessionId],
         );
       }
     }

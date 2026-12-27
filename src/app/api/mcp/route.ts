@@ -44,7 +44,11 @@ async function handle(req: Request): Promise<Response> {
     );
   }
 
-  const transport = new WebStandardStreamableHTTPServerTransport();
+  // JSON responses, not SSE: the tool then finishes before this handler
+  // returns, so revalidatePath() calls made by the tools (publishing a page,
+  // a blog post) land inside the request and clear the cache right away.
+  // With a streamed response they ran after it ended and were dropped.
+  const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(req);
 }
