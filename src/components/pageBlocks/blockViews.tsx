@@ -595,6 +595,12 @@ function SkyHero({
   const videoId = extractYoutubeId(str(props, "video"));
   const primaryClass =
     "hero-sky-button inline-flex w-full items-center justify-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-base font-semibold text-ink shadow-[0_14px_34px_-14px_rgba(20,52,110,0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto";
+  const frontCloud = (className: string) => (
+    <picture>
+      <source media="(max-width: 640px)" srcSet="/hero/cloud-front-sm.webp" />
+      <img src="/hero/cloud-front.webp" alt="" width={1536} height={610} decoding="async" fetchPriority="low" className={`hero-sky-cloud ${className}`} />
+    </picture>
+  );
   const buttonContent = (
     <>
       <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-on">
@@ -614,10 +620,7 @@ function SkyHero({
             <source media="(max-width: 640px)" srcSet="/hero/cloud-back-sm.webp" />
             <img src="/hero/cloud-back.webp" alt="" width={1480} height={600} decoding="async" fetchPriority="low" className="hero-sky-cloud hero-sky-cloud-back" />
           </picture>
-          <picture>
-            <source media="(max-width: 640px)" srcSet="/hero/cloud-front-sm.webp" />
-            <img src="/hero/cloud-front.webp" alt="" width={1536} height={610} decoding="async" fetchPriority="low" className="hero-sky-cloud hero-sky-cloud-front" />
-          </picture>
+          {!videoId && frontCloud("hero-sky-cloud-front")}
           <div className="hero-sky-fade" />
         </div>
 
@@ -657,11 +660,15 @@ function SkyHero({
             </div>
           )}
           {videoId && (
-            <div className="hero-animate hero-animate-5 mt-12 w-full max-w-[880px] md:mt-16">
+            // The front cloud bank is anchored to the video rather than the
+            // panel, so its tops always sit level with the video's top edge
+            // and never rise behind the headline or the supporting text.
+            <div className="hero-animate hero-animate-5 relative mt-12 w-full max-w-[880px] md:mt-16">
+              <div aria-hidden="true" className="pointer-events-none">{frontCloud("hero-sky-cloud-front hero-sky-cloud-video")}</div>
               <LiteYouTube
                 id={videoId}
                 title={str(props, "videoTitle") || str(props, "heading").replace(/\*/g, "")}
-                className="rounded-2xl shadow-[0_30px_70px_-30px_rgba(20,52,110,0.65)] ring-4 ring-white/70 md:rounded-[20px]"
+                className="relative z-10 rounded-2xl shadow-[0_30px_70px_-30px_rgba(20,52,110,0.65)] ring-4 ring-white/70 md:rounded-[20px]"
               />
             </div>
           )}

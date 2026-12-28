@@ -431,6 +431,16 @@ body {
     hero-sky-drift-front 26s ease-in-out infinite alternate;
   --hero-sky-opacity: 1;
 }
+/* With a video, the cloud bank hangs off the video box instead: 170% of its
+   width puts the cloud tops level with the video's top edge (image aspect
+   0.397 x 1.7 = 0.675 of the width, against a 0.5625 video plus the 18%
+   that drops below it), so the text above always sits on clear sky. */
+.hero-sky-cloud.hero-sky-cloud-video {
+  top: auto;
+  bottom: -18%;
+  left: -35%;
+  width: 170%;
+}
 .hero-sky-fade {
   position: absolute;
   inset: auto 0 0 0;
@@ -442,6 +452,7 @@ body {
   text-shadow: 0 2px 24px rgba(14, 54, 120, 0.28);
 }
 .hero-sky-accent {
+  display: block;
   color: #0e2c5e;
   text-shadow: none;
 }
@@ -469,6 +480,11 @@ body {
     bottom: 7%;
     left: -85%;
     width: 270%;
+  }
+  .hero-sky-cloud.hero-sky-cloud-video {
+    bottom: -22%;
+    left: -60%;
+    width: 220%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
