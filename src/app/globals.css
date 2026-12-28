@@ -325,10 +325,9 @@ body {
   bottom: -40%;
   width: 28rem;
   height: 28rem;
-  /* The one place red appears in the hero. Any more of it and the panel
-     stops matching the rest of the site, which is black, white and red
-     used sparingly. */
-  background: rgba(220, 38, 38, 0.3);
+  /* A soft patch of the sky blue, so dark panels still belong to the same
+     palette as the sky hero. */
+  background: rgba(64, 138, 228, 0.35);
   animation: directory-glow-b 32s ease-in-out infinite alternate;
 }
 @keyframes directory-glow-a {
@@ -445,6 +444,120 @@ body {
   left: -35%;
   width: 170%;
 }
+/* Sky pill button: on hover the accent circle behind the arrow stretches
+   across the whole pill and the label turns white. The circle is the
+   ::before, so the arrow (and its own span) ride on top of it. */
+.hero-sky-button {
+  position: relative;
+  isolation: isolate;
+  transition: color 0.35s ease, transform 0.2s ease;
+}
+.hero-sky-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 0.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  transform: translateY(-50%);
+  transition: width 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.hero-sky-button > span:first-child { background: transparent; }
+.hero-sky-button:hover,
+.hero-sky-button:focus-visible { color: var(--accent-on); }
+.hero-sky-button:hover::before,
+.hero-sky-button:focus-visible::before { width: calc(100% - 1rem); }
+
+/* Sitewide slide-fill buttons. A solid button fills with deep navy from
+   the left; an outline button fills with the accent and its label flips
+   to the accent's readable colour. */
+.btn-slide,
+.sf-button-primary,
+.btn-slide-outline {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.35s ease, border-color 0.35s ease;
+}
+.btn-slide::before,
+.sf-button-primary::before,
+.btn-slide-outline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.btn-slide::before,
+.sf-button-primary::before { background: #0e2c5e; }
+.btn-slide-outline::before { background: var(--accent); }
+.btn-slide:hover::before,
+.sf-button-primary:hover::before,
+.btn-slide:focus-visible::before,
+.btn-slide-outline:hover::before,
+.btn-slide-outline:focus-visible::before { transform: scaleX(1); }
+.btn-slide-outline:hover,
+.btn-slide-outline:focus-visible { color: var(--accent-on); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .hero-sky-button::before,
+  .btn-slide::before,
+  .btn-slide-outline::before { transition: none; }
+}
+/* Steps block timeline. The track runs between the first and last number:
+   down the left edge on phones, across the top from md up, where it starts
+   and ends at the centre of the first and last column. Its fill grows as
+   the section scrolls through view (fully drawn where scroll timelines are
+   unsupported or motion is reduced). */
+.steps-track {
+  position: absolute;
+  top: 1.75rem;
+  bottom: 1.75rem;
+  left: calc(1.75rem - 1px);
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.steps-track-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #3f8ae4, var(--accent));
+  transform-origin: top center;
+}
+@media (min-width: 768px) {
+  .steps-track {
+    top: calc(1.75rem - 1px);
+    bottom: auto;
+    left: calc((100% - (var(--steps-count) - 1) * 1.5rem) / var(--steps-count) / 2);
+    right: calc((100% - (var(--steps-count) - 1) * 1.5rem) / var(--steps-count) / 2);
+    width: auto;
+    height: 2px;
+  }
+  .steps-track-fill {
+    background: linear-gradient(90deg, #3f8ae4, var(--accent));
+    transform-origin: left center;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .steps-track-fill {
+      animation: steps-fill-y linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 55%;
+    }
+    @media (min-width: 768px) {
+      .steps-track-fill { animation-name: steps-fill-x; }
+    }
+  }
+}
+@keyframes steps-fill-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes steps-fill-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .hero-sky-fade {
   position: absolute;
   inset: auto 0 0 0;
@@ -505,12 +618,12 @@ body {
   0%, 12%, 38%, 100% {
     outline-color: transparent;
     outline-offset: 0;
-    box-shadow: 0 10px 28px -12px rgba(224, 166, 92, 0.65), 0 0 0 0 rgba(252, 211, 77, 0);
+    box-shadow: 0 10px 28px -12px rgba(64, 138, 228, 0.6), 0 0 0 0 rgba(125, 190, 255, 0);
   }
   24% {
-    outline-color: rgba(252, 211, 77, 0.82);
+    outline-color: rgba(125, 190, 255, 0.85);
     outline-offset: 3px;
-    box-shadow: 0 10px 28px -12px rgba(224, 166, 92, 0.65), 0 0 0 2px rgba(252, 211, 77, 0.52), 0 0 15px 2px rgba(224, 166, 92, 0.38);
+    box-shadow: 0 10px 28px -12px rgba(64, 138, 228, 0.6), 0 0 0 2px rgba(125, 190, 255, 0.55), 0 0 15px 2px rgba(64, 138, 228, 0.4);
   }
 }
 .hero-guide-attention {

@@ -282,6 +282,22 @@ function richBoxStyle(props: Props): React.CSSProperties {
     style.marginRight = "auto";
   }
   const backgroundImage = str(props, "backgroundImage");
+  if (str(props, "backgroundPattern") === "sky") {
+    // The homepage hero's morning sky as plain background layers: the same
+    // two cloud WebPs (cached after the homepage) over a CSS gradient, so a
+    // section gets the look with no extra elements, scripts or requests.
+    style.backgroundColor = "#2a74d6";
+    style.backgroundImage = [
+      "url(/hero/cloud-front.webp)",
+      "url(/hero/cloud-back.webp)",
+      "radial-gradient(70% 45% at 50% 100%, rgba(255, 214, 178, 0.45) 0%, transparent 70%)",
+      "linear-gradient(180deg, #2a74d6 0%, #3f8ae4 34%, #79b3ef 66%, #b9d8f6 100%)",
+    ].join(", ");
+    style.backgroundSize = "max(1500px, 118%) auto, max(1400px, 110%) auto, 100% 100%, 100% 100%";
+    style.backgroundPosition = "center calc(100% + 210px), center -40px, center, center";
+    style.backgroundRepeat = "no-repeat";
+    return style;
+  }
   const grid = str(props, "backgroundPattern") === "grid";
   const gridColor = str(props, "patternColor") || "#303030";
   const layers = [
@@ -432,7 +448,7 @@ function HighlightSolutionText({ text, dark }: { text: string; dark: boolean }) 
     <>
       {text.slice(0, start)}
       <span
-        className={`font-medium underline decoration-[3px] underline-offset-[7px] ${dark ? "decoration-amber-300/90" : "decoration-accent/70"}`}
+        className={`font-medium underline decoration-[3px] underline-offset-[7px] ${dark ? "decoration-sky-300/90" : "decoration-accent/70"}`}
       >
         {text.slice(start, end)}
       </span>
@@ -441,8 +457,8 @@ function HighlightSolutionText({ text, dark }: { text: string; dark: boolean }) 
   );
 }
 
-const BUTTON_DARK_SHAPE = "rounded-lg bg-accent px-6 py-3 font-medium text-accent-on shadow-[0_10px_24px_-12px_var(--accent)] transition-opacity hover:opacity-90";
-const BUTTON_OUTLINE_SHAPE = "rounded-lg border border-accent/35 px-6 py-3 font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft";
+const BUTTON_DARK_SHAPE = "btn-slide rounded-lg bg-accent px-6 py-3 font-medium text-accent-on shadow-[0_10px_24px_-12px_var(--accent)]";
+const BUTTON_OUTLINE_SHAPE = "btn-slide-outline rounded-lg border border-accent/35 px-6 py-3 font-medium text-accent";
 const BUTTON_DARK = `${BUTTON_DARK_SHAPE} text-center text-sm`;
 const BUTTON_OUTLINE = `${BUTTON_OUTLINE_SHAPE} text-center text-sm`;
 
@@ -486,7 +502,7 @@ export function HeroView({
   // On the dark hero the fill is a white-to-warm-sand gradient rather than
   // flat white, so the button still reads as this brand rather than a default.
   const primaryClass = dark
-    ? "w-full rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#faf1df_60%,#f3e2c2_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(224,166,92,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
+    ? "w-full rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#eef5fe_60%,#d9e9fc_100%)] px-6 py-3 text-center text-sm font-semibold text-ink shadow-[0_10px_28px_-12px_rgba(64,138,228,0.65)] transition-opacity hover:opacity-90 sm:w-auto"
     : `${BUTTON_DARK} w-full sm:w-auto`;
   const secondaryClass = dark
     ? "w-full rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-medium text-paper transition-colors hover:border-white sm:w-auto"
@@ -529,7 +545,7 @@ export function HeroView({
           <h1 className="hero-animate hero-animate-2 text-balance font-display text-4xl font-semibold leading-tight md:text-5xl">
             <AccentText
               text={str(props, "heading")}
-              accentClass={dark ? "font-bold text-amber-300 drop-shadow-[0_0_24px_rgba(252,211,77,0.45)]" : "text-accent font-semibold"}
+              accentClass={dark ? "font-bold text-sky-300 drop-shadow-[0_0_24px_rgba(125,190,255,0.45)]" : "text-accent font-semibold"}
             />
           </h1>
           {str(props, "text") && (
@@ -594,7 +610,7 @@ function SkyHero({
   const guideDocument = str(props, "primaryAction") === "leadMagnet" ? activeGuideDocument : null;
   const videoId = extractYoutubeId(str(props, "video"));
   const primaryClass =
-    "hero-sky-button inline-flex w-full items-center justify-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-base font-semibold text-ink shadow-[0_14px_34px_-14px_rgba(20,52,110,0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto";
+    "hero-sky-button inline-flex w-full items-center justify-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-base font-semibold text-ink shadow-[0_14px_34px_-14px_rgba(20,52,110,0.7)] hover:-translate-y-0.5 sm:w-auto";
   const frontCloud = (className: string) => (
     <picture>
       <source media="(max-width: 640px)" srcSet="/hero/cloud-front-sm.webp" />
@@ -760,7 +776,7 @@ export function HeadingBlock({ props, nested = false, editableText }: { props: P
       {editableText ? (
         <InlineTextInput edit={editableText} placeholder="Heading text" />
       ) : (
-        <AccentText text={text} accentClass={isLightColor(str(props, "textColor")) ? "text-amber-300" : "text-accent"} />
+        <AccentText text={text} accentClass={isLightColor(str(props, "textColor")) ? "text-sky-300" : "text-accent"} />
       )}
     </Heading>
   );
@@ -1352,7 +1368,7 @@ export function CtaBlock({
       {popup && primaryLabel ? (
         <PopupTrigger
           buttonLabel={primaryLabel}
-          buttonClassName={light ? "rounded-full bg-paper px-6 py-3 text-center text-sm font-medium text-ink transition-opacity hover:opacity-80" : BUTTON_DARK}
+          buttonClassName={light ? "btn-slide rounded-full bg-paper px-6 py-3 text-center text-sm font-medium text-ink hover:text-paper" : BUTTON_DARK}
           settings={popup.settings}
         >
           {popup.content}
@@ -1361,7 +1377,7 @@ export function CtaBlock({
         <ButtonLink
           href={str(props, "buttonHref")}
           label={primaryLabel}
-          className={light ? "rounded-lg bg-paper px-6 py-3 text-center text-sm font-medium text-ink transition-opacity hover:opacity-80" : BUTTON_DARK}
+          className={light ? "btn-slide rounded-lg bg-paper px-6 py-3 text-center text-sm font-medium text-ink hover:text-paper" : BUTTON_DARK}
         />
       )}
       <ButtonLink
@@ -1377,7 +1393,7 @@ export function CtaBlock({
         <div className="flex flex-col items-start gap-6 rounded-2xl bg-ink-gradient p-10 text-paper md:flex-row md:items-center md:justify-between">
           <div className="max-w-2xl">
             <h2 className="font-display text-2xl font-semibold">
-              <AccentText text={str(props, "heading")} accentClass="font-bold text-amber-300 drop-shadow-[0_0_20px_rgba(252,211,77,0.4)]" />
+              <AccentText text={str(props, "heading")} accentClass="font-bold text-sky-300 drop-shadow-[0_0_20px_rgba(125,190,255,0.4)]" />
             </h2>
             {str(props, "text") && <p className="mt-2 whitespace-pre-line text-white/70">{str(props, "text")}</p>}
           </div>
@@ -2052,149 +2068,36 @@ export function TeamMemberBlock({ props, nested = false }: { props: Props; neste
   );
 }
 
-/* Workflow node icons. One per step, in order, matching the four stages
-   of how a build actually runs: a conversation, the machine it lands on,
-   the pieces we stack up, and the thing going live. Outline strokes at
-   1.6 so they stay light next to the card titles. */
-const WORKFLOW_STEP_ICONS: React.ReactNode[] = [
-  // 01: Two chat bubbles -- the conversation that starts it
-  (
-    <svg key="0" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 15.5H6a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v.5" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M11 11h7a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1.5L13 22.5V20h-2a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3Z" />
-      <path strokeLinecap="round" d="M6.5 9.5h.01M9.5 9.5h.01M12.5 9.5h.01" strokeWidth={2} />
-    </svg>
-  ),
-  // 02: Laptop with code -- the server and the setup
-  (
-    <svg key="1" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
-      <rect x="4" y="4" width="16" height="11" rx="2" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 18.5h19" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 8 9 9.5 10.5 11M13.5 8 15 9.5 13.5 11" />
-    </svg>
-  ),
-  // 03: Stacked layers -- the pieces built on top of each other
-  (
-    <svg key="2" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m3 12 9 4.5 9-4.5" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="m3 16.5 9 4.5 9-4.5" />
-    </svg>
-  ),
-  // 04: Rocket -- it goes live and keeps running.
-  //
-  // Drawn upright rather than on the usual 45-degree diagonal. The
-  // diagonal rocket every icon set ships reads as a rocket at 32px and
-  // as a dart or a syringe at the 28px these cards use, which is what
-  // the previous glyph here had turned into. Upright keeps nose, body,
-  // fins and exhaust on one axis, so the silhouette survives the size.
-  // Each fin ends on the body's own bottom corner -- (8.2,15) and
-  // (15.8,15) -- so the fin's open side lands on the body outline
-  // instead of leaving a gap or doubling a stroke.
-  (
-    <svg key="3" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M12 2.5c2.4 2.3 3.8 5.4 3.8 8.7V15H8.2v-3.8c0-3.3 1.4-6.4 3.8-8.7Z" />
-      <circle cx="12" cy="9.6" r="1.8" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M8.2 11.9 5.9 14.5a3 3 0 0 0-.8 2v2.2L8.2 15" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15.8 11.9l2.3 2.6a3 3 0 0 1 .8 2v2.2L15.8 15" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 15.4c.1 2 .6 3.4 1.5 4.3.9-.9 1.4-2.3 1.5-4.3" />
-    </svg>
-  ),
-];
-
-/** How this actually works.
- *
- * Laid out as a flow diagram, not a list: white cards on a tinted panel,
- * joined by purple routed connectors that arch over the gaps between
- * them, the way a node editor draws an edge. The last hop drops under
- * the row instead of over it, so the path reads as a circuit rather than
- * a straight line.
- *
- * The connectors are plain bordered boxes, not SVG. An SVG stretched to
- * a fluid width with preserveAspectRatio="none" distorts its rounded
- * corners; a box with `border-radius` and three borders keeps the corner
- * radius identical at every screen width, and costs nothing to render.
- * Their geometry comes from the same column maths the grid uses, so a
- * leg always lands on the centre of a card:
- *   col    = (100% - (n-1) * gap) / n
- *   centre = col/2 + index * (col + gap)
- *
- * The dot grid behind everything is `background-attachment: fixed`, so
- * the dots stay pinned to the viewport while the panel scrolls past
- * them. That is the effect the owner asked for: the cards move, the fine
- * dotted texture behind them does not.
- */
+/** How this actually works: a numbered timeline (see the comment inside
+ * StepsBlock and the .steps-* rules in globals.css). */
 export function StepsBlock({ props, nested = false }: { props: Props; nested?: boolean }) {
   const items = list(props, "items").filter((i) => str(i, "title"));
   if (!items.length) return null;
 
   const n = items.length;
-  const cols = n >= 4 ? "md:grid-cols-4" : n === 3 ? "md:grid-cols-3" : "md:grid-cols-2";
-  // Only the multi-column layouts get connectors; a single column has
-  // nothing to connect across.
-  const connectors = n >= 2 && n <= 4 ? Array.from({ length: n - 1 }, (_, i) => i) : [];
-  const colVars = {
-    "--wf-gap": "1.5rem",
-    "--wf-col": `calc((100% - ${n - 1} * var(--wf-gap)) / ${n})`,
-  } as React.CSSProperties;
+  const cols = n >= 4 ? "md:grid-cols-4" : n === 3 ? "md:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "";
 
+  // A numbered timeline: one straight track joining the step numbers (left
+  // edge on phones, across the top from md up), filled with the sky blue as
+  // the section scrolls into view. Steps are a real sequence, so the
+  // numbers carry information rather than decorate. Styles: .steps-*.
   const content = (
-    <div
-      className="workflow-canvas relative overflow-hidden rounded-[28px] border border-line/70 bg-paper-soft/50 px-6 py-14 sm:px-10 sm:py-16"
-    >
-      {/* Fine dotted texture, pinned to the viewport. */}
-      <div aria-hidden="true" className="workflow-dots pointer-events-none absolute inset-0" />
-
-      <div className="relative" style={colVars}>
-        {/* Routed connectors. Hidden below md, where the cards stack and a
-            horizontal route would make no sense. */}
-        {connectors.map((i) => {
-          const last = i === connectors.length - 1;
-          // Pulled 22px in from each card's centre. Landing the legs
-          // exactly on the centres makes two neighbouring arches share
-          // one vertical line over the middle cards, which reads as a
-          // T-junction rather than two separate hops. Insetting both
-          // ends leaves a clean 44px break at every centre.
-          const left = `calc(var(--wf-col) / 2 + ${i} * (var(--wf-col) + var(--wf-gap)) + 22px)`;
-          const width = `calc(var(--wf-col) + var(--wf-gap) - 44px)`;
-          return (
-            <div
-              key={i}
-              aria-hidden="true"
-              className={`workflow-link pointer-events-none absolute hidden md:block ${
-                last ? "workflow-link-under top-full" : "bottom-full"
-              }`}
-              style={{ left, width }}
-            >
-              <span className="workflow-pulse" style={{ animationDelay: `${i * 900}ms` }} />
-            </div>
-          );
-        })}
-
-        <ol className={`relative grid gap-6 ${cols}`}>
-          {items.map((item, i) => {
-            const icon = WORKFLOW_STEP_ICONS[i % WORKFLOW_STEP_ICONS.length];
-            return (
-              <li
-                key={i}
-                className="workflow-step group relative flex flex-col items-center rounded-3xl border border-line/70 bg-paper px-6 py-8 text-center shadow-[0_10px_30px_-20px_rgba(15,10,26,0.35)] transition-all duration-300 hover:-translate-y-1.5 hover:border-accent/50 hover:shadow-[0_24px_44px_-22px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
-                style={{ "--step-index": i } as React.CSSProperties}
-              >
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-accent transition-transform duration-300 group-hover:scale-110">
-                  {icon}
-                </span>
-                <h3 className="mt-5 font-display text-lg font-bold leading-snug text-ink transition-colors group-hover:text-accent">
-                  {str(item, "title")}
-                </h3>
-                {str(item, "text") && (
-                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{str(item, "text")}</p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </div>
+    <ol className={`steps-timeline relative grid gap-8 md:gap-6 ${cols}`} style={{ "--steps-count": n } as React.CSSProperties}>
+      <span aria-hidden="true" className="steps-track">
+        <span className="steps-track-fill" />
+      </span>
+      {items.map((item, i) => (
+        <li key={i} className="steps-item group relative grid grid-cols-[3.5rem_1fr] gap-x-5 md:block md:text-center">
+          <span className="steps-number relative z-10 flex h-14 w-14 items-center justify-center rounded-full border-2 border-accent bg-paper font-display text-lg font-bold text-accent shadow-[0_0_0_6px_var(--paper)] transition-colors duration-300 group-hover:bg-accent group-hover:text-accent-on md:mx-auto">
+            {i + 1}
+          </span>
+          <div className="pt-2 md:mt-6 md:px-2 md:pt-0">
+            <h3 className="font-display text-lg font-semibold leading-snug text-ink">{str(item, "title")}</h3>
+            {str(item, "text") && <p className="mt-2 text-sm leading-relaxed text-ink-soft">{str(item, "text")}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
   if (nested) return <RichBox props={props}>{content}</RichBox>;
   return (

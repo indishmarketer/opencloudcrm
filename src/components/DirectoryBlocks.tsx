@@ -153,7 +153,7 @@ export function DirectorySearchBlock({ props }: { props: Record<string, unknown>
           <button
             type="submit"
             style={searchButtonStyle}
-            className="inline-flex shrink-0 items-center justify-center px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
+            className="btn-slide inline-flex shrink-0 items-center justify-center px-5 py-2.5 text-sm font-semibold"
           >
             {searchLabel}
           </button>

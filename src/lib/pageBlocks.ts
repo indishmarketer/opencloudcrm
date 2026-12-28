@@ -1104,7 +1104,7 @@ export function styleFields(def: BlockDef): FieldDef[] {
     ...ownStyleFields(def),
     select("sectionWidth", "Section width", [["full", "Full width"], ["contained", "Centered box"]]),
     image("backgroundImage", "Background image"),
-    select("backgroundPattern", "Background pattern", [["none", "None"], ["grid", "Grid lines"]]),
+    select("backgroundPattern", "Background pattern", [["none", "None"], ["grid", "Grid lines"], ["sky", "Sky with clouds"]]),
     color("patternColor", "Grid line color"),
   ];
 }

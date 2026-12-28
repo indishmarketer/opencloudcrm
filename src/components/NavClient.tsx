@@ -486,7 +486,7 @@ export default function NavClient({
               </Link>
               <Link
                 href={ctaHref}
-                className="hidden rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-on shadow-[0_8px_20px_-10px_var(--accent)] transition-opacity hover:opacity-90 md:inline-block"
+                className="btn-slide hidden rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-on shadow-[0_8px_20px_-10px_var(--accent)] md:inline-block"
               >
                 {ctaLabel}
               </Link>

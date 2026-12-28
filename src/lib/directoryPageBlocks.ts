@@ -13,17 +13,17 @@ export function directoryPageBlocks(legacy?: PageBlock): PageBlock[] {
   const note = hero.listingNote.replaceAll("{{price}}", "the current listing fee");
   const headingLevel = hero.headingTag === "p" ? "h2" : hero.headingTag;
   const eyebrow = hero.eyebrowTag === "p"
-    ? paragraph("tools-eyebrow", hero.eyebrow.toUpperCase(), { textColor: "#a3a3a3", textAlign: "center", fontSize: 14, fontWeight: "bold", paddingY: 0, paddingX: 0 })
+    ? paragraph("tools-eyebrow", hero.eyebrow.toUpperCase(), { textColor: "#e3efff", textAlign: "center", fontSize: 14, fontWeight: "bold", paddingY: 0, paddingX: 0 })
     : element("tools-eyebrow", "heading", { text: hero.eyebrow, level: hero.eyebrowTag, textColor: "#a3a3a3", textAlign: "center", fontSize: 14, fontWeight: "bold", paddingY: 0, paddingX: 0 });
   return [
     element("tools-hero", "row", {
       columns: "1", gap: "sm", paddingY: 88, paddingX: 32, sideGap: 24, mobile: { sideGap: 16 }, maxWidth: 1380, sectionWidth: "contained",
-      backgroundColor: "#0b0b0b", backgroundPattern: "grid", patternColor: "#242424", borderRadius: 28, items: [[
+      backgroundColor: "", backgroundPattern: "sky", patternColor: "#242424", borderRadius: 28, items: [[
         eyebrow,
         element("tools-headline", "heading", { text: hero.heading, level: headingLevel, textAlign: "center", textColor: "#ffffff", fontSize: 60, lineHeight: 105, mobile: { fontSize: 48, lineHeight: 100 }, fontWeight: "bold", paddingY: 0, paddingX: 0 }),
-        paragraph("tools-description", description, { textAlign: "center", textColor: "#b9b9b9", fontSize: 20, paddingY: 0, paddingX: 0 }),
+        paragraph("tools-description", description, { textAlign: "center", textColor: "#f1f7ff", fontSize: 20, paddingY: 0, paddingX: 0 }),
         element("tools-search", "directorySearch", { ...getBlockDef("directorySearch")!.defaults, placeholder: hero.searchPlaceholder, submitLabel: hero.submitLabel }),
-        paragraph("tools-listing-note", note, { textAlign: "center", textColor: "#999999", fontSize: 13, paddingY: 0, paddingX: 0 }),
+        paragraph("tools-listing-note", note, { textAlign: "center", textColor: "#e3efff", fontSize: 13, paddingY: 0, paddingX: 0 }),
         element("tools-logos", "directoryLogos", {}),
       ]],
     }),
@@ -38,6 +38,10 @@ export function directoryPageBlocks(legacy?: PageBlock): PageBlock[] {
   ];
 }
 
+/** Grey text tuned for the old black panel, mapped to near-white that reads
+ * on the sky's blue. */
+const SKY_TEXT: Record<string, string> = { "#a3a3a3": "#e3efff", "#b9b9b9": "#f1f7ff", "#999999": "#e3efff" };
+
 /** Old published and draft pages are converted without discarding their other sections. */
 export function upgradeDirectoryBlocks(blocks: PageBlock[]): PageBlock[] {
   const expanded = blocks.flatMap((block) => block.type === "builtIn" ? directoryPageBlocks(block) : [block]);
@@ -45,6 +49,9 @@ export function upgradeDirectoryBlocks(blocks: PageBlock[]): PageBlock[] {
     if (block.id !== "tools-hero" || block.type !== "row") return block;
     const props = block.props;
     const items = Array.isArray(props.items) ? props.items as PageBlock[][] : [];
+    // The original near-black grid panel becomes the site's sky panel; a
+    // hero someone has deliberately restyled (any other colour) is left alone.
+    const legacyDarkGrid = props.backgroundPattern === "grid" && ["#0b0b0b", "#0a0a0a"].includes(String(props.backgroundColor).toLowerCase());
     const columns = items.map((column) => column.map((item) => {
       if (item.id === "tools-headline" && item.type === "heading") {
         const mobile = item.props.mobile && typeof item.props.mobile === "object" ? item.props.mobile as Record<string, unknown> : {};
@@ -61,14 +68,20 @@ export function upgradeDirectoryBlocks(blocks: PageBlock[]): PageBlock[] {
         if (merged.searchBorderColor === "#565656" || merged.searchBorderColor === "#5a4a30") {
           merged.searchBorderColor = "#e2e2e0";
         }
-        if (merged.searchButtonColor === "#ffffff") merged.searchButtonColor = "";
+        // White and the retired brown brand colour both mean "use the
+        // theme accent", so a palette change in the console reaches it.
+        if (merged.searchButtonColor === "#ffffff" || String(merged.searchButtonColor).toLowerCase() === "#9c5f1f") merged.searchButtonColor = "";
         if (merged.searchButtonTextColor === "#000000") merged.searchButtonTextColor = "";
         if (!merged.searchWidth || Number(merged.searchWidth) <= 960) merged.searchWidth = 1040;
         return { ...item, props: merged };
       }
+      if (legacyDarkGrid && typeof item.props.textColor === "string" && SKY_TEXT[item.props.textColor.toLowerCase()]) {
+        return { ...item, props: { ...item.props, textColor: SKY_TEXT[item.props.textColor.toLowerCase()] } };
+      }
       return item;
     }));
     const mobile = props.mobile && typeof props.mobile === "object" ? props.mobile as Record<string, unknown> : {};
-    return { ...block, props: { ...props, ...(props.sideGap === undefined ? { sideGap: 24, mobile: { sideGap: 16, ...mobile } } : {}), items: columns } };
+    const sky = legacyDarkGrid ? { backgroundPattern: "sky", backgroundColor: "" } : {};
+    return { ...block, props: { ...props, ...sky, ...(props.sideGap === undefined ? { sideGap: 24, mobile: { sideGap: 16, ...mobile } } : {}), items: columns } };
   });
 }
