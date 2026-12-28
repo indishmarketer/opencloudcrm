@@ -1,5 +1,6 @@
 "use client";
 
+import SkyBackdrop from "@/components/SkyBackdrop";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, CloudUpload, Globe, Pencil, X } from "lucide-react";
@@ -106,12 +107,6 @@ const EMPTY_DRAFT = (defaultEmail: string): Draft => ({
   listing_tier: "free",
   submitter_email: defaultEmail,
 });
-
-const GRID_BG_STYLE: React.CSSProperties = {
-  backgroundImage:
-    "linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px)",
-  backgroundSize: "44px 44px",
-};
 
 function domainFromRaw(raw: string): string {
   try {
@@ -512,17 +507,17 @@ export default function ToolSubmitForm({
       <div>
         <DirectoryStepHeader currentStep={1} backLabel="Tools Directory" backHref="/tools" />
 
-        {/* Neutral Dark Charcoal Grid Hero */}
-        <section className="relative overflow-hidden rounded-3xl bg-[#161616] px-6 py-12 text-center text-white shadow-sm sm:px-10 sm:py-16">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={GRID_BG_STYLE} />
+        {/* Sky cover with moving clouds (SkyBackdrop) */}
+        <section className="sky-panel rounded-3xl px-6 pt-12 text-center text-white shadow-sm sm:px-10 sm:pt-16">
+          <SkyBackdrop />
           <div className="relative mx-auto max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/60">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/90">
               TOOL SUBMISSION
             </p>
             <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-5xl">
               Get your tool listed
             </h1>
-            <p className="mt-3 text-sm text-white/75 sm:text-base">
+            <p className="mt-3 text-sm text-white/90 sm:text-base">
               Paste your website link and we auto-fill your name, tagline, and logo.
             </p>
 
@@ -553,7 +548,7 @@ export default function ToolSubmitForm({
               <button
                 type="submit"
                 disabled={looking || !draft.website_url.trim()}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-on transition-opacity hover:opacity-90 disabled:opacity-55"
+                className="btn-slide inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-on disabled:opacity-55"
               >
                 {looking ? "Fetching details..." : "Fetch Details →"}
               </button>
@@ -565,7 +560,7 @@ export default function ToolSubmitForm({
               </p>
             )}
 
-            <p className="mt-4 text-xs text-white/55">
+            <p className="mt-4 text-xs text-white/85">
               Takes about 2 minutes · No account needed to start
             </p>
           </div>
@@ -717,8 +712,7 @@ export default function ToolSubmitForm({
 
         <div className="space-y-6">
           {/* Compact Dark Charcoal Grid Preview Card */}
-          <div className="relative overflow-hidden rounded-2xl bg-[#161616] p-5 text-white shadow-sm sm:p-6">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={GRID_BG_STYLE} />
+          <div className="relative overflow-hidden rounded-2xl bg-ink-gradient p-5 text-white shadow-sm sm:p-6">
             <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-xl font-bold text-ink shadow-xs">
@@ -1106,7 +1100,7 @@ export default function ToolSubmitForm({
             </div>
 
             <div className="mt-4 flex justify-center">
-              <span className="rounded-full bg-[#f4ede2] px-4 py-1.5 text-center text-xs font-medium text-[#625647]">
+              <span className="rounded-full bg-accent-soft px-4 py-1.5 text-center text-xs font-medium text-accent">
                 Staged in your browser. Images only upload when you click Submit.
               </span>
             </div>
@@ -1195,7 +1189,7 @@ export default function ToolSubmitForm({
                     aria-pressed={active}
                     className={`flex flex-col rounded-2xl border p-5 text-left transition-all ${
                       active
-                        ? "border-2 border-accent bg-[#fdfaf5] shadow-xs"
+                        ? "border-2 border-accent bg-accent-soft/40 shadow-xs"
                         : "border-line bg-white hover:border-ink/35"
                     }`}
                   >
@@ -1265,7 +1259,7 @@ export default function ToolSubmitForm({
               />
             </div>
 
-            <div className="mt-5 rounded-2xl border border-line bg-[#faf7f1] p-4">
+            <div className="mt-5 rounded-2xl border border-line bg-paper-soft p-4">
               <p className="text-sm font-semibold text-ink">Ready to Submit</p>
               <ul className="mt-2.5 space-y-1.5 text-sm text-ink-soft">
                 <li className="flex items-center gap-2">
@@ -1365,7 +1359,7 @@ export default function ToolSubmitForm({
               <span className="font-medium text-ink">{resultTool.submitter_email}</span>.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <span className="inline-flex rounded-full bg-[#f5e7c9] px-4 py-1 text-xs font-medium text-[#7b5816]">
+              <span className="inline-flex rounded-full bg-accent-soft px-4 py-1 text-xs font-medium text-accent">
                 {resultTool.listing_tier === "paid"
                   ? paidNow
                     ? "Payment Confirmed · 24h Express Review"
@@ -1382,8 +1376,7 @@ export default function ToolSubmitForm({
           </section>
 
           {/* Dark Charcoal Grid Summary Card */}
-          <section className="relative overflow-hidden rounded-2xl bg-[#161616] p-5 text-white shadow-sm sm:p-6">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={GRID_BG_STYLE} />
+          <section className="relative overflow-hidden rounded-2xl bg-ink-gradient p-5 text-white shadow-sm sm:p-6">
             <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-xl font-bold text-ink">
@@ -1424,7 +1417,7 @@ export default function ToolSubmitForm({
                 </div>
               </div>
 
-              <span className="shrink-0 self-start rounded-full bg-[#f5e7c9] px-3.5 py-1.5 text-xs font-semibold text-[#7b5816] sm:self-center">
+              <span className="shrink-0 self-start rounded-full bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent sm:self-center">
                 {resultTool.listing_tier === "paid"
                   ? `No Badge (${priceLabel})`
                   : "Free with Badge ($0)"}

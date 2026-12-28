@@ -1,3 +1,4 @@
+import SkyBackdrop from "@/components/SkyBackdrop";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { directorySnapshot } from "@/lib/servers/directory";
@@ -15,7 +16,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{product
   const chosen=ids.flatMap(id=>{const product=products.find(v=>v.id===id);return product?[product]:[];});
   if(chosen.length>=2) redirect(`/servers/compare/${compareSlug(chosen)}`);
   return <><ServerQuickSearch showHome/>
-    <header className="sf-page-heading"><h1>Compare your shortlist</h1><p>Compare up to four products across providers. Check billing commitments as well as resources.</p></header>
+    <header className="sf-page-heading sky-panel"><SkyBackdrop /><h1>Compare your shortlist</h1><p>Compare up to four products across providers. Check billing commitments as well as resources.</p></header>
     {chosen.length?<><p className="sf-notice">Add at least one more product to compare it side by side.</p><ServerComparison chosen={chosen}/></>:<p className="sf-notice">Choose two to four products in the directory to compare them.</p>}
   </>;
 }

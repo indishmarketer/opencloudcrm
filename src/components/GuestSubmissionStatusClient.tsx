@@ -189,7 +189,7 @@ export default function GuestSubmissionStatusClient({
     submission.status === "published"
       ? { label: "Live in Directory", cls: "bg-[#dff5e8] text-[#178a4e]" }
       : submission.status === "approved_unpaid"
-      ? { label: `Approved · Pay ${priceLabel} to Publish`, cls: "bg-[#f5e7c9] text-[#7b5816]" }
+      ? { label: `Approved · Pay ${priceLabel} to Publish`, cls: "bg-accent-soft text-accent" }
       : submission.status === "changes_requested"
       ? { label: "Changes Requested", cls: "bg-amber-100 text-amber-800" }
       : submission.status === "rejected"
@@ -201,7 +201,7 @@ export default function GuestSubmissionStatusClient({
                 ? "Express Review · Paid"
                 : "Pending Review"
               : "Pending Review · Est. 2–3 business days",
-          cls: "bg-[#f5e7c9] text-[#7b5816]",
+          cls: "bg-accent-soft text-accent",
         };
 
   const fieldInputClass =
@@ -312,7 +312,7 @@ export default function GuestSubmissionStatusClient({
                 </div>
               </div>
             </div>
-            <span className="shrink-0 self-start rounded-full bg-[#f5e7c9] px-3.5 py-1.5 text-xs font-semibold text-[#7b5816] sm:self-center">
+            <span className="shrink-0 self-start rounded-full bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent sm:self-center">
               {submission.listing_tier === "paid"
                 ? `No Badge (${priceLabel})`
                 : "Free with Badge ($0)"}

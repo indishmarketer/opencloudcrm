@@ -137,7 +137,7 @@ function renderButton(button: CtaButton): string {
     : "";
   const style = button.style === "outline"
     ? `background-color:#ffffff;color:${escapeHtml(button.textColor)};border:2px solid ${escapeHtml(button.borderColor)};border-radius:9999px;font-weight:bold;text-decoration:none;font-size:14px;text-align:center;`
-    : `background:linear-gradient(135deg, ${escapeHtml(button.colorFrom)}, ${escapeHtml(button.colorTo)});color:#faf8f4;border:2px solid transparent;border-radius:9999px;font-weight:bold;text-decoration:none;font-size:14px;text-align:center;box-shadow:0 6px 16px rgba(76,29,149,0.3);`;
+    : `background:linear-gradient(135deg, ${escapeHtml(button.colorFrom)}, ${escapeHtml(button.colorTo)});color:#ffffff;border:2px solid transparent;border-radius:9999px;font-weight:bold;text-decoration:none;font-size:14px;text-align:center;box-shadow:0 6px 16px rgba(76,29,149,0.3);`;
   return `<a href="${escapeHtml(button.href)}" target="_blank" rel="sponsored nofollow" style="display:inline-block;vertical-align:middle;width:190px;margin:5px;padding:10px 14px;${style}">${icon}<span style="display:inline-block;vertical-align:middle;">${escapeHtml(button.label)}</span></a>`;
 }
 
@@ -147,11 +147,11 @@ function renderButton(button: CtaButton): string {
  * through sanitizeBlogHtml anyway -- defense in depth costs nothing here. */
 export function renderCtaBlockHtml(block: CtaBlock): string {
   const heading = block.headingPlain || block.headingAccent
-    ? `<p style="margin:0;font-size:18px;font-weight:bold;color:#1b1a17;">${escapeHtml(block.headingPlain)}${block.headingAccent ? ` <span style="color:#6d28d9;border-bottom:3px solid #f5a623;padding:0 0 2px 0;">${escapeHtml(block.headingAccent)}</span>` : ""}</p>`
+    ? `<p style="margin:0;font-size:18px;font-weight:bold;color:#0e1b2e;">${escapeHtml(block.headingPlain)}${block.headingAccent ? ` <span style="color:#6d28d9;border-bottom:3px solid #f5a623;padding:0 0 2px 0;">${escapeHtml(block.headingAccent)}</span>` : ""}</p>`
     : "";
-  const sub = block.subheading ? `<p style="margin:6px 0 18px;font-size:14px;color:#6d6457;">${escapeHtml(block.subheading)}</p>` : "";
+  const sub = block.subheading ? `<p style="margin:6px 0 18px;font-size:14px;color:#55637a;">${escapeHtml(block.subheading)}</p>` : "";
   const buttons = block.buttons.map(renderButton).filter(Boolean).join("\n");
-  const disclosure = block.disclosure ? `<p style="margin:14px 0 0;font-size:12px;color:#6d6457;">${escapeHtml(block.disclosure)}</p>` : "";
+  const disclosure = block.disclosure ? `<p style="margin:14px 0 0;font-size:12px;color:#55637a;">${escapeHtml(block.disclosure)}</p>` : "";
   const html = `<div style="margin:20px 0;padding:24px 20px;background:radial-gradient(circle, #f5f0ff, #ffffff);border:2px solid #f5a623;border-radius:24px;text-align:center;box-shadow:0 6px 20px rgba(245,166,35,0.12);">
 ${heading}
 ${sub}

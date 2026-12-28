@@ -456,20 +456,29 @@ body {
   content: "";
   position: absolute;
   z-index: -1;
-  top: 50%;
+  top: 0.5rem;
   left: 0.5rem;
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 9999px;
   background: var(--accent);
-  transform: translateY(-50%);
-  transition: width 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  transition:
+    width 0.45s cubic-bezier(0.65, 0, 0.35, 1),
+    height 0.45s cubic-bezier(0.65, 0, 0.35, 1),
+    top 0.45s cubic-bezier(0.65, 0, 0.35, 1),
+    left 0.45s cubic-bezier(0.65, 0, 0.35, 1);
 }
 .hero-sky-button > span:first-child { background: transparent; }
 .hero-sky-button:hover,
 .hero-sky-button:focus-visible { color: var(--accent-on); }
+/* Grows from the arrow circle to the entire pill, every edge included. */
 .hero-sky-button:hover::before,
-.hero-sky-button:focus-visible::before { width: calc(100% - 1rem); }
+.hero-sky-button:focus-visible::before {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
 
 /* Sitewide slide-fill buttons. A solid button fills with deep navy from
    the left; an outline button fills with the accent and its label flips
@@ -509,6 +518,83 @@ body {
   .btn-slide::before,
   .btn-slide-outline::before { transition: none; }
 }
+/* Sky cover panel (SkyBackdrop). The gradient is the panel's own
+   background; the backdrop sits behind the content. The cloud bank is
+   shifted down by its own height minus 200px, so only its tops show along
+   the bottom edge whatever the panel width, and the panel reserves that
+   much bottom padding so nothing it holds ever sits on a cloud. */
+.sky-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 40% at 50% 100%, rgba(255, 214, 178, 0.4) 0%, transparent 70%),
+    linear-gradient(180deg, #2a74d6 0%, #3a86e2 40%, #6aa9ee 75%, #a9d0f5 100%);
+  background-color: #2a74d6;
+  padding-bottom: 230px !important;
+}
+.sky-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.sky-wisp {
+  position: absolute;
+  top: -4%;
+  width: 58%;
+  max-width: none;
+  height: auto;
+  opacity: 0.42;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+.sky-wisp-left {
+  left: -16%;
+  animation: sky-drift-a 30s ease-in-out infinite alternate;
+}
+.sky-wisp-right {
+  right: -16%;
+  top: 10%;
+  animation: sky-drift-b 36s ease-in-out infinite alternate;
+}
+.sky-bank {
+  position: absolute;
+  left: -10%;
+  bottom: 0;
+  width: 120%;
+  transform: translateY(calc(100% - 200px));
+}
+.sky-bank img {
+  display: block;
+  width: 100%;
+  height: auto;
+  will-change: transform;
+  animation: sky-drift-b 24s ease-in-out infinite alternate;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+@keyframes sky-drift-a {
+  from { transform: translate3d(-4%, 0, 0); }
+  to { transform: translate3d(4%, 6%, 0); }
+}
+@keyframes sky-drift-b {
+  from { transform: translate3d(3%, 0, 0); }
+  to { transform: translate3d(-3%, -4%, 0); }
+}
+@media (max-width: 640px) {
+  .sky-panel { padding-bottom: 160px !important; }
+  .sky-wisp { width: 120%; }
+  .sky-wisp-left { left: -50%; }
+  .sky-wisp-right { right: -50%; top: 18%; }
+  .sky-bank { left: -60%; width: 220%; transform: translateY(calc(100% - 140px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-wisp,
+  .sky-bank img { animation: none; }
+}
+
 /* Steps block timeline. The track runs between the first and last number:
    down the left edge on phones, across the top from md up, where it starts
    and ends at the centre of the first and last column. Its fill grows as

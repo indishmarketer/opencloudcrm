@@ -1,5 +1,6 @@
 "use client";
 
+import SkyBackdrop from "@/components/SkyBackdrop";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -177,7 +178,8 @@ export default function ServerDirectory({
 
   return (
     <>
-      <section className="sf-hero sd-hero">
+      <section className="sf-hero sd-hero sky-panel">
+        <SkyBackdrop />
         <h1>{content.hero_title}</h1>
         <p className="sf-intro">{content.hero_description}</p>
         <form

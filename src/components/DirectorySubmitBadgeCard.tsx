@@ -140,7 +140,7 @@ export default function DirectorySubmitBadgeCard({
         className={`mt-4 rounded-2xl border px-4 py-6 text-center transition-colors ${
           theme === "dark"
             ? "border-[#2a2a28] bg-[#1e1e1c]"
-            : "border-line bg-[#faf7f1]"
+            : "border-line bg-paper-soft"
         }`}
       >
         <p

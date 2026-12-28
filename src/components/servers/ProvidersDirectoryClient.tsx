@@ -1,5 +1,6 @@
 "use client";
 
+import SkyBackdrop from "@/components/SkyBackdrop";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
@@ -94,7 +95,8 @@ export default function ProvidersDirectoryClient({
   return (
     <div className="space-y-10">
       {/* Compact Grid Hero */}
-      <section className="sf-hero sd-hero sd-providers-hero">
+      <section className="sf-hero sd-hero sd-providers-hero sky-panel">
+        <SkyBackdrop />
         <p className="sd-eyebrow">Directory</p>
         <h1>All Hosting Providers</h1>
         <p className="sf-intro">

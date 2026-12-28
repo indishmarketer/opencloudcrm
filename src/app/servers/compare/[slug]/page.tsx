@@ -1,3 +1,4 @@
+import SkyBackdrop from "@/components/SkyBackdrop";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { directorySnapshot } from "@/lib/servers/directory";
@@ -32,7 +33,7 @@ export default async function ComparePage({params}:Props){
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(jsonLd)}}/>
     <ServerQuickSearch showHome/>
-    <header className="sf-page-heading sd-compare-heading"><h1>{title}</h1><p>Price, renewal, resources and management compared side by side.</p><div className="sd-compare-share"><ShareButton path={path} title={`${title}: compared`}/></div></header>
+    <header className="sf-page-heading sd-compare-heading sky-panel"><SkyBackdrop /><h1>{title}</h1><p>Price, renewal, resources and management compared side by side.</p><div className="sd-compare-share"><ShareButton path={path} title={`${title}: compared`}/></div></header>
     <ServerComparison chosen={chosen}/>
   </>;
 }

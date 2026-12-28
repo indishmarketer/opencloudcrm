@@ -146,7 +146,7 @@ export default function DirectoryListingCheckout(props: Props) {
         name: SITE_NAME,
         description: `Directory listing: ${props.toolName}`,
         prefill: { name: props.name, email: props.email, ...(props.phone ? { contact: props.phone } : {}) },
-        theme: { color: "#9c5f1f" },
+        theme: { color: "#2667cf" },
         handler: async (payment: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           setBusy(true);
           const verified = await fetch("/api/payments/directory/razorpay/verify", {

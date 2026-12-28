@@ -58,7 +58,7 @@ export default function DirectoryStepHeader({
             ? "bg-[#dcefe3] text-[#1f623c] border border-[#b9dfc7]"
             : isActive
             ? "bg-accent text-accent-on border border-accent"
-            : "bg-[#efe7da] text-[#6d6457] border border-transparent";
+            : "bg-accent-soft text-ink-soft border border-transparent";
 
           return (
             <li

@@ -56,6 +56,7 @@ import BusinessContactDetails from "@/components/BusinessContactDetails";
 import BlockImage from "@/components/pageBlocks/BlockImage";
 import HeroSparks from "@/components/HeroSparks";
 import LiteYouTube from "@/components/LiteYouTube";
+import SkyBackdrop from "@/components/SkyBackdrop";
 
 /** Every block's actual visual output, as plain (non-async, no server-only
  * imports) components -- deliberately isomorphic: used by the public
@@ -282,20 +283,12 @@ function richBoxStyle(props: Props): React.CSSProperties {
     style.marginRight = "auto";
   }
   const backgroundImage = str(props, "backgroundImage");
+  // The sky pattern draws itself (see RichSection + SkyBackdrop); any flat
+  // colour left on the row would only hide it.
   if (str(props, "backgroundPattern") === "sky") {
-    // The homepage hero's morning sky as plain background layers: the same
-    // two cloud WebPs (cached after the homepage) over a CSS gradient, so a
-    // section gets the look with no extra elements, scripts or requests.
-    style.backgroundColor = "#2a74d6";
-    style.backgroundImage = [
-      "url(/hero/cloud-front.webp)",
-      "url(/hero/cloud-back.webp)",
-      "radial-gradient(70% 45% at 50% 100%, rgba(255, 214, 178, 0.45) 0%, transparent 70%)",
-      "linear-gradient(180deg, #2a74d6 0%, #3f8ae4 34%, #79b3ef 66%, #b9d8f6 100%)",
-    ].join(", ");
-    style.backgroundSize = "max(1500px, 118%) auto, max(1400px, 110%) auto, 100% 100%, 100% 100%";
-    style.backgroundPosition = "center calc(100% + 210px), center -40px, center, center";
-    style.backgroundRepeat = "no-repeat";
+    delete style.background;
+    delete style.backgroundColor;
+    delete style.backgroundImage;
     return style;
   }
   const grid = str(props, "backgroundPattern") === "grid";
@@ -340,10 +333,13 @@ function RichSection({ props, children, widthDefault = 720, contained = false }:
     outer.marginLeft = "auto";
     outer.marginRight = "auto";
   }
+  const sky = str(props, "backgroundPattern") === "sky";
+  const className = [sky ? "sky-panel" : "", str(props, "mobileClass")].filter(Boolean).join(" ");
   return (
     // mobileClass is injected by the renderer for a block that has mobile
     // overrides; it is the hook the page's one media-query rule targets.
-    <section id={str(props, "anchor") || undefined} className={str(props, "mobileClass") || undefined} style={outer}>
+    <section id={str(props, "anchor") || undefined} className={className || undefined} style={outer}>
+      {sky && <SkyBackdrop />}
       <div style={{ maxWidth: `${maxW > 0 ? maxW : widthDefault}px`, marginLeft: "auto", marginRight: "auto", paddingLeft, paddingRight }}>
         {children}
       </div>
