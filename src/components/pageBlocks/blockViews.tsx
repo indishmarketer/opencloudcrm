@@ -693,6 +693,30 @@ function SkyHero({
 export function PageHeaderBlock({ props }: { props: Props }) {
   const center = str(props, "align") === "center";
   const compact = str(props, "spacing") === "compact";
+  if (str(props, "look") === "sky") {
+    // A compact version of the homepage sky: a rounded band with white type
+    // and the moving-cloud backdrop, so every page opens in the same world.
+    return (
+      <section id={str(props, "anchor") || undefined} className={`px-2 pt-2 sm:px-4 sm:pt-4 ${str(props, "mobileClass")}`.trim()}>
+        <div className="sky-panel sky-panel-compact rounded-[22px] sm:rounded-[28px]">
+          <SkyBackdrop />
+          <div className={`mx-auto max-w-6xl px-6 pt-14 sm:pt-20 ${center ? "text-center" : ""}`}>
+            <div className={center ? "mx-auto max-w-3xl" : "max-w-3xl"}>
+              {str(props, "eyebrow") && (
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/85">{str(props, "eyebrow")}</p>
+              )}
+              <h1 className={`hero-sky-title font-display text-4xl font-semibold text-white sm:text-5xl ${str(props, "eyebrow") ? "mt-4" : ""}`}>
+                <AccentText text={str(props, "heading")} accentClass="sky-accent" />
+              </h1>
+              {str(props, "text") && (
+                <p className="hero-sky-text mt-5 whitespace-pre-line text-lg leading-7 text-white/90">{str(props, "text")}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <Section props={props}>
       <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>

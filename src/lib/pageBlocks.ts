@@ -320,8 +320,9 @@ export const BLOCK_DEFS: BlockDef[] = [
       text("heading", "Title", { max: 200 }),
       textarea("text", "Intro", { max: 800 }),
       select("align", "Alignment", [["left", "Left"], ["center", "Center"]]),
+      select("look", "Look", [["plain", "Plain"], ["sky", "Sky band with moving clouds"]]),
     ],
-    defaults: { eyebrow: "", heading: "Page title", text: "", align: "left" },
+    defaults: { eyebrow: "", heading: "Page title", text: "", align: "left", look: "plain" },
   },
   {
     type: "richText",

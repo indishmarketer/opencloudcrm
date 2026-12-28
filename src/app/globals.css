@@ -583,8 +583,14 @@ body {
   from { transform: translate3d(3%, 0, 0); }
   to { transform: translate3d(-3%, -4%, 0); }
 }
+/* Page-title bands: less cloud, less height. */
+.sky-panel.sky-panel-compact { padding-bottom: 150px !important; }
+.sky-panel-compact .sky-bank { transform: translateY(calc(100% - 125px)); }
+.sky-accent { color: #0e2c5e; text-shadow: none; }
 @media (max-width: 640px) {
   .sky-panel { padding-bottom: 160px !important; }
+  .sky-panel.sky-panel-compact { padding-bottom: 120px !important; }
+  .sky-panel-compact .sky-bank { transform: translateY(calc(100% - 100px)) !important; }
   .sky-wisp { width: 120%; }
   .sky-wisp-left { left: -50%; }
   .sky-wisp-right { right: -50%; top: 18%; }
