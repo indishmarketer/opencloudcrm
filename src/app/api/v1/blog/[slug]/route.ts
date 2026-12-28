@@ -28,22 +28,46 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
   const validationError = await validateBlogPostBody(body);
   if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
 
-  const {
-    slug: newSlug, title, html, status, category, author_slug,
-    feature_image, feature_image_alt, excerpt, meta_title, meta_description, og_image,
-  } = body as Record<string, string | undefined>;
-  const sources = normalizeBlogSources((body as Record<string, unknown>).sources);
+  const { slug: newSlug, title, html, status, category } = body as Record<string, string | undefined>;
   const publishedBy = auth.via === "session" ? auth.email : "api";
 
   const existing = await pool.query<{
     status: string;
     html: string;
+    author_slug: string | null;
     feature_image: string | null;
+    feature_image_alt: string | null;
+    excerpt: string | null;
+    meta_title: string | null;
+    meta_description: string | null;
     og_image: string | null;
     sources: { label: string; url: string }[];
-  }>("SELECT status, html, feature_image, og_image, sources FROM blog_posts WHERE slug = $1", [currentSlug]);
+  }>(
+    `SELECT status, html, author_slug, feature_image, feature_image_alt, excerpt,
+            meta_title, meta_description, og_image, sources
+       FROM blog_posts WHERE slug = $1`,
+    [currentSlug]
+  );
   const previous = existing.rows[0];
   if (!previous) return NextResponse.json({ error: "Post not found." }, { status: 404 });
+
+  // An API or MCP caller that leaves an optional field out means "keep it",
+  // not "clear it": an MCP edit that resent only title/html/category once
+  // wiped a post's feature image, SEO fields and author, and the cleanup
+  // below then deleted the image from R2. Sending the key (even as "")
+  // still clears it, which is what the console editor does.
+  const optional = (key: keyof typeof previous) =>
+    key in body ? (body as Record<string, string | undefined>)[key] : (previous[key] as string | null);
+  const author_slug = optional("author_slug");
+  const feature_image = optional("feature_image");
+  const feature_image_alt = optional("feature_image_alt");
+  const excerpt = optional("excerpt");
+  const meta_title = optional("meta_title");
+  const meta_description = optional("meta_description");
+  const og_image = optional("og_image");
+  const sources = "sources" in body
+    ? normalizeBlogSources((body as Record<string, unknown>).sources)
+    : previous.sources || [];
 
   const sourcesChanged = JSON.stringify(sources) !== JSON.stringify(previous.sources || []);
 

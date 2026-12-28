@@ -588,7 +588,7 @@ export function createMcpTools(authHeader: string): ToolDef[] {
     },
     {
       name: "update_blog_post",
-      description: "Update an existing blog post by slug (resend title/html/category -- use get_blog_post first).",
+      description: "Update an existing blog post by slug (resend title/html/category -- use get_blog_post first). Optional fields you leave out (feature image, excerpt, SEO fields, sources) keep their current value; send one as an empty string to clear it.",
       inputSchema: {
         slug: z.string(),
         title: z.string(),
