@@ -389,6 +389,89 @@ body {
 .hero-animate-2 { animation-delay: 90ms; }
 .hero-animate-3 { animation-delay: 180ms; }
 .hero-animate-4 { animation-delay: 270ms; }
+.hero-animate-5 { animation-delay: 380ms; }
+
+/* Sky hero (HeroView theme "sky"). The sky is pure CSS: deep morning blue
+   at the top, warming to peach where the clouds sit, then easing into the
+   page colour so the panel's bottom edge melts into the next section. The
+   two cloud layers drift in opposite directions on transform only, which
+   the compositor handles without touching layout or the main thread. */
+.hero-sky {
+  background:
+    radial-gradient(70% 45% at 50% 100%, rgba(255, 214, 178, 0.55) 0%, transparent 70%),
+    linear-gradient(180deg, #2a74d6 0%, #3f8ae4 26%, #79b3ef 50%, #bcdaf6 66%, #f2dccd 84%, var(--paper) 100%);
+}
+.hero-sky-cloud {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  opacity: 0;
+  will-change: transform;
+}
+.hero-sky-cloud-back {
+  top: 2%;
+  left: -8%;
+  width: 116%;
+  animation:
+    hero-sky-in 1.6s ease-out 0.2s forwards,
+    hero-sky-drift-back 34s ease-in-out infinite alternate;
+  --hero-sky-opacity: 0.55;
+}
+.hero-sky-cloud-front {
+  bottom: 9%;
+  left: -14%;
+  width: 128%;
+  animation:
+    hero-sky-in 1.6s ease-out 0.1s forwards,
+    hero-sky-drift-front 26s ease-in-out infinite alternate;
+  --hero-sky-opacity: 1;
+}
+.hero-sky-fade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 16%;
+  background: linear-gradient(180deg, transparent, var(--paper));
+}
+.hero-sky-title {
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 24px rgba(14, 54, 120, 0.28);
+}
+.hero-sky-accent {
+  color: #0e2c5e;
+  text-shadow: none;
+}
+.hero-sky-text {
+  text-shadow: 0 1px 14px rgba(14, 54, 120, 0.35);
+}
+@keyframes hero-sky-in {
+  to { opacity: var(--hero-sky-opacity, 1); }
+}
+@keyframes hero-sky-drift-back {
+  from { transform: translate3d(-3%, 0, 0); }
+  to { transform: translate3d(3%, 4%, 0); }
+}
+@keyframes hero-sky-drift-front {
+  from { transform: translate3d(3%, 0, 0); }
+  to { transform: translate3d(-3%, -3%, 0); }
+}
+@media (max-width: 640px) {
+  .hero-sky-cloud-back {
+    top: 1%;
+    left: -60%;
+    width: 220%;
+  }
+  .hero-sky-cloud-front {
+    bottom: 7%;
+    left: -85%;
+    width: 270%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-sky-cloud {
+    animation: none;
+    opacity: var(--hero-sky-opacity, 1);
+  }
+}
 
 /* The lead-magnet CTA waits until the hero has settled, then gives one
    close, intermittent outline-and-glow pulse. The long quiet part of each

@@ -55,6 +55,7 @@ import CountdownTimer from "@/components/CountdownTimer";
 import BusinessContactDetails from "@/components/BusinessContactDetails";
 import BlockImage from "@/components/pageBlocks/BlockImage";
 import HeroSparks from "@/components/HeroSparks";
+import LiteYouTube from "@/components/LiteYouTube";
 
 /** Every block's actual visual output, as plain (non-async, no server-only
  * imports) components -- deliberately isomorphic: used by the public
@@ -473,6 +474,7 @@ export function HeroView({
   /** See ButtonBlock's doc comment. */
   popup?: { settings: PopupSettings; content: React.ReactNode };
 }) {
+  if (str(props, "theme") === "sky") return <SkyHero props={props} activeGuideDocument={activeGuideDocument} popup={popup} />;
   const dark = str(props, "theme") !== "light";
   const image = str(props, "image");
   const backgroundImage = str(props, "backgroundImage");
@@ -568,6 +570,102 @@ export function HeroView({
             </div>
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** The "sky" hero: a rounded panel of morning sky with two cloud layers
+ * drifting in opposite directions, one main button, and an optional video
+ * resting on the clouds. The sky itself is a CSS gradient and the clouds are
+ * two small transparent WebPs (~80KB desktop, ~36KB phone) moved by CSS
+ * transforms only, so the headline stays the first thing painted and the
+ * motion costs no JavaScript. Styles live in globals.css (.hero-sky*). */
+function SkyHero({
+  props,
+  activeGuideDocument,
+  popup,
+}: {
+  props: Props;
+  activeGuideDocument: GuideDocument | null;
+  popup?: { settings: PopupSettings; content: React.ReactNode };
+}) {
+  const primaryLabel = str(props, "primaryLabel");
+  const guideDocument = str(props, "primaryAction") === "leadMagnet" ? activeGuideDocument : null;
+  const videoId = extractYoutubeId(str(props, "video"));
+  const primaryClass =
+    "hero-sky-button inline-flex w-full items-center justify-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-base font-semibold text-ink shadow-[0_14px_34px_-14px_rgba(20,52,110,0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto";
+  const buttonContent = (
+    <>
+      <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-on">
+        <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
+        </svg>
+      </span>
+      {primaryLabel}
+    </>
+  );
+
+  return (
+    <section id={str(props, "anchor") || undefined} className="px-2 pt-2 sm:px-4 sm:pt-4">
+      <div className="hero-sky relative isolate overflow-hidden rounded-[22px] sm:rounded-[28px]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <picture>
+            <source media="(max-width: 640px)" srcSet="/hero/cloud-back-sm.webp" />
+            <img src="/hero/cloud-back.webp" alt="" width={1480} height={600} decoding="async" fetchPriority="low" className="hero-sky-cloud hero-sky-cloud-back" />
+          </picture>
+          <picture>
+            <source media="(max-width: 640px)" srcSet="/hero/cloud-front-sm.webp" />
+            <img src="/hero/cloud-front.webp" alt="" width={1536} height={610} decoding="async" fetchPriority="low" className="hero-sky-cloud hero-sky-cloud-front" />
+          </picture>
+          <div className="hero-sky-fade" />
+        </div>
+
+        <div className="relative mx-auto flex max-w-5xl flex-col items-center px-5 pb-10 pt-16 text-center sm:px-6 sm:pt-24 md:pb-14 md:pt-28">
+          {str(props, "eyebrow") && (
+            <span className="hero-animate hero-animate-1 mb-6 rounded-full bg-white/15 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-white ring-1 ring-white/30 backdrop-blur-sm">
+              {str(props, "eyebrow")}
+            </span>
+          )}
+          <h1 className="hero-sky-title hero-animate hero-animate-2 max-w-4xl text-balance font-display text-[2.4rem] font-semibold leading-[1.04] text-white sm:text-5xl md:text-[4.1rem]">
+            <AccentText text={str(props, "heading")} accentClass="hero-sky-accent" />
+          </h1>
+          {str(props, "text") && (
+            <p className="hero-sky-text hero-animate hero-animate-3 mt-6 max-w-2xl whitespace-pre-line text-base leading-relaxed text-white/90 sm:text-lg">
+              {str(props, "text")}
+            </p>
+          )}
+          {primaryLabel && (
+            <div className="hero-animate hero-animate-4 mt-9 w-full sm:w-auto">
+              {guideDocument ? (
+                <GuidePopup
+                  guideFile={{ id: guideDocument.id, title: guideDocument.title, fileName: guideDocument.file_name }}
+                  buttonLabel={buttonContent}
+                  buttonClassName={primaryClass}
+                />
+              ) : popup ? (
+                <PopupTrigger buttonLabel={primaryLabel} buttonClassName={primaryClass} settings={popup.settings}>
+                  {popup.content}
+                </PopupTrigger>
+              ) : (
+                str(props, "primaryHref") && (
+                  <Link href={str(props, "primaryHref")} className={primaryClass}>
+                    {buttonContent}
+                  </Link>
+                )
+              )}
+            </div>
+          )}
+          {videoId && (
+            <div className="hero-animate hero-animate-5 mt-12 w-full max-w-[880px] md:mt-16">
+              <LiteYouTube
+                id={videoId}
+                title={str(props, "videoTitle") || str(props, "heading").replace(/\*/g, "")}
+                className="rounded-2xl shadow-[0_30px_70px_-30px_rgba(20,52,110,0.65)] ring-4 ring-white/70 md:rounded-[20px]"
+              />
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

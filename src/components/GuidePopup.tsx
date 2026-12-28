@@ -40,7 +40,7 @@ export default function GuidePopup({
   buttonClassName,
 }: {
   guideFile: GuideDocumentSummary;
-  buttonLabel: string;
+  buttonLabel: React.ReactNode;
   buttonClassName: string;
 }) {
   const [open, setOpen] = useState(false);
