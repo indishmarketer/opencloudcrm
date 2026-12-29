@@ -125,7 +125,7 @@ export const EMAIL_BLOCK_DEFS: EmailBlockDef[] = [
       color("buttonTextColor", "Button text colour"),
       dimension("borderRadius", "Corner roundness (px)", 40),
     ],
-    defaults: { label: "Click here", href: "", ...COMMON_STYLE_DEFAULTS, buttonColor: "#0a0a0a", buttonTextColor: "#ffffff", borderRadius: 6 },
+    defaults: { label: "Click here", href: "", ...COMMON_STYLE_DEFAULTS, buttonColor: "#2667cf", buttonTextColor: "#ffffff", borderRadius: 12 },
   },
   {
     type: "divider",
@@ -133,7 +133,7 @@ export const EMAIL_BLOCK_DEFS: EmailBlockDef[] = [
     description: "A horizontal line to separate sections.",
     fields: [],
     styleFields: [...COMMON_STYLE_FIELDS, color("lineColor", "Line colour")],
-    defaults: { ...COMMON_STYLE_DEFAULTS, lineColor: "#e2e2e0" },
+    defaults: { ...COMMON_STYLE_DEFAULTS, lineColor: "#dde6f1" },
   },
   {
     type: "spacer",
@@ -162,7 +162,7 @@ export const EMAIL_BLOCK_DEFS: EmailBlockDef[] = [
       link("linkedin", "LinkedIn URL (blank to hide)"),
     ],
     styleFields: [...COMMON_STYLE_FIELDS, color("iconColor", "Icon colour")],
-    defaults: { facebook: "", x: "", instagram: "", linkedin: "", ...COMMON_STYLE_DEFAULTS, align: "center", iconColor: "#6b6b6b" },
+    defaults: { facebook: "", x: "", instagram: "", linkedin: "", ...COMMON_STYLE_DEFAULTS, align: "center", iconColor: "#55637a" },
   },
   {
     type: "footer",
@@ -171,7 +171,7 @@ export const EMAIL_BLOCK_DEFS: EmailBlockDef[] = [
       "Preview of the footer every email already gets (your business name/address and an unsubscribe link) -- its text is automatic, but its colours here are real and apply to the actual sent email. The unsubscribe link itself can't be removed or restyled away, by law.",
     fields: [toggle("showSocialIcons", "Show social icons in the footer", "Uses the links set in the Social icons block above, if one is on this email.")],
     styleFields: [color("textColor", "Footer text colour"), color("linkColor", "Footer link colour (the Unsubscribe link)")],
-    defaults: { showSocialIcons: false, textColor: "#6b6b6b", linkColor: "#dc2626" },
+    defaults: { showSocialIcons: false, textColor: "#55637a", linkColor: "#2667cf" },
   },
 ];
 

@@ -67,7 +67,7 @@ function textStyle(props: Record<string, unknown>): string {
   const color = str(props, "textColor");
   const fontSize = num(props, "fontSize", 16);
   const fontWeight = str(props, "fontWeight", "normal");
-  return `font-family:Helvetica,Arial,sans-serif;font-size:${px(fontSize)};font-weight:${fontWeight};line-height:1.6;` + (color ? `color:${color};` : "color:#1a1a1a;");
+  return `font-family:Helvetica,Arial,sans-serif;font-size:${px(fontSize)};font-weight:${fontWeight};line-height:1.6;` + (color ? `color:${color};` : "color:#0e1b2e;");
 }
 
 /** One `<tr><td>` wrapper around a block's own content -- every block
@@ -106,7 +106,7 @@ function renderButton(props: Record<string, unknown>, vars: Record<string, strin
   const label = escapeHtml(applyVars(str(props, "label"), vars));
   const href = safeEmailHref(applyVars(str(props, "href"), vars));
   if (!href || !label) return "";
-  const buttonColor = str(props, "buttonColor", "#0a0a0a");
+  const buttonColor = str(props, "buttonColor", "#2667cf");
   const buttonTextColor = str(props, "buttonTextColor", "#ffffff");
   const radius = num(props, "borderRadius", 6);
   // The bulletproof-button pattern: a table, not an <a> with padding --
@@ -121,7 +121,7 @@ function renderButton(props: Record<string, unknown>, vars: Record<string, strin
 }
 
 function renderDivider(props: Record<string, unknown>): string {
-  const lineColor = str(props, "lineColor", "#e2e2e0");
+  const lineColor = str(props, "lineColor", "#dde6f1");
   return row(`<div style="border-top:1px solid ${lineColor};line-height:0;font-size:0;">&nbsp;</div>`, `style="${cellStyle(props)}"`);
 }
 
@@ -150,7 +150,7 @@ function renderColumns(props: Record<string, unknown>, vars: Record<string, stri
 const SOCIAL_LABELS: Record<string, string> = { facebook: "Facebook", x: "X", instagram: "Instagram", linkedin: "LinkedIn" };
 
 function renderSocialIcons(props: Record<string, unknown>): string {
-  const iconColor = str(props, "iconColor", "#6b6b6b");
+  const iconColor = str(props, "iconColor", "#55637a");
   const links = (["facebook", "x", "instagram", "linkedin"] as const)
     .map((platform) => ({ platform, href: safeEmailHref(props[platform]) }))
     .filter((l) => l.href);
@@ -178,8 +178,8 @@ export function renderFooterPreview(
   address: string,
   socialProps?: Record<string, unknown>,
 ): string {
-  const textColor = str(props, "textColor", "#6b6b6b");
-  const linkColor = str(props, "linkColor", "#dc2626");
+  const textColor = str(props, "textColor", "#55637a");
+  const linkColor = str(props, "linkColor", "#2667cf");
   const addressLine = address ? ` &middot; ${escapeHtml(address)}` : "";
   // The toggle borrows the links from the email's Social icons block; with
   // no such block (or no links in it) there is nothing to show, so say so.

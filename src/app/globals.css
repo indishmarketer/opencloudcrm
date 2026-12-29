@@ -598,6 +598,47 @@ body {
   .sky-bank img { animation: none; }
 }
 
+/* Site footer: the sky at night. The edge is a row of flat navy cloud puffs
+   (two layers, tiling) rising out of the footer into the page above; two
+   faint wisps drift inside. */
+.site-footer {
+  background: linear-gradient(180deg, #10234a 0%, #0b1830 45%, #08111f 100%);
+}
+.site-footer-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 94px;
+  margin-bottom: -1px;
+  background: url('/footer-clouds.svg') repeat-x left bottom / 720px 94px;
+  pointer-events: none;
+}
+.site-footer-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.site-footer-wisp {
+  position: absolute;
+  width: 60%;
+  max-width: none;
+  height: auto;
+  opacity: 0.08;
+  will-change: transform;
+}
+.site-footer-wisp-a { top: 4%; left: -12%; animation: sky-drift-a 40s ease-in-out infinite alternate; }
+.site-footer-wisp-b { bottom: 6%; right: -14%; animation: sky-drift-b 46s ease-in-out infinite alternate; }
+@media (max-width: 640px) {
+  .site-footer-wisp { width: 130%; }
+  .site-footer-edge { height: 56px; background-size: 432px 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-footer-wisp { animation: none; }
+}
+
 /* Steps block timeline. The track runs between the first and last number:
    down the left edge on phones, across the top from md up, where it starts
    and ends at the centre of the first and last column. Its fill grows as

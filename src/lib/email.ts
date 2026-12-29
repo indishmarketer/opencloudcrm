@@ -42,10 +42,10 @@ export function isEmailProviderConfigured(): boolean {
  * emailBlocksRender.ts); without one this is the plain default footer. */
 function withFooter(html: string, unsubscribeUrl: string, businessName: string, postalAddress: string, style: FooterStyle = {}): string {
   const addressLine = postalAddress ? ` &middot; ${escapeHtml(postalAddress)}` : "";
-  const textColor = style.textColor || "#4b4b4b";
-  const linkColor = style.linkColor || "#4b4b4b";
+  const textColor = style.textColor || "#55637a";
+  const linkColor = style.linkColor || "#55637a";
   return `${html}
-<hr style="margin-top:32px;border:none;border-top:1px solid #e2e2e0;">
+<hr style="margin-top:32px;border:none;border-top:1px solid #dde6f1;">
 ${style.socialHtml ?? ""}
 <p style="margin-top:16px;font-size:12px;color:${textColor};line-height:1.5;">
   ${escapeHtml(businessName)}${addressLine}<br>

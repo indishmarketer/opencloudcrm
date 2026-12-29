@@ -111,8 +111,8 @@ export default function Turnstile({
             <svg className="h-6 w-6 drop-shadow-sm" viewBox="0 0 40 40" fill="none">
               <defs>
                 <linearGradient id="rim-light" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#faf1df" />
-                  <stop offset="100%" stopColor="#e3bf84" />
+                  <stop offset="0%" stopColor="#e6f0fc" />
+                  <stop offset="100%" stopColor="#a9cdf7" />
                 </linearGradient>
               </defs>
               <polygon
@@ -123,7 +123,7 @@ export default function Turnstile({
               />
               <polygon
                 points="20,2 36.6,11 36.6,29 20,38 3.4,29 3.4,11"
-                stroke="#c2812f"
+                stroke="#2667cf"
                 strokeWidth="3.5"
                 fill="none"
                 strokeLinecap="round"
@@ -144,12 +144,12 @@ export default function Turnstile({
             <svg className="h-6 w-6 drop-shadow-md" viewBox="0 0 40 40" fill="none">
               <defs>
                 <linearGradient id="badge-rim" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#c2812f" />
-                  <stop offset="100%" stopColor="#7a4a14" />
+                  <stop offset="0%" stopColor="#4c95e8" />
+                  <stop offset="100%" stopColor="#1a4d9e" />
                 </linearGradient>
                 <linearGradient id="badge-face" x1="0" y1="0" x2="0" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#a8651f" />
-                  <stop offset="100%" stopColor="#5f3a10" />
+                  <stop offset="0%" stopColor="#2f7be0" />
+                  <stop offset="100%" stopColor="#1c56b0" />
                 </linearGradient>
               </defs>
               <polygon points="20,2 36.6,11 36.6,29 20,38 3.4,29 3.4,11" fill="url(#badge-rim)" />
@@ -168,7 +168,7 @@ export default function Turnstile({
               />
             </svg>
           </div>
-          <p className={`text-xs font-semibold ${dark ? "text-amber-300" : "text-accent"}`}>Verified</p>
+          <p className={`text-xs font-semibold ${dark ? "text-sky-300" : "text-accent"}`}>Verified</p>
         </div>
       )}
 

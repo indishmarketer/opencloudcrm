@@ -15,11 +15,11 @@ const SOCIAL_ICONS: Record<SocialPlatform, { label: string; path: string }> = {
   github: { label: "GitHub", path: "M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z" },
 };
 
-const linkClass = "text-sm text-white/60 transition-colors hover:text-white";
+const linkClass = "text-sm text-[#b9cbe6] transition-colors hover:text-white";
 
 function ContactIcon({ d }: { d: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-white/50" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#8ec5ff]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} />
     </svg>
   );
@@ -41,13 +41,23 @@ export default async function Footer() {
   ].filter(Boolean);
 
   return (
-    <footer className="bg-[#0a0a0a] text-white">
-      <div className="mx-auto max-w-6xl px-6 pb-7 pt-12">
+    // The night side of the site's sky: a deep navy band topped by a row of
+    // flat cloud puffs, so the page dips into the footer through clouds, with
+    // faint wisps drifting inside. Styles: .site-footer* in globals.css.
+    <footer className="site-footer relative isolate mt-[56px] text-white sm:mt-[94px]">
+      <div aria-hidden="true" className="site-footer-edge" />
+      <div aria-hidden="true" className="site-footer-sky">
+        {/* eslint-disable @next/next/no-img-element -- decorative CSS-animated clouds, same files as the page covers */}
+        <img src="/hero/cloud-back-sm.webp" alt="" width={820} height={332} loading="lazy" decoding="async" className="site-footer-wisp site-footer-wisp-a" />
+        <img src="/hero/cloud-back-sm.webp" alt="" width={820} height={332} loading="lazy" decoding="async" className="site-footer-wisp site-footer-wisp-b" />
+        {/* eslint-enable @next/next/no-img-element */}
+      </div>
+      <div className="relative mx-auto max-w-6xl px-6 pb-7 pt-10">
         <div
-          className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(var(--footer-columns),minmax(0,1fr))]"
+          className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[1.5fr_repeat(var(--footer-columns),minmax(0,1fr))]"
           style={{ "--footer-columns": Math.max(columns.length, 1) } as React.CSSProperties}
         >
-          <div>
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             {identity.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- logo is an arbitrary uploaded URL, no fixed dimensions
               <img src={identity.logoUrl} alt={siteName} className="h-8 w-auto" />
@@ -55,7 +65,7 @@ export default async function Footer() {
               <span className="font-display text-lg font-semibold tracking-tight">{siteName}</span>
             )}
             {chrome.footer.tagline && (
-              <p className="mt-3 max-w-xs text-sm leading-6 text-white/60">{chrome.footer.tagline}</p>
+              <p className="mt-3 max-w-xs text-sm leading-6 text-[#b9cbe6]">{chrome.footer.tagline}</p>
             )}
             <div className="mt-6 flex items-center gap-3">
               {socials.map((s) => (
@@ -65,7 +75,7 @@ export default async function Footer() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={s.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-white hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/85 transition-colors hover:border-[#8ec5ff] hover:bg-[#2667cf] hover:text-white"
                 >
                   <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
                     <path d={s.path} />
@@ -76,7 +86,7 @@ export default async function Footer() {
           </div>
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="text-sm font-semibold text-white">{col.title}</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8ec5ff]">{col.title}</h3>
               <ul className="mt-4 space-y-3">
                 {col.links.map((l) => (
                   <li key={`${l.href}-${l.label}`}>
@@ -91,7 +101,7 @@ export default async function Footer() {
         </div>
 
         {contactItems.length > 0 && (
-          <ul className="mt-8 flex flex-col items-start gap-2 text-sm text-white/60 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8">
+          <ul className="mt-10 flex flex-col items-start gap-2 border-t border-white/10 pt-6 text-sm text-[#b9cbe6] sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-8">
             {business.addressShortLine && (
               <li className="flex items-center gap-2.5">
                 <ContactIcon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
@@ -117,7 +127,7 @@ export default async function Footer() {
           </ul>
         )}
 
-        <div className="mt-5 text-left text-xs leading-5 text-white/65 sm:text-center">
+        <div className="mt-5 text-left text-xs leading-5 text-[#9fb3d1] sm:text-center">
           <p>© {new Date().getFullYear()} {business.brand || siteName}. All rights reserved.</p>
           {business.legalLine && <p>{business.legalLine}</p>}
         </div>
