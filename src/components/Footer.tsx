@@ -117,7 +117,7 @@ export default async function Footer() {
           </ul>
         )}
 
-        <div className="mt-5 text-left text-xs leading-5 text-white/45 sm:text-center">
+        <div className="mt-5 text-left text-xs leading-5 text-white/65 sm:text-center">
           <p>© {new Date().getFullYear()} {business.brand || siteName}. All rights reserved.</p>
           {business.legalLine && <p>{business.legalLine}</p>}
         </div>

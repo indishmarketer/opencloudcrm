@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { readStoredBusinessProfile, saveBusinessProfile } from "@/lib/businessProfile";
 import { normalizeBusinessProfile, validateBusinessProfile } from "@/lib/businessProfileShape";
@@ -22,6 +22,6 @@ export async function PUT(req: NextRequest) {
   const error = validateBusinessProfile(profile);
   if (error) return NextResponse.json({ error }, { status: 400 });
   await saveBusinessProfile(profile);
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ profile, source: "database" });
 }

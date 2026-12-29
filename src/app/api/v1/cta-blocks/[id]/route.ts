@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { getCtaBlock, updateCtaBlock, deleteCtaBlock, normalizeCtaBlockInput } from "@/lib/blogCtaBlocks";
 
@@ -35,7 +35,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!input.name) return NextResponse.json({ error: "Give this CTA block a name (an internal label, not shown to visitors)." }, { status: 400 });
 
   const ctaBlock = await updateCtaBlock(id, input);
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ ctaBlock });
 }
 
@@ -46,6 +46,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const ok = await deleteCtaBlock(id);
   if (!ok) return NextResponse.json({ error: "CTA block not found." }, { status: 404 });
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ ok: true });
 }

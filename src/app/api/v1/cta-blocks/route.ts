@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { listCtaBlocks, createCtaBlock, normalizeCtaBlockInput } from "@/lib/blogCtaBlocks";
 
@@ -23,6 +23,6 @@ export async function POST(req: NextRequest) {
   if (!input.name) return NextResponse.json({ error: "Give this CTA block a name (an internal label, not shown to visitors)." }, { status: 400 });
 
   const ctaBlock = await createCtaBlock(input);
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ ctaBlock }, { status: 201 });
 }

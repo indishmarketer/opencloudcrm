@@ -1,16 +1,18 @@
 // Blog featured images in the site's flat illustration style: a category
 // sticker and a short headline on the left, a picture of the post's actual
-// subject on the right. Renders to video/blog-covers/out/<slug>.webp; copy
-// the results into public/illustrations/blog/, which the site serves.
-//   node scripts/illustrations/build-blog.mjs [slug ...]
+// subject on the right. Renders to OUT_DIR (default: <tmp>/blog-covers);
+// copy the results into public/illustrations/blog/, which the site serves.
+//   POSTS_FILE=posts.txt node scripts/illustrations/build-blog.mjs [slug ...]
+// POSTS_FILE holds one "slug|category" line per post (see README.md).
 import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { C, BG, box, circle, text, line, bar, browser, tag, sparkle, coin, avatar, star, check, svg } from "./kit.mjs";
 
 const W = 1200;
 const H = 650;
-const OUT = path.resolve("video/blog-covers/out");
+const OUT = path.resolve(process.env.OUT_DIR || path.join(os.tmpdir(), "blog-covers"));
 fs.mkdirSync(OUT, { recursive: true });
 
 const CATEGORY = {
@@ -263,7 +265,8 @@ function cover(category, lines, picture) {
   return svg(W, H, bg, body);
 }
 
-const rows = fs.readFileSync(process.env.POSTS_FILE || path.join(process.env.TEMP || "/tmp", "posts.txt"), "utf8").trim().split("\n").map((r) => r.split("|"));
+if (!process.env.POSTS_FILE) throw new Error("Set POSTS_FILE to a file of slug|category lines (see README.md).");
+const rows = fs.readFileSync(process.env.POSTS_FILE, "utf8").trim().split("\n").map((r) => r.split("|"));
 const only = new Set(process.argv.slice(2));
 let made = 0;
 for (const [slug, category] of rows) {
@@ -276,4 +279,4 @@ for (const [slug, category] of rows) {
   await sharp(Buffer.from(cover(category, spec[0], spec[1]))).webp({ quality: 82, effort: 6 }).toFile(path.join(OUT, `${slug}.webp`));
   made++;
 }
-console.log("rendered", made);
+console.log("rendered", made, "to", OUT);

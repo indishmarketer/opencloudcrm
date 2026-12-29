@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { readSiteChrome, saveSiteChrome } from "@/lib/siteChrome";
 import { normalizeSiteChrome } from "@/lib/siteChromeShape";
@@ -20,6 +20,6 @@ export async function PUT(req: NextRequest) {
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
   const chrome = normalizeSiteChrome(body);
   await saveSiteChrome(chrome);
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ chrome, saved: true });
 }

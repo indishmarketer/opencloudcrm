@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { cache } from "react";
-import { revalidatePath } from "next/cache";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { sanitizeBlogHtml } from "@/lib/sanitizeBlogHtml";
 import { getBusiness } from "@/lib/businessProfile";
@@ -411,7 +411,7 @@ function revalidatePublic(page: Pick<SitePage, "kind" | "path">) {
     // Nav/footer don't depend on pages, but the sitemap and any page
     // linking here might; the whole-layout revalidate is what the rest of
     // the app already does on content changes (e.g. blog publish).
-    revalidatePath("/", "layout");
+    revalidateSite();
   } catch {
     // Outside a request (e.g. a script): nothing cached to clear.
   }

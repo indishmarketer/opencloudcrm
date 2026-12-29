@@ -1,3 +1,4 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { pool } from "@/lib/db";
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Draft not found." }, { status: 404 });
   }
 
-  revalidatePath("/", "layout");
+  revalidateSite();
   revalidatePath("/sitemap.xml");
   const url = `${SITE_URL}/blog/${slug}`;
   const [cache, indexing] = await Promise.all([

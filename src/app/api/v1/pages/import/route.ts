@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { importPages } from "@/lib/sitePages";
 import { saveSiteChrome } from "@/lib/siteChrome";
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
         business = true;
       }
     }
-    revalidatePath("/", "layout");
+    revalidateSite();
     return NextResponse.json({ pages, navigation, business });
   } catch (error) {
     return pageErrorResponse(error);

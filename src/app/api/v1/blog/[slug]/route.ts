@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { getPostBySlug } from "@/lib/blogPosts";
@@ -119,6 +119,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     previous.og_image,
   ]);
 
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ slug: targetSlug });
 }

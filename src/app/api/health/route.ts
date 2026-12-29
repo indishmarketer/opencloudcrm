@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { pool } from "@/lib/db";
 import { readSiteIdentity } from "@/lib/siteIdentity";
 import { __warmPublishedPage } from "@/lib/sitePages";
+import { purgeEdgeCacheAfterDeploy } from "@/lib/edgeCache";
 
 // Used by Docker/Coolify healthchecks (see docker-compose.yml and the
 // Dockerfile) to tell "the process is up" apart from "the app can
@@ -41,6 +42,9 @@ export async function GET() {
       try {
         revalidatePath("/", "layout");
         revalidatePath("/sitemap.xml");
+        // Cloudflare's cached pages still point at the previous build's
+        // JS chunks; clear them once traffic has moved to this container.
+        purgeEdgeCacheAfterDeploy();
         warmedOnce = true;
       } catch {
         // Retry on the next health check if cache invalidation was unavailable.

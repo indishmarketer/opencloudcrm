@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { authorizeRequest } from "@/lib/apiTokens";
 import { getSiteTheme, saveSiteTheme } from "@/lib/siteTheme";
 import { unauthorized } from "@/lib/pagesApi";
@@ -20,6 +20,6 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
   const theme = await saveSiteTheme(body);
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ theme });
 }

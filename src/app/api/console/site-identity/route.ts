@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { readSiteIdentity, saveSiteIdentity } from "@/lib/siteIdentity";
 import { normalizeSiteIdentity } from "@/lib/siteIdentityShape";
@@ -19,6 +19,6 @@ export async function PUT(req: NextRequest) {
   await saveSiteIdentity(identity);
   // The root layout's <title>, meta description, favicon and Organization
   // schema all read this, so every page needs re-rendering.
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ ok: true, identity });
 }

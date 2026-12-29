@@ -700,6 +700,9 @@ function SkyHero({
 export function PageHeaderBlock({ props }: { props: Props }) {
   const center = str(props, "align") === "center";
   const compact = str(props, "spacing") === "compact";
+  // h2 when the block is a section title partway down a page that already
+  // has its h1 (e.g. the homepage hero), so headings stay in order.
+  const Heading = str(props, "headingLevel") === "h2" ? "h2" : "h1";
   if (str(props, "look") === "sky") {
     // A compact version of the homepage sky: a rounded band with white type
     // and the moving-cloud backdrop, so every page opens in the same world.
@@ -712,9 +715,9 @@ export function PageHeaderBlock({ props }: { props: Props }) {
               {str(props, "eyebrow") && (
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/85">{str(props, "eyebrow")}</p>
               )}
-              <h1 className={`hero-sky-title font-display text-4xl font-semibold text-white sm:text-5xl ${str(props, "eyebrow") ? "mt-4" : ""}`}>
+              <Heading className={`hero-sky-title font-display text-4xl font-semibold text-white sm:text-5xl ${str(props, "eyebrow") ? "mt-4" : ""}`}>
                 <AccentText text={str(props, "heading")} accentClass="sky-accent" />
-              </h1>
+              </Heading>
               {str(props, "text") && (
                 <p className="hero-sky-text mt-5 whitespace-pre-line text-lg leading-7 text-white/90">{str(props, "text")}</p>
               )}
@@ -730,9 +733,9 @@ export function PageHeaderBlock({ props }: { props: Props }) {
         {str(props, "eyebrow") && (
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-soft">{str(props, "eyebrow")}</p>
         )}
-        <h1 className={`font-display font-semibold ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"} ${str(props, "eyebrow") ? "mt-4" : ""}`}>
+        <Heading className={`font-display font-semibold ${compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"} ${str(props, "eyebrow") ? "mt-4" : ""}`}>
           <AccentText text={str(props, "heading")} />
-        </h1>
+        </Heading>
         {str(props, "text") && (
           <p className={`whitespace-pre-line text-ink-soft ${compact ? "mt-3 text-base leading-relaxed" : "mt-5 text-lg leading-7"}`}>
             {str(props, "text")}

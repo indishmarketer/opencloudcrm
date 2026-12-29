@@ -1,6 +1,6 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { revalidatePath } from "next/cache";
 import { getAdminSessionEmail } from "@/lib/auth";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { validateBlogPostBody, isForeignKeyViolation, normalizeBlogSources } from "@/lib/blogPostValidation";
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
         published ? new Date() : null, published ? adminEmail : null, JSON.stringify(sources), feature_image_alt || null,
       ]
     );
-    revalidatePath("/", "layout");
+    revalidateSite();
     return NextResponse.json({ slug: result.rows[0].slug });
   } catch (err) {
     if (isUniqueViolation(err)) {

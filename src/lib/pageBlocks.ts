@@ -321,8 +321,9 @@ export const BLOCK_DEFS: BlockDef[] = [
       textarea("text", "Intro", { max: 800 }),
       select("align", "Alignment", [["left", "Left"], ["center", "Center"]]),
       select("look", "Look", [["plain", "Plain"], ["sky", "Sky band with moving clouds"]]),
+      select("headingLevel", "Title level", [["h1", "Main page title (h1)"], ["h2", "Section title (h2)"]], "Use h2 when this sits further down a page that already has a main title."),
     ],
-    defaults: { eyebrow: "", heading: "Page title", text: "", align: "left", look: "plain" },
+    defaults: { eyebrow: "", heading: "Page title", text: "", align: "left", look: "plain", headingLevel: "h1" },
   },
   {
     type: "richText",

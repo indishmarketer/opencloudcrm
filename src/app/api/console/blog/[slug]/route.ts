@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { getAdminSessionEmail } from "@/lib/auth";
 import { pool, isUniqueViolation } from "@/lib/db";
 import { deleteUnreferencedBlogImages, extractBlogImageUrls } from "@/lib/blogImageCleanup";
@@ -85,7 +85,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     previous.og_image,
   ]);
 
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ slug: targetSlug });
 }
 
@@ -122,6 +122,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ s
     deleted.og_image,
   ]);
 
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ ok: true });
 }

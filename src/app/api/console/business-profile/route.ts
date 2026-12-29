@@ -1,5 +1,5 @@
+import { revalidateSite } from "@/lib/edgeCache";
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { readStoredBusinessProfile, saveBusinessProfile } from "@/lib/businessProfile";
 import { normalizeBusinessProfile, validateBusinessProfile } from "@/lib/businessProfileShape";
@@ -22,6 +22,6 @@ export async function PUT(req: NextRequest) {
   await saveBusinessProfile(profile);
   // Footer, contact blocks, legal pages and the Organization schema all
   // read this, so every page needs re-rendering.
-  revalidatePath("/", "layout");
+  revalidateSite();
   return NextResponse.json({ ok: true, profile });
 }
