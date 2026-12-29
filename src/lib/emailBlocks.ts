@@ -125,7 +125,7 @@ export const EMAIL_BLOCK_DEFS: EmailBlockDef[] = [
       color("buttonTextColor", "Button text colour"),
       dimension("borderRadius", "Corner roundness (px)", 40),
     ],
-    defaults: { label: "Click here", href: "", ...COMMON_STYLE_DEFAULTS, buttonColor: "#2667cf", buttonTextColor: "#ffffff", borderRadius: 12 },
+    defaults: { label: "Click here", href: "", ...COMMON_STYLE_DEFAULTS, buttonColor: "#2667cf", buttonTextColor: "#ffffff", borderRadius: 10 },
   },
   {
     type: "divider",

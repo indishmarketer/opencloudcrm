@@ -148,6 +148,7 @@ export default function NavClient({
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<number | null>(null);
   const [authMenuOpen, setAuthMenuOpen] = useState(false);
+  const authCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [openMobileSections, setOpenMobileSections] = useState<Record<string, boolean>>({});
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -288,7 +289,7 @@ export default function NavClient({
             // eslint-disable-next-line @next/next/no-img-element -- logo is an arbitrary uploaded URL, no fixed dimensions
             <img src={logoUrl} alt={siteName} className="h-9 w-auto" />
           ) : (
-            <span className="bg-gradient-to-r from-accent to-ink bg-clip-text text-xl font-bold text-transparent tracking-tight">
+            <span className="text-xl font-bold tracking-tight text-accent">
               {siteName}
             </span>
           )}
@@ -449,7 +450,14 @@ export default function NavClient({
             </Link>
           )}
           {loggedIn === false && (
-            <div className="relative hidden md:block">
+            // Opens on hover like the other menus (click still toggles it for
+            // keyboards and touch laptops); a short delay on leave so the
+            // pointer can travel from the button into the panel.
+            <div
+              className="relative hidden md:block"
+              onMouseEnter={() => { if (authCloseTimer.current) clearTimeout(authCloseTimer.current); setAuthMenuOpen(true); }}
+              onMouseLeave={() => { authCloseTimer.current = setTimeout(() => setAuthMenuOpen(false), 160); }}
+            >
               <button
                 type="button"
                 onClick={() => setAuthMenuOpen((value) => !value)}
@@ -461,12 +469,13 @@ export default function NavClient({
                 <ChevronIcon open={authMenuOpen} />
               </button>
               {authMenuOpen && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-44 rounded-xl border border-line bg-paper p-1.5 shadow-lg">
-                  <Link href="/login" className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink hover:bg-paper-soft">Log in</Link>
-                  {/* Same hairline the rest of the nav uses between items,
-                      inset so it reads as a separator rather than a border. */}
-                  <div className="mx-3 my-0.5 border-t border-line" />
-                  <Link href="/signup" className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink hover:bg-paper-soft">Sign up</Link>
+                <div className="menu-drop absolute right-0 top-full z-30 pt-2">
+                  <div className="w-72 rounded-2xl border border-line/90 bg-white p-3.5 shadow-[0_24px_60px_-15px_rgba(14,27,46,0.18)]">
+                    <div className="space-y-1">
+                      <MegaMenuItem href="/login" label="Log in" desc="Welcome back to your account" onSelect={() => setAuthMenuOpen(false)} />
+                      <MegaMenuItem href="/signup" label="Sign up" desc="Create your free account" onSelect={() => setAuthMenuOpen(false)} />
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

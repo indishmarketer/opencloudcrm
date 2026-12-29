@@ -22,16 +22,11 @@ export async function sendGuideDocumentEmail(input: {
   // Only when it is actually published and buyable. A dead link in the
   // one email everybody opens is worse than no offer at all.
   const course = await getFollowUpCourse().catch(() => null);
+  // Mentioned the way a person would in a normal email: one short paragraph
+  // and a plain link, not a boxed ad.
   const courseBlock = course
     ? `
-      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:30px 0;border:1px solid ${C.line};border-radius:14px;background:${C.page};">
-        <tr><td style="padding:20px 24px;">
-          <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.accent};">If you want to watch me do it</p>
-          <p style="margin:8px 0 0;font-size:16px;font-weight:700;color:${C.ink};">${escapeHtml(course.title)}${course.priceLabel ? ` &middot; ${escapeHtml(course.priceLabel)}` : ""}</p>
-          ${course.subtitle ? `<p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:${C.inkSoft};">${escapeHtml(course.subtitle)}</p>` : ""}
-          <p style="margin:16px 0 0;"><a href="${escapeHtml(`${SITE_URL}${course.url}?g=${encodeURIComponent(input.token)}`)}" style="color:${C.accent};font-weight:700;text-decoration:none;">See what is inside &rarr;</a></p>
-        </td></tr>
-      </table>`
+      <p>If you would rather watch me do it, I recorded the whole thing in <strong>${escapeHtml(course.title)}</strong>${course.priceLabel ? ` (${escapeHtml(course.priceLabel)})` : ""}.${course.subtitle ? ` ${escapeHtml(course.subtitle)}` : ""} <a href="${escapeHtml(`${SITE_URL}${course.url}?g=${encodeURIComponent(input.token)}`)}">See what is inside</a>.</p>`
     : "";
 
   return sendEmail({
