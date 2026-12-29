@@ -520,7 +520,7 @@ body {
 }
 /* Sky cover panel (SkyBackdrop). The gradient is the panel's own
    background; the backdrop sits behind the content. The cloud bank is
-   shifted down by its own height minus 200px, so only its tops show along
+   shifted down by its own height minus 115px, so only its tops show along
    the bottom edge whatever the panel width, and the panel reserves that
    much bottom padding so nothing it holds ever sits on a cloud. */
 .sky-panel {
@@ -531,7 +531,7 @@ body {
     radial-gradient(70% 40% at 50% 100%, rgba(255, 214, 178, 0.4) 0%, transparent 70%),
     linear-gradient(180deg, #2a74d6 0%, #3a86e2 40%, #6aa9ee 75%, #a9d0f5 100%);
   background-color: #2a74d6;
-  padding-bottom: 230px !important;
+  padding-bottom: 130px !important;
 }
 .sky-backdrop {
   position: absolute;
@@ -564,7 +564,7 @@ body {
   left: -10%;
   bottom: 0;
   width: 120%;
-  transform: translateY(calc(100% - 200px));
+  transform: translateY(calc(100% - 115px));
 }
 .sky-bank img {
   display: block;
@@ -584,17 +584,18 @@ body {
   to { transform: translate3d(-3%, -4%, 0); }
 }
 /* Page-title bands: less cloud, less height. */
-.sky-panel.sky-panel-compact { padding-bottom: 150px !important; }
-.sky-panel-compact .sky-bank { transform: translateY(calc(100% - 125px)); }
+.sky-panel.sky-panel-compact { padding-bottom: 95px !important; }
+.sky-panel-compact .sky-bank { transform: translateY(calc(100% - 85px)); }
 .sky-accent { color: #0e2c5e; text-shadow: none; }
+/* On phones the cloud bed is shown whole (it is only ~80px tall there). */
 @media (max-width: 640px) {
-  .sky-panel { padding-bottom: 160px !important; }
-  .sky-panel.sky-panel-compact { padding-bottom: 120px !important; }
-  .sky-panel-compact .sky-bank { transform: translateY(calc(100% - 100px)) !important; }
+  .sky-panel { padding-bottom: 88px !important; }
+  .sky-panel.sky-panel-compact { padding-bottom: 76px !important; }
   .sky-wisp { width: 120%; }
   .sky-wisp-left { left: -50%; }
   .sky-wisp-right { right: -50%; top: 18%; }
-  .sky-bank { left: -60%; width: 220%; transform: translateY(calc(100% - 140px)); }
+  .sky-bank,
+  .sky-panel-compact .sky-bank { left: -35%; width: 170%; transform: translateY(10%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sky-wisp,
@@ -659,6 +660,15 @@ body {
 .hero-sky-title {
   letter-spacing: -0.035em;
   text-shadow: 0 2px 24px rgba(14, 54, 120, 0.28);
+}
+/* On phones the headline scales with the screen width rather than a fixed
+   rem size, so "another SaaS tool." (the longest line, about 9.5em) always
+   fits and the opening sentence stays on two lines on any phone, including
+   ones that render text slightly larger. The divisor leaves ~10% headroom. */
+@media (max-width: 639px) {
+  .hero-sky-title {
+    font-size: clamp(1.55rem, calc((100vw - 2.5rem) / 10.4), 2.4rem);
+  }
 }
 .hero-sky-accent {
   display: block;

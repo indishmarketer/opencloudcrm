@@ -19,5 +19,8 @@ export const FREE_GUIDE_CONTENT = {
     "Own the system, so no tool can change the rules on you",
     "Set it up without learning to write code",
   ],
-  coverImageUrl: "/images/guide-panel.webp",
+  /** Tall panel beside the form (desktop) and a wide banner above it
+   * (phones), both drawn by scripts/illustrations/build-guide.mjs. */
+  coverImageUrl: "/illustrations/guide/panel.webp",
+  bannerImageUrl: "/illustrations/guide/banner.webp",
 } as const;

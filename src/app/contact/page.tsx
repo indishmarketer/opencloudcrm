@@ -11,7 +11,7 @@ export default function ContactPage() {
   return (
     <>
       {/* Same sky band as the page-title block's "sky" look. */}
-      <section className="px-2 pt-2 sm:px-4 sm:pt-4">
+      <section className="mb-2 px-2 pt-2 sm:px-4 sm:pt-4">
         <div className="sky-panel sky-panel-compact rounded-[22px] sm:rounded-[28px]">
           <SkyBackdrop />
           <div className="mx-auto max-w-6xl px-6 pt-14 sm:pt-20">

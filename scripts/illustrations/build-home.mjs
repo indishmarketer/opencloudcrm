@@ -12,60 +12,11 @@ const H = 650;
 const OUT = path.resolve("public/illustrations/home");
 fs.mkdirSync(OUT, { recursive: true });
 
-const C = {
-  ink: "#0e1b2e",
-  sky: "#8ec5ff",
-  blue: "#2667cf",
-  sun: "#ffd84d",
-  pink: "#ff9ecf",
-  mint: "#7fe0b8",
-  white: "#ffffff",
-  paper: "#f8fbff",
-  red: "#ff6b5e",
-};
-const BG = { sky: "#dcecfd", sun: "#fff1bf", pink: "#ffe1ef", mint: "#d6f5e8" };
-const FONT = "Inter, 'Segoe UI', Arial, sans-serif";
+import { C, BG, box, circle, text, line, bar, browser, tag as kitTag, sparkle, coin, avatar, svg as kitSvg } from "./kit.mjs";
 
-// ---- primitives -----------------------------------------------------------
-const box = (x, y, w, h, fill, { r = 18, shadow = 10, sw = 5 } = {}) =>
-  (shadow ? `<rect x="${x + shadow}" y="${y + shadow}" width="${w}" height="${h}" rx="${r}" fill="${C.ink}"/>` : "") +
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${C.ink}" stroke-width="${sw}"/>`;
-const circle = (cx, cy, r, fill, { shadow = 0, sw = 5 } = {}) =>
-  (shadow ? `<circle cx="${cx + shadow}" cy="${cy + shadow}" r="${r}" fill="${C.ink}"/>` : "") +
-  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${C.ink}" stroke-width="${sw}"/>`;
-const text = (x, y, s, { size = 30, weight = 800, fill = C.ink, anchor = "start" } = {}) =>
-  `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${s}</text>`;
-const line = (x1, y1, x2, y2, { color = C.ink, sw = 5 } = {}) =>
-  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
-const bar = (x, y, w, fill = C.ink, h = 12) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>`;
-const browser = (x, y, w, h, fill = C.white) =>
-  box(x, y, w, h, fill) +
-  `<path d="M${x} ${y + 52}h${w}" stroke="${C.ink}" stroke-width="5"/>` +
-  circle(x + 30, y + 26, 8, C.red, { sw: 4 }) + circle(x + 56, y + 26, 8, C.sun, { sw: 4 }) + circle(x + 82, y + 26, 8, C.mint, { sw: 4 });
-// A price tag sticker, tilted.
-const tag = (x, y, label, fill = C.sun, rot = -8, w = 220) =>
-  `<g transform="rotate(${rot} ${x + w / 2} ${y + 35})">` +
-  box(x, y, w, 70, fill, { r: 35, shadow: 7 }) +
-  text(x + w / 2, y + 47, label, { size: 32, anchor: "middle" }) +
-  `</g>`;
-// Little sparkle / burst marks for life.
-const sparkle = (x, y, s = 1, fill = C.sun) =>
-  `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -26 L7 -7 L26 0 L7 7 L0 26 L-7 7 L-26 0 L-7 -7Z" fill="${fill}" stroke="${C.ink}" stroke-width="${4 / s}" stroke-linejoin="round"/>`;
-const coin = (x, y, label = "₹") => circle(x, y, 26, C.sun, { shadow: 5, sw: 4 }) + text(x, y + 10, label, { size: 28, anchor: "middle" });
-const avatar = (cx, cy, r, fill) =>
-  circle(cx, cy, r, fill) +
-  `<circle cx="${cx}" cy="${cy - r * 0.22}" r="${r * 0.32}" fill="${C.white}" stroke="${C.ink}" stroke-width="4"/>` +
-  `<path d="M${cx - r * 0.55} ${cy + r * 0.62}a${r * 0.55} ${r * 0.48} 0 0 1 ${r * 1.1} 0" fill="${C.white}" stroke="${C.ink}" stroke-width="4"/>`;
-// Soft background clouds so each tile belongs to the sky theme.
-const bgCloud = (x, y, s = 1) =>
-  `<path transform="translate(${x} ${y}) scale(${s})" d="M0 40a30 30 0 0 1 30-30a42 42 0 0 1 78-6a32 32 0 0 1 40 36z" fill="#ffffff" opacity="0.7"/>`;
-
-const svg = (bg, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-  `<rect width="${W}" height="${H}" fill="${bg}"/>` +
-  bgCloud(60, 40, 1.2) + bgCloud(960, 520, 1.4) + bgCloud(1000, 60, 0.9) +
-  body +
-  `</svg>`;
+// The homepage tags were drawn at fixed widths; keep that signature.
+const tag = (x, y, label, fill, rot, w = 220) => kitTag(x, y, label, fill, rot, w);
+const svg = (bg, body) => kitSvg(W, H, bg, body);
 
 // ---- the nine pictures ----------------------------------------------------
 const pictures = {
@@ -195,7 +146,7 @@ const pictures = {
   "ai-agent": svg(BG.pink,
     box(190, 120, 600, 400, C.ink, { r: 22 }) +
     circle(225, 150, 8, C.red, { sw: 0 }) + circle(251, 150, 8, C.sun, { sw: 0 }) + circle(277, 150, 8, C.mint, { sw: 0 }) +
-    text(225, 230, "&gt; build me a landing page", { size: 28, weight: 600, fill: C.white }) +
+    text(225, 230, "> build me a landing page", { size: 28, weight: 600, fill: C.white }) +
     text(225, 280, "  with a signup form", { size: 28, weight: 600, fill: C.white }) +
     text(225, 350, "✓ page created", { size: 26, weight: 600, fill: C.mint }) +
     text(225, 395, "✓ form connected", { size: 26, weight: 600, fill: C.mint }) +

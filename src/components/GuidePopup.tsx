@@ -178,7 +178,7 @@ export default function GuidePopup({
       aria-modal="true"
     >
       <div
-        className="relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-line bg-paper text-ink shadow-2xl sm:flex-row sm:rounded-2xl"
+        className="relative flex max-h-[92vh] max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-line bg-paper text-ink shadow-2xl sm:max-h-[94vh] sm:flex-row sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close button */}
@@ -210,15 +210,15 @@ export default function GuidePopup({
         )}
 
         {/* Form and content panel */}
-        <div className="flex flex-1 flex-col justify-center overflow-y-auto p-6 sm:p-8">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:justify-center sm:p-8">
           {step === "form" && (
             <>
-              {/* On phones the full cover would push the form below the fold,
-                  so a short strip of it sets the scene instead. */}
-              {FREE_GUIDE_CONTENT.coverImageUrl && (
-                <div className="relative mb-5 h-28 w-full overflow-hidden rounded-xl border border-line sm:hidden">
+              {/* On phones the tall cover would push the form below the fold, so
+                  a wide banner drawn for this spot sets the scene instead. */}
+              {FREE_GUIDE_CONTENT.bannerImageUrl && (
+                <div className="relative mb-5 aspect-[1200/420] w-full overflow-hidden rounded-xl border border-line sm:hidden">
                   <SafeImage
-                    src={FREE_GUIDE_CONTENT.coverImageUrl}
+                    src={FREE_GUIDE_CONTENT.bannerImageUrl}
                     alt=""
                     fill
                     sizes="100vw"

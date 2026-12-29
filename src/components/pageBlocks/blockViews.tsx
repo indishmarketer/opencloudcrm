@@ -606,7 +606,7 @@ function SkyHero({
   const guideDocument = str(props, "primaryAction") === "leadMagnet" ? activeGuideDocument : null;
   const videoId = extractYoutubeId(str(props, "video"));
   const primaryClass =
-    "hero-sky-button inline-flex w-full items-center justify-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-base font-semibold text-ink shadow-[0_14px_34px_-14px_rgba(20,52,110,0.7)] hover:-translate-y-0.5 sm:w-auto";
+    "hero-sky-button inline-flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-6 text-base font-semibold text-ink shadow-[0_14px_34px_-14px_rgba(20,52,110,0.7)] hover:-translate-y-0.5";
   const frontCloud = (className: string) => (
     <picture>
       <source media="(max-width: 640px)" srcSet="/hero/cloud-front-sm.webp" />
@@ -651,7 +651,7 @@ function SkyHero({
             </p>
           )}
           {primaryLabel && (
-            <div className="hero-animate hero-animate-4 mt-9 w-full sm:w-auto">
+            <div className="hero-animate hero-animate-4 mt-9">
               {guideDocument ? (
                 <GuidePopup
                   guideFile={{ id: guideDocument.id, title: guideDocument.title, fileName: guideDocument.file_name }}
@@ -697,7 +697,7 @@ export function PageHeaderBlock({ props }: { props: Props }) {
     // A compact version of the homepage sky: a rounded band with white type
     // and the moving-cloud backdrop, so every page opens in the same world.
     return (
-      <section id={str(props, "anchor") || undefined} className={`px-2 pt-2 sm:px-4 sm:pt-4 ${str(props, "mobileClass")}`.trim()}>
+      <section id={str(props, "anchor") || undefined} className={`mb-6 px-2 pt-2 sm:mb-8 sm:px-4 sm:pt-4 ${str(props, "mobileClass")}`.trim()}>
         <div className="sky-panel sky-panel-compact rounded-[22px] sm:rounded-[28px]">
           <SkyBackdrop />
           <div className={`mx-auto max-w-6xl px-6 pt-14 sm:pt-20 ${center ? "text-center" : ""}`}>
