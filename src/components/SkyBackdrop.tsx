@@ -11,12 +11,12 @@
 export default function SkyBackdrop() {
   return (
     <div aria-hidden="true" className="sky-backdrop">
-      <img src="/hero/cloud-back.webp" alt="" width={1480} height={600} decoding="async" fetchPriority="low" className="sky-wisp sky-wisp-left" />
-      <img src="/hero/cloud-back-sm.webp" alt="" width={820} height={332} decoding="async" fetchPriority="low" className="sky-wisp sky-wisp-right" />
+      <img src="/hero/cloud-back.webp" alt="" width={1480} height={600} fetchPriority="high" className="sky-wisp sky-wisp-left" />
+      <img src="/hero/cloud-back-sm.webp" alt="" width={820} height={332} fetchPriority="high" className="sky-wisp sky-wisp-right" />
       <div className="sky-bank">
         <picture>
           <source media="(max-width: 640px)" srcSet="/hero/cloud-bed-sm.webp" />
-          <img src="/hero/cloud-bed.webp" alt="" width={1536} height={194} decoding="async" fetchPriority="low" />
+          <img src="/hero/cloud-bed.webp" alt="" width={1536} height={194} fetchPriority="high" />
         </picture>
       </div>
     </div>

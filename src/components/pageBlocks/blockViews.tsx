@@ -610,7 +610,7 @@ function SkyHero({
   const frontCloud = (className: string) => (
     <picture>
       <source media="(max-width: 640px)" srcSet="/hero/cloud-front-sm.webp" />
-      <img src="/hero/cloud-front.webp" alt="" width={1536} height={610} decoding="async" fetchPriority="low" className={`hero-sky-cloud ${className}`} />
+      <img src="/hero/cloud-front.webp" alt="" width={1536} height={610} fetchPriority="high" className={`hero-sky-cloud ${className}`} />
     </picture>
   );
   const buttonContent = (
@@ -626,11 +626,18 @@ function SkyHero({
 
   return (
     <section id={str(props, "anchor") || undefined} className="px-2 pt-2 sm:px-4 sm:pt-4">
+      {/* On phones the clouds are the largest thing on screen, so they are
+          the Largest Contentful Paint: fetch them first (React hoists these
+          into <head>), and never fade them in from opacity 0. */}
+      <link rel="preload" as="image" href="/hero/cloud-back-sm.webp" media="(max-width: 640px)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/hero/cloud-front-sm.webp" media="(max-width: 640px)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/hero/cloud-back.webp" media="(min-width: 641px)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/hero/cloud-front.webp" media="(min-width: 641px)" fetchPriority="high" />
       <div className="hero-sky relative isolate overflow-hidden rounded-[22px] sm:rounded-[28px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <picture>
             <source media="(max-width: 640px)" srcSet="/hero/cloud-back-sm.webp" />
-            <img src="/hero/cloud-back.webp" alt="" width={1480} height={600} decoding="async" fetchPriority="low" className="hero-sky-cloud hero-sky-cloud-back" />
+            <img src="/hero/cloud-back.webp" alt="" width={1480} height={600} fetchPriority="high" className="hero-sky-cloud hero-sky-cloud-back" />
           </picture>
           {!videoId && frontCloud("hero-sky-cloud-front")}
           <div className="hero-sky-fade" />

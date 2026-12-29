@@ -409,7 +409,8 @@ body {
   position: absolute;
   max-width: none;
   height: auto;
-  opacity: 0;
+  /* Drawn at full strength from the first frame: on phones a cloud is the
+     Largest Contentful Paint, and a fade from opacity 0 delays it. */
   will-change: transform;
   /* The source renders run edge to edge, so a hard cut would show as the
      layer drifts; feathering both sides keeps the edge invisible. */
@@ -420,19 +421,14 @@ body {
   top: 2%;
   left: -8%;
   width: 116%;
-  animation:
-    hero-sky-in 1.6s ease-out 0.2s forwards,
-    hero-sky-drift-back 34s ease-in-out infinite alternate;
-  --hero-sky-opacity: 0.55;
+  opacity: 0.55;
+  animation: hero-sky-drift-back 34s ease-in-out infinite alternate;
 }
 .hero-sky-cloud-front {
   bottom: 9%;
   left: -14%;
   width: 128%;
-  animation:
-    hero-sky-in 1.6s ease-out 0.1s forwards,
-    hero-sky-drift-front 26s ease-in-out infinite alternate;
-  --hero-sky-opacity: 1;
+  animation: hero-sky-drift-front 26s ease-in-out infinite alternate;
 }
 /* With a video, the cloud bank hangs off the video box instead: 170% of its
    width puts the cloud tops level with the video's top edge (image aspect
@@ -678,9 +674,6 @@ body {
 .hero-sky-text {
   text-shadow: 0 1px 14px rgba(14, 54, 120, 0.35);
 }
-@keyframes hero-sky-in {
-  to { opacity: var(--hero-sky-opacity, 1); }
-}
 @keyframes hero-sky-drift-back {
   from { transform: translate3d(-3%, 0, 0); }
   to { transform: translate3d(3%, 4%, 0); }
@@ -709,7 +702,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hero-sky-cloud {
     animation: none;
-    opacity: var(--hero-sky-opacity, 1);
   }
 }
 
