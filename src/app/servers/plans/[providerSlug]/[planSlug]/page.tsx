@@ -20,7 +20,7 @@ import SpecGrid from "@/components/servers/SpecGrid";
 import ShareButton from "@/components/servers/ShareButton";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
-import { planFullName, seoTitle } from "@/lib/seoTitle";
+import { fitTitle, planFullName, seoTitle } from "@/lib/seoTitle";
 import { metaFromDescription } from "@/lib/directoryFields";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = metaFromDescription(p.content.summary || p.description);
   const url = `/servers/plans/${providerSlug}/${planSlug}`;
   return {
-    title: seoTitle(title),
+    title: seoTitle(fitTitle(title, `${planFullName(p.provider_name, p.name)} Pricing & Specs`, `${planFullName(p.provider_name, p.name)} Pricing`)),
     description,
     alternates: { canonical: url },
     openGraph: { type: "website", title, description, url },

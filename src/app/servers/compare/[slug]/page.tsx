@@ -8,7 +8,8 @@ import ServerComparison from "@/components/servers/ServerComparison";
 import ShareButton from "@/components/servers/ShareButton";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
-import { planFullName, seoTitle } from "@/lib/seoTitle";
+import { fitTitle, planFullName, seoTitle } from "@/lib/seoTitle";
+import { metaFromDescription } from "@/lib/directoryFields";
 export const dynamic="force-dynamic";
 type Props={params:Promise<{slug:string}>};
 async function load(slug:string){
@@ -21,9 +22,20 @@ const names=(c:{provider_name:string;name:string}[])=>c.map(p=>planFullName(p.pr
 export async function generateMetadata({params}:Props):Promise<Metadata>{
   const {slug}=await params;const chosen=await load(slug);if(!chosen)return {};
   const title=`${names(chosen).join(" vs ")}: Price & Specs Compared`;
-  const description=`Compare ${names(chosen).join(", ")} side by side: price, renewal, vCPU, RAM, storage and management.`.slice(0,158);
+  const description=metaFromDescription(`Compare ${names(chosen).join(", ")} side by side: price, renewal, vCPU, RAM, storage and management.`);
+  // Search title: the most descriptive wording that fits; plans from one
+  // provider name it once ("DigiRDP: A vs B") before giving up on fitting.
+  const provider=chosen.every(p=>p.provider_name===chosen[0].provider_name)?chosen[0].provider_name:"";
+  const vs=names(chosen).join(" vs ");
+  const short=(n:string)=>n.toLowerCase().startsWith(provider.toLowerCase())?n.slice(provider.length).trim():n;
+  // Last resort drops spec tails ("/ 80 GB VRAM", "(Managed)"); the page shows them.
+  const compact=(n:string)=>n.replace(/\s*\/.*$/,"").replace(/\s*\([^)]*\)/g,"").trim();
+  const metaTitle=fitTitle(title,`${vs} Compared`,vs,
+    ...(provider?[`${provider}: ${chosen.map(p=>short(p.name)).join(" vs ")}`]:[]),
+    names(chosen).map(compact).join(" vs "),
+    ...(provider?[`${provider}: ${chosen.map(p=>compact(short(p.name))).join(" vs ")}`]:[]));
   const url=`/servers/compare/${compareSlug(chosen)}`;
-  return {title:seoTitle(title),description,alternates:{canonical:url},openGraph:{type:"website",title,description,url},twitter:{card:"summary_large_image",title,description}};
+  return {title:seoTitle(metaTitle),description,alternates:{canonical:url},openGraph:{type:"website",title,description,url},twitter:{card:"summary_large_image",title,description}};
 }
 export default async function ComparePage({params}:Props){
   const {slug}=await params;const chosen=await load(slug);if(!chosen)notFound();

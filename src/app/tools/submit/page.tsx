@@ -20,7 +20,7 @@ const TITLE = `Submit Your Tool to the ${SITE_NAME} Directory`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const price = formatListingPrice((await getDirectoryListingPrice()).usd, "USD");
-  const description = `List your AI tool, SaaS, API, or open source project in the ${SITE_NAME} tools directory. Free with our badge on your site, or ${price} for a no-badge listing. No account needed.`;
+  const description = `List your AI tool, SaaS, API or open source project in the ${SITE_NAME} tools directory. Free with our badge, or ${price} without it. No account needed.`;
   return {
     title: seoTitle(TITLE),
     description,
