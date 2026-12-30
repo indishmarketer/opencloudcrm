@@ -138,7 +138,7 @@ export const BUILT_IN_PAGES: DefaultPage[] = [
   }),
   page("/blog", "Blog", {
     metaTitle: "Blog",
-    metaDescription: "Guides and articles from {{site_name}}.",
+    metaDescription: "Practical guides on AI, marketing and automation from {{site_name}}, plus honest reviews of the tools and servers we test ourselves.",
     blocks: [
       block("blog-header", "pageHeader", { eyebrow: "", heading: "Blog", text: "Guides, tips and updates.", align: "left", spacing: "compact" }),
       block("blog-list", "builtIn"),

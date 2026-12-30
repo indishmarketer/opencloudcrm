@@ -4,6 +4,7 @@ import { formatMoney } from "@/lib/servers/pricing";
 import { CATEGORY_LABELS, type ProductCategory } from "@/lib/servers/editorial";
 import { serverOgImage, OG_SIZE } from "@/lib/servers/ogImage";
 import { cpuCountLabel } from "@/lib/servers/format";
+import { planFullName } from "@/lib/seoTitle";
 
 export const size = OG_SIZE;
 export const contentType = "image/png";
@@ -20,5 +21,5 @@ export default async function Image({ params }: { params: Promise<{ providerSlug
     p.ram_gb ? `${p.ram_gb} GB RAM` : null,
     p.storage_gb ? `${p.storage_gb} GB ${p.storage_type === "unknown" ? "" : p.storage_type.toUpperCase()}`.trim() : null,
   ].filter(Boolean) as string[];
-  return serverOgImage({ eyebrow: `${p.provider_name} · ${CATEGORY_LABELS[p.category as ProductCategory]}`, title: `${p.provider_name} ${p.name}`, subtitle: p.content.summary || undefined, stats, logoUrl: doc?.logo_url });
+  return serverOgImage({ eyebrow: `${p.provider_name} · ${CATEGORY_LABELS[p.category as ProductCategory]}`, title: planFullName(p.provider_name, p.name), subtitle: p.content.summary || undefined, stats, logoUrl: doc?.logo_url });
 }

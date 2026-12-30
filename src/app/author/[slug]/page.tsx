@@ -9,6 +9,7 @@ import { getPublicPosts } from "@/lib/blogPosts";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import AuthorSocialLinks from "@/components/SocialIcon";
+import { metaFromDescription } from "@/lib/directoryFields";
 
 const PER_PAGE = 12;
 
@@ -30,7 +31,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const author = await getAuthorViewBySlug(slug);
   if (!author) return {};
-  return sharePageMetadata(`/author/${author.slug}`, author.name, author.bio || `Read articles by ${author.name}.`, author.avatar);
+  return sharePageMetadata(`/author/${author.slug}`, author.name, metaFromDescription(author.bio) || `Read articles by ${author.name}.`, author.avatar);
 }
 
 export default async function AuthorPage({

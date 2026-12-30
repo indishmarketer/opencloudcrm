@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import NewsletterSignupDialog from "@/components/NewsletterSignupDialog";
 import { SITE_NAME, OG_LOCALE, assetUrl } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { seoTitle } from "@/lib/seoTitle";
 
 const OG_IMAGE = assetUrl("newsletter/og-newsletter.png");
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Newsletter by Indish Marketer",
+  title: seoTitle(`The ${SITE_NAME} Newsletter`),
   description: `A practical Sunday newsletter about AI, marketing, automation, online business, and the systems behind them. Free from ${SITE_NAME}.`,
   alternates: { canonical: `${SITE_URL}/newsletter` },
   openGraph: {

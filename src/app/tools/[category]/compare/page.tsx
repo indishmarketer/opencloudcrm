@@ -8,6 +8,7 @@ import SubmitToolCta from "@/components/SubmitToolCta";
 import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { serializeJsonLd } from "@/lib/jsonLd";
+import { seoTitle } from "@/lib/seoTitle";
 
 export const revalidate = 300;
 
@@ -56,7 +57,7 @@ export async function generateMetadata({
       : `/tools/${slug}/compare/opengraph-image`;
 
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: canonicalUrl },
     robots: { index: matched.length >= 2, follow: true },

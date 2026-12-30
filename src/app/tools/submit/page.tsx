@@ -14,6 +14,7 @@ import { getDirectoryListingPrice, formatListingPrice } from "@/lib/directoryLis
 import DirectoryListingInProgress, { type InProgressListing } from "@/components/DirectoryListingInProgress";
 import { getPublishedPage } from "@/lib/sitePages";
 import { getBusiness } from "@/lib/businessProfile";
+import { seoTitle } from "@/lib/seoTitle";
 
 const TITLE = `Submit Your Tool to the ${SITE_NAME} Directory`;
 
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const price = formatListingPrice((await getDirectoryListingPrice()).usd, "USD");
   const description = `List your AI tool, SaaS, API, or open source project in the ${SITE_NAME} tools directory. Free with our badge on your site, or ${price} for a no-badge listing. No account needed.`;
   return {
-    title: TITLE,
+    title: seoTitle(TITLE),
     description,
     alternates: { canonical: "/tools/submit" },
     openGraph: {

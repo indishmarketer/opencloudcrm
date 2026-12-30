@@ -4,6 +4,7 @@ import { directoryQuerySchema } from "@/lib/servers/directorySearch";
 import { getServerContent } from "@/lib/servers/content";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { seoTitle } from "@/lib/seoTitle";
 
 const DEFAULT_TITLE = "Compare VPS, GPU & Cloud Servers: Hosting Directory";
 const DEFAULT_DESCRIPTION =
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = content.meta_title?.trim() || DEFAULT_TITLE;
   const description = content.meta_description?.trim() || DEFAULT_DESCRIPTION;
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: "/servers" },
     openGraph: { type: "website", title, description, url: "/servers" },

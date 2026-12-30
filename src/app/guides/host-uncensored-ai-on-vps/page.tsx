@@ -11,7 +11,7 @@ import { checkServerCommand, connectCommand, healthCommand, hosting, installDock
 import styles from "./guide.module.css";
 
 const path = "/guides/host-uncensored-ai-on-vps";
-const title = "How to host uncensored AI on a VPS";
+const title = "How to Host Uncensored AI on a VPS";
 const description = "Host uncensored AI on a VPS with Hostinger or Vultr. Follow the video tutorials, use model-specific CPU commands, or give an AI agent the deployment prompt.";
 const imageRoot = "/guides/uncensored-ai";
 

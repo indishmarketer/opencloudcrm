@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/servers/pricing";
 import { useServerShortlist, rememberShortlistName } from "@/components/servers/ServerShortlist";
 import { cpuCountLabel, isBareMetal, shortValue } from "@/lib/servers/format";
 import { specificPlanBadge } from "@/lib/servers/alternatives";
+import { planFullName } from "@/lib/seoTitle";
 
 export function ProductPrice({ product, detailed = false }: { product: DirectoryProduct; detailed?: boolean }) {
   const [nowMs] = useState(() => Date.now());
@@ -69,7 +70,7 @@ export function ProductCompare({ product, large = false }: { product: DirectoryP
       className={`sf-button sf-button-secondary sd-compare-btn sd-compare-pill${active ? " active" : ""}`}
       disabled={disabled}
       aria-pressed={active}
-      aria-label={`Compare ${product.provider_name} ${product.name}`}
+      aria-label={`Compare ${planFullName(product.provider_name, product.name)}`}
       onClick={() => toggle(product.id, product.name)}
     >
       {active ? "✓ Comparing" : "+ Compare"}

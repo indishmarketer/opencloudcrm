@@ -21,6 +21,7 @@ import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { isKnownImageHost } from "@/lib/liveImageHost";
 import { getPublishedPage } from "@/lib/sitePages";
+import { metaFromDescription } from "@/lib/directoryFields";
 
 export async function generateMetadata({
   params,
@@ -32,7 +33,7 @@ export async function generateMetadata({
   if (!course) return {};
   if (!course.published && !(await getAdminSession())) return {};
   const canonicalPath = `/courses/${course.slug}`;
-  const description = course.description || course.subtitle || `Explore ${course.title} from ${SITE_NAME}.`;
+  const description = metaFromDescription(course.description) || course.subtitle || `Explore ${course.title} from ${SITE_NAME}.`;
   const images = course.cover_image_url
     ? [{ url: course.cover_image_url, width: 1200, height: 630, alt: course.title }]
     : [{ url: dynamicOgCardUrl({ title: course.title, description, eyebrow: "Course" }), width: 1200, height: 630, alt: course.title }];

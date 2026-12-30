@@ -83,7 +83,7 @@ export async function generateMetadata({
   const review = await getReviewDetail(slug);
   if (!review) return {};
   const image = review.youtubeId ? `https://i.ytimg.com/vi/${review.youtubeId}/hqdefault.jpg` : review.avatar || review.screenshots[0];
-  return sharePageMetadata(`/reviews/${slug}`, `${review.name}'s review`, metaFromDescription(review.text), image);
+  return sharePageMetadata(`/reviews/${slug}`, `${review.name}'s Review`, metaFromDescription(review.text), image);
 }
 
 export default async function ReviewerPage({

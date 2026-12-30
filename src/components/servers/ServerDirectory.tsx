@@ -14,6 +14,7 @@ import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import { DIRECTORY_PAGE_SIZE, type DirectoryProduct, type DirectoryQuery, type DirectoryResult } from "@/lib/servers/directorySearch";
 import type { ServerFinderContent } from "@/lib/servers/contentSchema";
 import { cpuCountLabel } from "@/lib/servers/format";
+import { planFullName } from "@/lib/seoTitle";
 
 const SEARCH_EXAMPLES = [
   "Try: 8GB RAM under $10, Managed cPanel, or Hostinger...",
@@ -145,7 +146,7 @@ export default function ServerDirectory({
     ).map((p) => ({ key: "p" + p.id, label: p.name, sub: "Provider", href: `/servers/providers/${p.slug}` })),
     ...shownSuggest.map((p) => ({
       key: "s" + p.id,
-      label: `${p.provider_name} ${p.name}`,
+      label: planFullName(p.provider_name, p.name),
       sub: `${cpuCountLabel(p.vcpu,p.facts)} · ${p.ram_gb ?? "?"} GB RAM`,
       href: p.path,
     })),

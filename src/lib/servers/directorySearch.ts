@@ -4,6 +4,7 @@ import { parseServerSearch } from "@/lib/servers/search";
 import { defaultFilters } from "@/lib/servers/finder";
 import { manualPriceSchema, type ProductCategory } from "@/lib/servers/editorial";
 import { moneyUnits } from "@/lib/servers/pricing";
+import { planFullName } from "@/lib/seoTitle";
 
 export const productDocumentSchema = z.object({
   facts: z.array(z.object({label:z.string(),value:z.string()})).default([]),
@@ -74,7 +75,7 @@ export function nativeDirectorySearch(products: DirectoryProduct[], query: Direc
     }
     return (a.ram_gb ?? 999999) - (b.ram_gb ?? 999999) || a.id - b.id;
   });
-  const suggestions = native.length ? [] : [...new Set(hardCandidates.map((p) => `${p.provider_name} ${p.name}`))].slice(0,3);
+  const suggestions = native.length ? [] : [...new Set(hardCandidates.map((p) => planFullName(p.provider_name, p.name)))].slice(0,3);
   const unparsedConstraint = notices.some(n => /Choose a currency|Specify RAM|both VPS/.test(n));
   const result: DirectoryResult = { products: native.slice((query.page-1)*DIRECTORY_PAGE_SIZE,query.page*DIRECTORY_PAGE_SIZE), total: native.length, page: query.page, suggestions, unresolved: native.length === 0 && hardCandidates.length > 0 && words.length > 0, version, notice: notices.join(" ") };
   if(unparsedConstraint) { result.unresolved=false; result.products=[]; result.total=0; result.notice=notices.join(' ') || 'Please specify RAM, storage, or a currency and billing period for a budget.'; }

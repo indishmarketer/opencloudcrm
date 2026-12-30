@@ -7,6 +7,7 @@ import { buildSafe } from "@/lib/db";
 import BlogPostArticle, { type FullPost } from "@/components/BlogPostArticle";
 import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { seoTitle } from "@/lib/seoTitle";
 
 function toFullPost(row: NonNullable<Awaited<ReturnType<typeof getPostBySlug>>>): FullPost {
   return {
@@ -56,7 +57,7 @@ export async function generateMetadata({
   const title = post.meta_title || post.title;
   const description = post.meta_description || post.custom_excerpt || indexEntry.excerpt || `Read ${post.title} on ${SITE_NAME}.`; const images = ogImageUrl ? [{ url: ogImageUrl, width: 1200, height: 650, alt: post.feature_image_alt || title }] : [{ url: dynamicOgCardUrl({ title, description, eyebrow: "Blog", badge: indexEntry.category || undefined }), width: 1200, height: 630, alt: title }];
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: "/blog/" + post.slug },
     openGraph: {

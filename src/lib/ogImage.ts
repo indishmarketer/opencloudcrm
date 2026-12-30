@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { assetUrl, OG_ASSET_VERSION, OG_LOCALE } from "@/config/brand";
 import { getSiteIdentity, resolveSiteName } from "@/lib/siteIdentity";
+import { seoTitle } from "@/lib/seoTitle";
 
 /** The share image a page falls back to when it has none of its own.
  *
@@ -71,7 +72,7 @@ export async function sharePageMetadata(
     ? [{ url: dynamicOgCardUrl({ title, description, eyebrow: siteName }), width: 1200, height: 630, alt: title }]
     : ogImagesFrom(identity.ogImageUrl);
   return {
-    title,
+    title: seoTitle(title, siteName),
     description,
     alternates: { canonical: path },
     openGraph: {

@@ -4,13 +4,14 @@ import ProvidersDirectoryClient from "@/components/servers/ProvidersDirectoryCli
 import ServerQuickSearch from "@/components/servers/ServerQuickSearch";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { seoTitle } from "@/lib/seoTitle";
 
 export const dynamic = "force-dynamic";
 const title = "All Hosting Providers: Compare VPS, GPU & Cloud Hosts";
 const description =
   "Browse every hosting provider in our directory and compare their VPS, GPU and cloud server plans, prices and features.";
 export const metadata: Metadata = {
-  title,
+  title: seoTitle(title),
   description,
   alternates: { canonical: "/servers/providers" },
   openGraph: {

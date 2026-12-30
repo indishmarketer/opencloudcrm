@@ -14,6 +14,8 @@ import { CATEGORY_LABELS } from "@/lib/servers/editorial";
 import ShareButton from "@/components/servers/ShareButton";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { seoTitle } from "@/lib/seoTitle";
+import { metaFromDescription } from "@/lib/directoryFields";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -23,10 +25,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await directoryProvider(slug);
   if (!p) return {};
   const title = `${p.name} VPS & Server Plans, Pricing and Review`;
-  const description = (p.content.summary || p.description).slice(0, 158);
+  const description = metaFromDescription(p.content.summary || p.description);
   const url = `/servers/providers/${slug}`;
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: url },
     openGraph: { type: "website", title, description, url },

@@ -7,6 +7,7 @@ import { getPublishedPage } from "@/lib/sitePages";
 import PageBlocks, { mergeVars } from "@/components/pageBlocks/PageBlocks";
 import { dynamicOgCardUrl, ogImagesFrom, sharePageMetadata } from "@/lib/ogImage";
 import { OG_LOCALE } from "@/config/brand";
+import { seoTitle } from "@/lib/seoTitle";
 
 /** Title/description/OG/robots for a page-builder page. The meta title
  * falls back to the page title; placeholders like {{site_name}} work here
@@ -41,7 +42,7 @@ export async function sitePageMetadata(page: PageSnapshot, path: string, fallbac
     : ogImagesFrom(identity.ogImageUrl));
   return {
     ...fallback,
-    title: path === "/" ? { absolute: title } : title,
+    title: path === "/" ? { absolute: title } : seoTitle(title, siteName),
     description,
     alternates: { canonical: path },
     openGraph: {

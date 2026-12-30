@@ -8,6 +8,7 @@ import { listCategories, listPublishedTools } from "@/lib/directory";
 import CategoryToolsGrid from "@/components/CategoryToolsGrid";
 import SubmitToolCta from "@/components/SubmitToolCta";
 import { getPublishedPage } from "@/lib/sitePages";
+import { seoTitle } from "@/lib/seoTitle";
 
 export const revalidate = 300;
 
@@ -31,7 +32,7 @@ export async function generateMetadata({
   const ogImageUrl = `/tools/${slug}/opengraph-image`;
   const title = `${category.name}: Compare the Best Options`;
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: canonicalPath },
     openGraph: {

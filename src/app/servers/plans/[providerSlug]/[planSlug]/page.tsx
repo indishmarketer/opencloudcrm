@@ -20,6 +20,8 @@ import SpecGrid from "@/components/servers/SpecGrid";
 import ShareButton from "@/components/servers/ShareButton";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
+import { planFullName, seoTitle } from "@/lib/seoTitle";
+import { metaFromDescription } from "@/lib/directoryFields";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ providerSlug: string; planSlug: string }> };
@@ -28,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { providerSlug, planSlug } = await params;
   const p = await directoryProduct(providerSlug, planSlug);
   if (!p) return {};
-  const title = `${p.provider_name} ${p.name} Pricing, Specs & Review`;
-  const description = (p.content.summary || p.description).slice(0, 158);
+  const title = `${planFullName(p.provider_name, p.name)} Pricing, Specs & Review`;
+  const description = metaFromDescription(p.content.summary || p.description);
   const url = `/servers/plans/${providerSlug}/${planSlug}`;
   return {
-    title,
+    title: seoTitle(title),
     description,
     alternates: { canonical: url },
     openGraph: { type: "website", title, description, url },
@@ -97,7 +99,7 @@ export default async function PlanPage({ params }: Props) {
     {
       "@context": "https://schema.org",
       "@type": "Product",
-      name: `${p.provider_name} ${p.name}`,
+      name: planFullName(p.provider_name, p.name),
       description: p.content.summary || p.description.slice(0, 300),
       url: `${SITE_URL}${path}`,
       category: CATEGORY_LABELS[p.category as ProductCategory],
@@ -163,7 +165,7 @@ export default async function PlanPage({ params }: Props) {
             <div className="sd-hero-title-row">
               <h1>{p.name}</h1>
               <span className="sd-title-share">
-                <ShareButton path={path} title={`${p.provider_name} ${p.name}: pricing and specs`} />
+                <ShareButton path={path} title={`${planFullName(p.provider_name, p.name)}: pricing and specs`} />
               </span>
             </div>
             <p className="sd-hero-by">

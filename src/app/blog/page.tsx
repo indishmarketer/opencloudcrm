@@ -25,7 +25,7 @@ export async function generateMetadata({
 
   const meta = await builtInPageMetadata("/blog", {
     title: "Blog",
-    description: `Guides and articles from ${SITE_NAME}.`,
+    description: `Practical guides on AI, marketing and automation from ${SITE_NAME}, plus honest reviews of the tools and servers we test ourselves.`,
   });
   const pageTitle = page > 1 ? `Blog - Page ${page}` : undefined;
   return {
@@ -55,7 +55,7 @@ export default async function BlogIndex({
     "@context": "https://schema.org",
     "@type": "Blog",
     name: `${SITE_NAME} Blog`,
-    description: `Guides and articles from ${SITE_NAME}.`,
+    description: `Practical guides on AI, marketing and automation from ${SITE_NAME}, plus honest reviews of the tools and servers we test ourselves.`,
     url: BASE_URL + "/blog",
     publisher: { "@type": "Organization", name: SITE_NAME, url: BASE_URL },
     blogPost: paginatedPosts.map((post) => ({
