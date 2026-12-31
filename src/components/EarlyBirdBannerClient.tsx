@@ -29,7 +29,7 @@ export default function EarlyBirdBannerClient({
     if (!localStorage.getItem(dismissKey)) setVisible(true);
   }, [dismissKey]);
 
-  if (!visible || pathname === "/tools/submit" || pathname.startsWith("/tools/submission")) {
+  if (!visible) {
     return null;
   }
 

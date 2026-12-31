@@ -14,20 +14,11 @@ export async function getAllPublicUrls(): Promise<string[]> {
     "/blog",
     "/about",
     "/contact",
-    "/tools",
   ];
   const postPaths = (await getPublicPosts()).map((p) => `/blog/${p.slug}`);
   
   const courses = await pool.query("SELECT slug FROM courses WHERE published = true");
   const coursePaths = courses.rows.map((c) => `/courses/${c.slug}`);
 
-  const categories = await pool.query("SELECT slug FROM directory_categories");
-  const categoryPaths = categories.rows.map((c) => `/tools/${c.slug}`);
-
-  const tools = await pool.query(
-    "SELECT t.slug, c.slug AS category_slug FROM directory_tools t JOIN directory_categories c ON c.id = t.category_id WHERE t.status = 'published'"
-  );
-  const toolPaths = tools.rows.map((t) => `/tools/${t.category_slug}/${t.slug}`);
-
-  return [...staticPaths, ...postPaths, ...coursePaths, ...categoryPaths, ...toolPaths].map((p) => BASE_URL + p);
+  return [...staticPaths, ...postPaths, ...coursePaths].map((p) => BASE_URL + p);
 }

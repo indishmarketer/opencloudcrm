@@ -140,14 +140,6 @@ const websiteJsonLd = (siteName: string) => ({
   name: siteName,
   url: SITE_URL,
   publisher: { "@id": `${SITE_URL}/#organization` },
-  potentialAction: {
-    "@type": "SearchAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: `${SITE_URL}/tools?q={search_term_string}`,
-    },
-    "query-input": "required name=search_term_string",
-  },
 });
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -186,7 +178,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             everything else this project fixed), which is exactly what was
             happening: the widget never rendered, so no form ever produced
             a token, so every captcha-gated submission (login, signup,
-            contact, newsletter, reviews, directory)
+            contact, newsletter, reviews)
             failed server-side verification. See src/components/
             Turnstile.tsx, which reads this on mount. */}
         <script

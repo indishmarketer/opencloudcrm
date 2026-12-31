@@ -128,63 +128,8 @@ export async function uploadWebpImageToR2(file: File, keyPrefix: string): Promis
   return { url: `${publicUrl}/${key}` };
 }
 
-const SUBMISSION_ALLOWED_TYPES: Record<string, string> = {
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/jpeg": "jpg",
-};
-
-/** Validates and re-encodes a public directory submission image (PNG, WebP,
- * or JPEG) to WebP via sharp, checking both MIME type and actual image magic
- * bytes before decoding and stripping metadata. */
-export async function uploadSubmissionImageToR2(
-  file: File,
-  keyPrefix: string,
-  opts: { maxBytes?: number; maxWidth?: number } = {},
-): Promise<{ url: string } | { error: string }> {
-  const ext = SUBMISSION_ALLOWED_TYPES[file.type];
-  if (!ext) return { error: "Only PNG, WebP, or JPEG images are allowed." };
-  const maxBytes = opts.maxBytes ?? 2 * 1024 * 1024;
-  if (file.size <= 0) return { error: "Image file is empty." };
-  if (file.size > maxBytes) {
-    return { error: `Image must be under ${Math.round(maxBytes / (1024 * 1024))} MB.` };
-  }
-
-  const endpoint = process.env.R2_S3_ENDPOINT;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-  const bucket = process.env.R2_BUCKET;
-  const publicUrl = process.env.R2_PUBLIC_URL;
-  if (!endpoint || !accessKeyId || !secretAccessKey || !bucket || !publicUrl) {
-    return { error: "Image storage is not configured." };
-  }
-
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (!(await verifyImageBytes(bytes, file.type))) {
-    return { error: "That file isn't a valid PNG, WebP, or JPEG image." };
-  }
-
-  let webpBytes: Buffer;
-  try {
-    webpBytes = await sharp(bytes)
-      .rotate()
-      .resize({ width: opts.maxWidth ?? 1600, withoutEnlargement: true })
-      .webp({ quality: 84 })
-      .toBuffer();
-  } catch {
-    return { error: "Could not process that image." };
-  }
-
-  const s3 = getS3Client(endpoint, accessKeyId, secretAccessKey);
-  const key = `${keyPrefix}/${randomUUID()}.webp`;
-  await s3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: webpBytes, ContentType: "image/webp" }));
-  return { url: `${publicUrl}/${key}` };
-}
-
 /** Downloads an arbitrary external image URL and re-hosts it on R2, so
- * the site never links straight to a third-party domain (same reasoning
- * as findRealLogo/uploadDirectoryAsset in src/lib/logoFetch.ts, but for
- * any image URL, not just favicons). Returns null on any failure (not
+ * the site never links straight to a third-party domain. Returns null on any failure (not
  * reachable, not an image, too large) rather than throwing, since a bad
  * external URL shouldn't fail the whole submission it's part of. */
 export async function rehostImageFromUrl(url: string, keyPrefix: string): Promise<string | null> {
@@ -406,7 +351,7 @@ export async function renameR2Object(
 /** Lists what's actually in the R2 bucket -- the Media Library reads the
  * bucket directly rather than tracking a separate DB table of uploads, so
  * it's always accurate and every existing upload path (blog images,
- * avatars, directory logos, etc.) shows up with zero extra wiring. */
+ * avatars, etc.) shows up with zero extra wiring. */
 /** `prefix` is the folder being browsed (e.g. "blog-images/", "" for the
  * root) -- Delimiter: "/" makes R2 group anything deeper into
  * CommonPrefixes instead of flattening the whole bucket into one list, so
@@ -451,7 +396,7 @@ export async function listR2Objects(opts: {
 }
 
 /** Deletes an object from R2 given its public URL (the same URL
- * uploadImageToR2/uploadDirectoryAsset returned). Cleanup callers use the
+ * uploadImageToR2 returned). Cleanup callers use the
  * default best-effort mode; destructive console actions opt into strict mode
  * so the database record is kept when its stored file could not be removed. */
 export async function deleteFromR2(url: string, options: { strict?: boolean } = {}): Promise<void> {

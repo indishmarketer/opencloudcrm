@@ -42,7 +42,6 @@ import {
 } from "@/lib/pageBlocks";
 import type { SitePage } from "@/lib/sitePagesShape";
 import type { PageEditorLiveData } from "@/lib/pageEditorLiveData";
-import { DirectoryProvider, type DirectoryData } from "@/components/DirectoryBlocks";
 
 const button =
   "rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-50";
@@ -62,7 +61,6 @@ type Selection = { path: string[] } | null;
 type Device = "desktop" | "mobile";
 
 const TOP_LEVEL_DEFS = BLOCK_DEFS.filter((d) => !d.deprecated);
-const EMPTY_DIRECTORY: DirectoryData = { tools: [], categories: [], heroLogos: [], priceLabel: "" };
 
 function rowColumns(row: PageBlock): PageBlock[][] {
   return Array.isArray(row.props.items) ? (row.props.items as PageBlock[][]) : [];
@@ -641,7 +639,7 @@ export default function ConsolePageEditor({
           );
         })}
         <ColumnDropzone rowId={rowId} columnIndex={columnIndex} empty={column.length === 0} />
-        <AddElementButton directory={page.path === "/tools"} onAdd={(type) => addElementToRow(rowId, columnIndex, type)} />
+        <AddElementButton onAdd={(type) => addElementToRow(rowId, columnIndex, type)} />
       </>
     );
   }
@@ -793,7 +791,6 @@ export default function ConsolePageEditor({
       : undefined;
 
   return (
-    <DirectoryProvider data={liveData.directory ?? EMPTY_DIRECTORY}>
       <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-white text-ink">
       {dialog}
       {confirmLeave && (
@@ -832,7 +829,7 @@ export default function ConsolePageEditor({
       {picker && (
         <BlockTypePicker
           title="Add section"
-          defs={TOP_LEVEL_DEFS.filter((d) => (page.path === "/tools" || d.category !== "Directory") && (!d.internal || (page.builtIn && !hasBuiltInBlock && page.path !== "/tools")))}
+          defs={TOP_LEVEL_DEFS.filter((d) => !d.internal || (page.builtIn && !hasBuiltInBlock))}
           onPick={addBlock}
           onClose={() => setPicker(false)}
         />
@@ -937,7 +934,7 @@ export default function ConsolePageEditor({
           ) : (
             <div className="space-y-3 text-sm text-ink-soft">
               <p>
-                These sections appear on the public {page.kind === "course" ? "course" : "tool"} page, below its main content. Add testimonials, FAQs,
+                These sections appear on the public course page, below its main content. Add testimonials, FAQs,
                 videos, a call to action, anything from the section library.
               </p>
               <p>Changes go live when you click Publish.</p>
@@ -1044,7 +1041,7 @@ export default function ConsolePageEditor({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               <ElementsPalette
-                defs={TOP_LEVEL_DEFS.filter((d) => !d.internal && (page.path === "/tools" || d.category !== "Directory"))}
+                defs={TOP_LEVEL_DEFS.filter((d) => !d.internal)}
                 onPick={(type) => {
                   addBlock(type);
                   setPaletteOpen(false);
@@ -1158,6 +1155,5 @@ export default function ConsolePageEditor({
         </DragOverlay>
       </DndContext>
       </div>
-    </DirectoryProvider>
   );
 }

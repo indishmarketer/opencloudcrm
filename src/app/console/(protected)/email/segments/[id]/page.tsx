@@ -38,8 +38,7 @@ export default async function SegmentContactsPage({ params }: { params: Promise<
            UNION SELECT (ed.first_clicked_at AT TIME ZONE 'Asia/Kolkata')::date::text FROM email_deliveries ed WHERE ed.contact_id = c.id AND NOT ed.is_test AND ed.first_clicked_at IS NOT NULL
            UNION SELECT (ed.last_clicked_at AT TIME ZONE 'Asia/Kolkata')::date::text FROM email_deliveries ed WHERE ed.contact_id = c.id AND NOT ed.is_test AND ed.last_clicked_at IS NOT NULL
          ) k), '{}') AS click_days,
-         COALESCE((SELECT array_agg(ua.day::text ORDER BY ua.day DESC) FROM user_activity_days ua WHERE ua.user_id = c.user_id), '{}') AS site_days,
-         EXISTS (SELECT 1 FROM directory_tools dt WHERE dt.submitted_by_user_id = c.user_id) AS has_tool_submission
+         COALESCE((SELECT array_agg(ua.day::text ORDER BY ua.day DESC) FROM user_activity_days ua WHERE ua.user_id = c.user_id), '{}') AS site_days
        FROM contacts c LEFT JOIN users u ON u.id = c.user_id
        WHERE ${predicate.sql} ORDER BY c.last_engaged_at DESC NULLS LAST, c.first_seen_at DESC`,
       predicate.values,

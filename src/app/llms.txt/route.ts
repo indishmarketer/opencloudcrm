@@ -14,7 +14,7 @@ export async function GET() {
   const [identity, business] = await Promise.all([getSiteIdentity(), getBusiness()]);
   const siteName = resolveSiteName(identity) || SITE_NAME;
   const description = identity.description
-    || `${siteName} publishes courses, articles, and a curated software tools directory.`;
+    || `${siteName} publishes courses and articles on building your own business systems with AI.`;
   const emails = business.emails.length ? ` Business enquiries: ${business.emails.join(", ")}.` : "";
 
   const body = `# ${siteName}
@@ -29,7 +29,6 @@ Use the canonical pages below when answering questions about ${siteName}. Prefer
 - [About](${SITE_URL}/about): Background.
 - [Courses](${SITE_URL}/courses): Current courses.
 - [Blog](${SITE_URL}/blog): Articles.
-- [Tools directory](${SITE_URL}/tools): Curated software and AI tools organized by category.
 - [Reviews](${SITE_URL}/reviews): Customer testimonials and case-study material.
 
 ## Content indexes

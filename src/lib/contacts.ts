@@ -42,7 +42,7 @@ export const CONTACT_SOURCE_LABELS = {
   // contacts recorded while they existed still carry those values, and a
   // contact's origin is history, not a live feature. Dropping the labels
   // would show the raw enum on old records instead of a readable name.
-  meeting: "Meeting booking", webinar: "Webinar", course: "Course", tool_submission: "Tool submission", author: "Author application",
+  meeting: "Meeting booking", webinar: "Webinar", course: "Course", author: "Author application",
   payment: "Payment", review: "Review", community: "Community", event: "Site event", webhook: "Webhook",
 } as const;
 export type ContactSource = keyof typeof CONTACT_SOURCE_LABELS;

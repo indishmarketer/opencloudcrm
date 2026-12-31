@@ -20,7 +20,6 @@ const SOURCES = [
   { value: "has_contact", label: "Contact form" },
   { value: "has_product_lead", label: "Product lead" },
   { value: "has_author_application", label: "Author" },
-  { value: "has_tool_submission", label: "Tool submitter" },
   { value: "has_webhook_lead", label: "Webhook lead" },
 ] as const;
 
@@ -127,7 +126,6 @@ type ContactRow = {
   /** "courseId:tier" per enrollment. */
   enrollments: string[];
   has_author_application: boolean;
-  has_tool_submission: boolean;
   has_webhook_lead: boolean;
   /** Distinct source slugs (the URL segment used in the inbound webhook) that registered this contact as a lead. */
   webhook_lead_sources: string[];

@@ -2,9 +2,9 @@ import { pool } from "@/lib/db";
 
 /** Wakes runs paused on a "Wait until an event" step (see executeRun in
  * workflows.ts) once a matching event happens. A run matches when the
- * event has the same value at the step's link field (e.g. data.tool_id)
- * and, if the step sets one, the extra filter (e.g. data.status equals
- * published). The event is stored as __waitedEvent so later steps can
+ * event has the same value at the step's link field (e.g. contact_id)
+ * and, if the step sets one, the extra filter (e.g. data.course_id equals
+ * 7). The event is stored as __waitedEvent so later steps can
  * read it as {{waited.…}}; setting wait_until to now hands the run back to
  * the normal dispatcher. */
 export async function resumeRunsWaitingForEvent(eventType: string, envelope: Record<string, unknown>): Promise<number> {

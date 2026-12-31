@@ -5,7 +5,6 @@ import { sanitizeBlogHtml } from "@/lib/sanitizeBlogHtml";
 import { getBusiness } from "@/lib/businessProfile";
 import { getSiteIdentity, resolveSiteName } from "@/lib/siteIdentity";
 import { normalizeBlocks, applyMergeTags, BlockValidationError, type PageBlock } from "@/lib/pageBlocks";
-import { upgradeDirectoryBlocks } from "@/lib/directoryPageBlocks";
 import { mergeVars } from "@/components/pageBlocks/PageBlocks";
 import {
   BUILT_IN_PAGES,
@@ -63,8 +62,8 @@ function fromRow(row: Row): SitePage {
     ogImage: row.og_image,
     noindex: row.noindex,
     status: row.status,
-    blocks: row.path === "/tools" ? upgradeDirectoryBlocks(row.blocks || []) : row.blocks || [],
-    published: row.published && row.path === "/tools" ? { ...row.published, blocks: upgradeDirectoryBlocks(row.published.blocks) } : row.published,
+    blocks: row.blocks || [],
+    published: row.published,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
     publishedAt: row.published_at ? row.published_at.toISOString() : null,
@@ -182,7 +181,7 @@ async function readPublishedPage(path: string): Promise<(PageSnapshot & { id: nu
     const result = await pool.query<Row>(`SELECT ${COLUMNS} FROM site_pages WHERE kind = 'page' AND path = $1`, [path]);
     const row = result.rows[0];
     if (row && row.status === "published" && row.published) {
-      const snapshot = { ...row.published, blocks: path === "/tools" ? upgradeDirectoryBlocks(row.published.blocks) : row.published.blocks, id: Number(row.id) };
+      const snapshot = { ...row.published, id: Number(row.id) };
       lastKnownGoodPages().set(path, snapshot);
       return snapshot;
     }
@@ -210,8 +209,8 @@ export const getPublishedPage = cache(readPublishedPage);
  * per request). */
 export const __warmPublishedPage = readPublishedPage;
 
-/** Published page-builder snapshot for a course or tool, if one is live. */
-export async function getPublishedEntityPage(kind: "course" | "tool", refId: string | number): Promise<PageSnapshot | null> {
+/** Published page-builder snapshot for a course, if one is live. */
+export async function getPublishedEntityPage(kind: "course", refId: string | number): Promise<PageSnapshot | null> {
   try {
     const result = await pool.query<{ published: PageSnapshot | null; status: string }>(
       "SELECT published, status FROM site_pages WHERE kind = $1 AND ref_id = $2",
@@ -223,12 +222,6 @@ export async function getPublishedEntityPage(kind: "course" | "tool", refId: str
     console.error(`site pages: could not load ${kind} ${refId} page.`, error);
     return null;
   }
-}
-
-/** Published extra sections for a tool page, which remains part of its listing. */
-export async function getPublishedEntityBlocks(kind: "course" | "tool", refId: string | number): Promise<PageBlock[]> {
-  const page = await getPublishedEntityPage(kind, refId);
-  return page?.blocks || [];
 }
 
 export async function listPages(): Promise<SitePage[]> {
@@ -256,10 +249,10 @@ export async function getPageByPath(path: string): Promise<SitePage | null> {
   return result.rows[0] ? fromRow(result.rows[0]) : null;
 }
 
-/** The row for a built-in route, a course or a tool, created from its
+/** The row for a built-in route or a course, created from its
  * defaults on first edit. */
 export async function getOrCreateEditablePage(
-  target: { kind: "page"; path: string } | { kind: "course" | "tool"; refId: string; title: string },
+  target: { kind: "page"; path: string } | { kind: "course"; refId: string; title: string },
   actor: string
 ): Promise<SitePage> {
   if (target.kind === "page") {
@@ -379,7 +372,7 @@ export async function publishPage(id: number, actor: string): Promise<SitePage> 
 }
 
 /** Takes a page offline (404) without deleting it -- including a built-in
- * page (courses, reviews, tools directory, newsletter...): the
+ * page (courses, reviews, newsletter...): the
  * owner decides whether their site needs that section at all, same as any
  * other page. Only the homepage can't go offline (see NotLiveYet/"/" --
  * it has its own dedicated empty state instead). */

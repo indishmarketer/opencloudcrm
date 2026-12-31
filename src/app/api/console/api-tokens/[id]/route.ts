@@ -25,7 +25,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     } catch (err) {
       if (err instanceof Error && "code" in err && (err as { code?: unknown }).code === "23503") {
         return NextResponse.json(
-          { error: "Can't clear this key -- it's still referenced by a directory submission made with it." },
+          { error: "Can't clear this key -- other records still reference it." },
           { status: 409 }
         );
       }

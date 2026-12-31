@@ -9,7 +9,6 @@ import { verifyRazorpayPurchaseToken } from "@/lib/razorpayPurchaseToken";
 import { grantCoursePurchase } from "@/lib/coursePurchaseGrant";
 import { resolvePurchase } from "@/lib/paymentOrders";
 import { fetchRazorpayOrder, getRazorpayKeyId, notesValue } from "@/lib/razorpay";
-import { getDirectoryListingOrder, settleDirectoryListingPayment } from "@/lib/directoryListingPayments";
 import { emailAt } from "@/lib/liveSiteUrl";
 import { emitWebhookEvent } from "@/lib/webhookEvents";
 import { pool } from "@/lib/db";
@@ -133,22 +132,6 @@ export async function POST(req: NextRequest) {
   // retried days later still matches. Orders from before that table fall
   // back to the signed token on the order's (or older payment's) notes.
   const orderId = str(paymentEntity.order_id);
-  if (orderId && paymentId) {
-    const listingOrder = await getDirectoryListingOrder("razorpay", orderId);
-    if (listingOrder) {
-      const outcome = await settleDirectoryListingPayment({
-        provider: "razorpay",
-        providerOrderId: orderId,
-        paymentReference: paymentId,
-        amountMinor: typeof paymentEntity.amount === "number" ? paymentEntity.amount : 0,
-        currency: str(paymentEntity.currency),
-      });
-      if (outcome === "mismatch") return NextResponse.json({ error: "Directory listing amount or order mismatch." }, { status: 400 });
-      if (outcome === "unmatched") return NextResponse.json({ error: "Directory listing order not found." }, { status: 404 });
-      return NextResponse.json({ ok: true, result: outcome });
-    }
-  }
-
   let purchase = await resolvePurchase("razorpay", orderId, null);
   if (!purchase) {
     let token = notesValue(paymentEntity.notes, "purchase_token");

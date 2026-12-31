@@ -1,6 +1,6 @@
 -- A contact can carry several sources, in the order they arrived: e.g.
 -- "Account" (anyone who creates an account, however they sign up) plus the
--- page they came from before signing up ("Directory", a blog post's
+-- page they came from before signing up ("Newsletter", a blog post's
 -- label...). Each keeps the page path it came from so the console can link
 -- to it. Labels are the owner's own (page_sources), except "Account".
 -- Supersedes contacts.source_detail as what the console shows.

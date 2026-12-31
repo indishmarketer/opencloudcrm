@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { DirectoryCategoriesBlock, DirectoryLogosBlock, DirectorySearchBlock } from "@/components/DirectoryBlocks";
 import {
   Award,
   Bell,
@@ -524,9 +523,9 @@ export function HeroView({
       ) : (
         dark && (
           <div aria-hidden="true" className="absolute inset-0">
-            <div className="directory-hero-grid absolute inset-0" />
-            <div className="directory-hero-glow directory-hero-glow-a" />
-            <div className="directory-hero-glow directory-hero-glow-b" />
+            <div className="hero-grid-lines absolute inset-0" />
+            <div className="hero-glow hero-glow-a" />
+            <div className="hero-glow hero-glow-b" />
           </div>
         )
       )}
@@ -799,8 +798,8 @@ export function HeadingBlock({ props, nested = false, editableText }: { props: P
   const el = (
     <Heading className="font-display" style={t}>
       {/* Plain Heading blocks were the one kind that could not carry a
-          purple phrase, so any headline built this way (the tools
-          directory hero, for one) came out flat while hero and section
+          purple phrase, so any headline built this way came out flat
+          while hero and section
           headings next to it had the accent. While editing, the raw
           asterisks stay visible so they can be typed and removed. */}
       {editableText ? (
@@ -974,9 +973,6 @@ export function NestedElement({
 }) {
   const props = block.props as Props;
   switch (block.type) {
-    case "directorySearch": return <DirectorySearchBlock props={props} />;
-    case "directoryLogos": return <DirectoryLogosBlock props={props} />;
-    case "directoryCategories": return <DirectoryCategoriesBlock props={props} />;
     case "form":
       // A form is placeable in a column like any other element. It was the
       // one element the palette offered that a column refused.

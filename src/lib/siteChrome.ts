@@ -15,7 +15,7 @@ export type { SiteChrome } from "@/lib/siteChromeShape";
  * these (or a path under one) is hidden from nav/footer whenever the
  * owner has taken that page offline, same as any other unpublished page
  * would be. */
-const MANAGED_PAGE_PREFIXES = ["/courses", "/reviews", "/tools", "/newsletter"];
+const MANAGED_PAGE_PREFIXES = ["/courses", "/reviews", "/newsletter"];
 
 function managedPagePrefixFor(path: string): string | null {
   return MANAGED_PAGE_PREFIXES.find((p) => path === p || path.startsWith(`${p}/`)) || null;

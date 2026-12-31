@@ -558,7 +558,7 @@ function AutoOpenSettings({ settings, onChange }: { settings: PopupSettings; onC
         <div className="grid gap-1.5 text-sm font-medium">Show on<BrandSelect value={settings.showOn} onChange={(v) => set("showOn", v as PopupSettings["showOn"])} options={POPUP_SHOW_ON.map((o) => ({ value: o.value, label: o.label }))} /></div>
         {settings.showOn === "pages" && <label className="grid gap-1.5 text-sm font-medium">
           Pages (one per line)
-          <textarea rows={4} value={settings.paths.join("\n")} onChange={(e) => set("paths", e.target.value.split("\n"))} placeholder={"/newsletter\n/tools/*"} className="w-full rounded-xl border border-line bg-paper px-3 py-2 font-mono text-xs outline-none focus:border-ink" />
+          <textarea rows={4} value={settings.paths.join("\n")} onChange={(e) => set("paths", e.target.value.split("\n"))} placeholder={"/newsletter\n/blog/*"} className="w-full rounded-xl border border-line bg-paper px-3 py-2 font-mono text-xs outline-none focus:border-ink" />
           <span className="text-xs font-normal text-ink-soft">Use /* for a whole section, like /blog/*. Never shows in the console or account pages.</span>
         </label>}
         <div className="grid gap-1.5 text-sm font-medium">Who sees it<BrandSelect value={settings.audience} onChange={(v) => set("audience", v as PopupSettings["audience"])} options={POPUP_AUDIENCE.map((o) => ({ value: o.value, label: o.label }))} /></div>

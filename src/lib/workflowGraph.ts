@@ -86,9 +86,6 @@ export function workflowEventLabel(key: string): string {
 const SITE_WORKFLOW_EVENT_KEYS = [
   "contact.verified", "lead_magnet.downloaded", "newsletter.unsubscribed", "course.enrolled", "course.upgraded",
   "course.revoked", "course.completed", "course.inactivity", "payment.succeeded", "payment.failed",
-  // Submitted/reviewed/paid stay supported for existing workflows but are
-  // no longer offered: their emails are built in (directoryEmails.ts).
-  "directory_tool.published",
 ] as const;
 
 /** Email verification requested is deliberately not offered: signup and

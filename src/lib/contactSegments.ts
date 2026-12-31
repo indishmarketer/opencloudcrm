@@ -28,12 +28,6 @@ export function buildSegmentPredicate(rulesInput: unknown, parameterOffset = 1):
         rule.value,
       );
     }
-    if (rule.field === "tool_submitter") {
-      clause = boolExpression(
-        "EXISTS (SELECT 1 FROM directory_tools dt WHERE dt.submitted_by_user_id = c.user_id)",
-        rule.value,
-      );
-    }
     if (rule.field === "author_status") {
       clause = rule.value === "any"
         ? "EXISTS (SELECT 1 FROM author_applications aa WHERE aa.user_id = c.user_id)"

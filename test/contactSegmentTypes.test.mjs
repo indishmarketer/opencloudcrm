@@ -26,7 +26,7 @@ test("isValidSegmentRule validates marketing_status", () => {
 });
 
 test("isValidSegmentRule validates boolean fields", () => {
-  for (const field of ["has_account", "has_purchase", "community_member", "tool_submitter", "never_engaged"]) {
+  for (const field of ["has_account", "has_purchase", "never_engaged"]) {
     assert.equal(isValidSegmentRule({ field, operator: "equals", value: "true" }), true);
     assert.equal(isValidSegmentRule({ field, operator: "equals", value: "false" }), true);
     assert.equal(isValidSegmentRule({ field, operator: "equals", value: "yes" }), false);

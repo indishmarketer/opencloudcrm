@@ -16,8 +16,8 @@ export async function GET(req: NextRequest) {
     emailBlocks: EMAIL_BLOCK_DEFS,
     senderAddresses: SENDER_ADDRESSES,
     graphShape: {
-      nodes: [{ id: "trigger-1", type: "workflow", position: { x: 0, y: 0 }, data: { kind: "trigger", label: "Trigger", config: { triggerKey: "directory_tool.submitted" } } },
-        { id: "email-1", type: "workflow", position: { x: 320, y: 0 }, data: { kind: "email", label: "Receipt", config: { to: "{{contact.email}}", from: SENDER_ADDRESSES[0].value, contentMode: "custom", subject: "We received {{data.tool_name}}", body: "<p>Hi {{first_name}},</p><p>We received your submission.</p>", messageType: "transactional" } } }],
+      nodes: [{ id: "trigger-1", type: "workflow", position: { x: 0, y: 0 }, data: { kind: "trigger", label: "Trigger", config: { triggerKey: "contact.verified" } } },
+        { id: "email-1", type: "workflow", position: { x: 320, y: 0 }, data: { kind: "email", label: "Welcome", config: { to: "{{contact.email}}", from: SENDER_ADDRESSES[0].value, contentMode: "custom", subject: "Welcome, {{first_name}}", body: "<p>Hi {{first_name}},</p><p>Thanks for confirming your email.</p>", messageType: "transactional" } } }],
       edges: [{ id: "trigger-email", source: "trigger-1", target: "email-1" }],
     },
     notes: [

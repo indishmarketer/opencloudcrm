@@ -88,7 +88,7 @@ for (const post of posts) {
 }
 
 const claimHeavy = /\b(review|reviews|best|scam|legit|vs\.?|worth|pricing|make money|monetize|income|earn|free)\b/i;
-const staticRoutes = new Set(["/", "/about", "/apply-to-write", "/blog", "/blog/category", "/community", "/community/general", "/community/leaderboard", "/community/members", "/contact", "/courses", "/privacy", "/products", "/reviews", "/services", "/terms", "/tools"]);
+const staticRoutes = new Set(["/", "/about", "/apply-to-write", "/blog", "/blog/category", "/community", "/community/general", "/community/leaderboard", "/community/members", "/contact", "/courses", "/privacy", "/products", "/reviews", "/services", "/terms"]);
 
 for (const post of posts) {
   const wordCount = textOf(post.html || "").split(/\s+/).filter(Boolean).length;

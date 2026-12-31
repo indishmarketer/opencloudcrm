@@ -35,11 +35,9 @@ export const PUBLIC_SITE_PAGES: PublicSitePage[] = [
   { type: "page", title: "Terms and Conditions", desc: `The terms that govern use of ${SITE_NAME}.`, url: "/terms", changeFrequency: "yearly", priority: 0.2 },
   { type: "page", title: "Privacy Policy", desc: `How ${SITE_NAME} collects, uses, and protects information.`, url: "/privacy-policy", changeFrequency: "yearly", priority: 0.2 },
   { type: "page", title: "Cancellation & Refund Policy", desc: "How cancellations and refunds work for courses and digital products.", url: "/refund-policy", changeFrequency: "yearly", priority: 0.2 },
-  { type: "tool", title: "Tools directory", desc: "Browse and compare tools for indie marketers.", url: "/tools", changeFrequency: "daily", priority: 0.8 },
   // Only the landing page belongs here -- individual prompts/skills/guides
   // are dynamic DB content, registered directly in sitemap.ts (like blog
   // posts) rather than duplicated into this static list.
-  { type: "page", title: "Submit Your Tool", desc: "Submit a tool to the directory.", url: "/tools/submit", changeFrequency: "monthly", priority: 0.3 },
 ];
 
 function tokensFor(query: string) {

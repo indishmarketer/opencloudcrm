@@ -98,7 +98,7 @@ export default function ConsoleCrawlSettings() {
           </a>
         </div>
         <p className="mt-2 text-sm text-ink-soft">
-          Pages, courses, posts and the directory are already in the sitemap automatically. Add
+          Pages, courses and posts are already in the sitemap automatically. Add
           extra paths here only for pages outside those. To remove something that&apos;s already
           in there, mark that page &quot;noindex&quot; instead -- this list can&apos;t override that.
         </p>

@@ -8,8 +8,6 @@ const SECTION_SQL = (col: string) => `CASE
   WHEN ${col} = '/' THEN 'Home'
   WHEN ${col} LIKE '/blog%' OR ${col} LIKE '/author%' THEN 'Blog'
   WHEN ${col} LIKE '/courses%' OR ${col} LIKE '/account/courses%' THEN 'Courses'
-  WHEN ${col} LIKE '/tools%' THEN 'Tools directory'
-  WHEN ${col} LIKE '/servers%' THEN 'Server finder'
   WHEN ${col} LIKE '/guides%' THEN 'Free guides'
   WHEN ${col} LIKE '/newsletter%' OR ${col} LIKE '/new-newsletter%' THEN 'Newsletter'
   WHEN ${col} LIKE '/contact%' OR ${col} LIKE '/book%' THEN 'Contact & booking'

@@ -47,7 +47,6 @@ const baseNavGroups = [
     title: "Internal Tools",
     links: [
       { href: "/console/links", label: "Link shortener" },
-      { href: "/console/directory", label: "Tools directory" },
     ],
   },
   {

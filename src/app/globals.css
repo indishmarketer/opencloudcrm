@@ -282,22 +282,15 @@ body {
   }
 }
 
-/* Tools directory hero.
+/* Dark hero background.
 
    The background is drawn, not photographed: a faint grid plus two large
-   radial glows that drift across it. The owner asked for an image behind
-   the search bar that still feels premium and "not very heavy", and a
-   raster hero at this width is 150-400KB that has to decode before the
-   page looks finished. This is a few hundred bytes of CSS, composites on
-   the GPU (transform and opacity only, no layout or paint per frame), and
-   scales to any viewport without a second art file.
-
-   The logo strip underneath reuses the badge-marquee keyframes rather than
-   declaring its own, so the two never drift out of sync if one is tuned.
-   Unlike the homepage badge strip nothing depends on those logos being
-   crawlable -- they are decoration for listings that each have their own
-   page -- so the strip is aria-hidden in the markup. */
-.directory-hero-grid {
+   radial glows that drift across it. It feels premium without being
+   heavy: a raster hero at this width is 150-400KB that has to decode before
+   the page looks finished, while this is a few hundred bytes of CSS that
+   composites on the GPU (transform and opacity only, no layout or paint per
+   frame) and scales to any viewport without a second art file. */
+.hero-grid-lines {
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
@@ -306,21 +299,21 @@ body {
      reads as depth rather than as a table drawn on top of the hero. */
   mask-image: radial-gradient(120% 100% at 50% 0%, #000 35%, transparent 78%);
 }
-.directory-hero-glow {
+.hero-glow {
   position: absolute;
   border-radius: 9999px;
   filter: blur(72px);
   will-change: transform;
 }
-.directory-hero-glow-a {
+.hero-glow-a {
   top: -28%;
   left: -10%;
   width: 32rem;
   height: 32rem;
   background: rgba(255, 255, 255, 0.16);
-  animation: directory-glow-a 26s ease-in-out infinite alternate;
+  animation: hero-glow-drift-a 26s ease-in-out infinite alternate;
 }
-.directory-hero-glow-b {
+.hero-glow-b {
   right: -14%;
   bottom: -40%;
   width: 28rem;
@@ -328,37 +321,26 @@ body {
   /* A soft patch of the sky blue, so dark panels still belong to the same
      palette as the sky hero. */
   background: rgba(64, 138, 228, 0.35);
-  animation: directory-glow-b 32s ease-in-out infinite alternate;
+  animation: hero-glow-drift-b 32s ease-in-out infinite alternate;
 }
-@keyframes directory-glow-a {
+@keyframes hero-glow-drift-a {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to { transform: translate3d(14%, 18%, 0) scale(1.18); }
 }
-@keyframes directory-glow-b {
+@keyframes hero-glow-drift-b {
   from { transform: translate3d(0, 0, 0) scale(1.1); }
   to { transform: translate3d(-18%, -14%, 0) scale(0.9); }
 }
-.tool-logo-marquee {
-  display: flex;
-  width: max-content;
-  align-items: center;
-  animation: badge-marquee 70s linear infinite;
-}
-.tool-logo-marquee-viewport {
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
-}
 @media (prefers-reduced-motion: reduce) {
-  .directory-hero-glow-a,
-  .directory-hero-glow-b,
-  .tool-logo-marquee {
+  .hero-glow-a,
+  .hero-glow-b {
     animation: none;
   }
 }
 
 /* Homepage hero.
 
-   Reuses the directory hero's grid+glow panel (see above) for the dark
+   Reuses the dark hero's grid+glow panel (see above) for the dark
    background itself. These two are specific to the homepage: a soft white
    halo behind the portrait photo (the owner asked for a glow "behind the
    image too"), and a one-shot fade-up on the headline/subhead/CTA on first
@@ -480,7 +462,6 @@ body {
    the left; an outline button fills with the accent and its label flips
    to the accent's readable colour. */
 .btn-slide,
-.sf-button-primary,
 .btn-slide-outline {
   position: relative;
   isolation: isolate;
@@ -488,7 +469,6 @@ body {
   transition: color 0.35s ease, border-color 0.35s ease;
 }
 .btn-slide::before,
-.sf-button-primary::before,
 .btn-slide-outline::before {
   content: "";
   position: absolute;
@@ -499,11 +479,9 @@ body {
   transform-origin: left center;
   transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1);
 }
-.btn-slide::before,
-.sf-button-primary::before { background: #0e2c5e; }
+.btn-slide::before { background: #0e2c5e; }
 .btn-slide-outline::before { background: var(--accent); }
 .btn-slide:hover::before,
-.sf-button-primary:hover::before,
 .btn-slide:focus-visible::before,
 .btn-slide-outline:hover::before,
 .btn-slide-outline:focus-visible::before { transform: scaleX(1); }
@@ -994,23 +972,3 @@ body {
   }
 }
 
-/* Subtle attention glow on the "+ Submit a Tool" CTA button in the tools
-   directory filter bar so it stands out without blinking constantly. */
-@keyframes submit-tool-attention {
-  0%, 15%, 45%, 100% {
-    box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
-    transform: translateY(0);
-  }
-  30% {
-    box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
-    transform: translateY(-1px);
-  }
-}
-.submit-tool-attention {
-  animation: submit-tool-attention 4.2s ease-in-out 1.5s infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .submit-tool-attention {
-    animation: none;
-  }
-}

@@ -58,7 +58,6 @@ import {
   type Props,
 } from "@/components/pageBlocks/blockViews";
 import BlockTypePicker from "@/components/pageEditor/BlockTypePicker";
-import { DirectoryResultsBlock } from "@/components/DirectoryBlocks";
 
 const NESTABLE_DEFS = BLOCK_DEFS.filter((d) => d.nestable && !d.deprecated);
 
@@ -110,8 +109,6 @@ export function renderLiveBlock(
       return <IconBlock props={props} editableText={inlineEdit} />;
     case "row":
       return <RowBlock props={props} renderColumn={renderColumn} />;
-    case "directoryResults":
-      return <DirectoryResultsBlock props={props} />;
     case "cards":
       return <CardsBlock props={props} />;
     case "split":
@@ -505,7 +502,7 @@ export function NestedElementFrame({
   );
 }
 
-export function AddElementButton({ onAdd, directory = false }: { onAdd: (type: string) => void; directory?: boolean }) {
+export function AddElementButton({ onAdd }: { onAdd: (type: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -534,7 +531,7 @@ export function AddElementButton({ onAdd, directory = false }: { onAdd: (type: s
       {open && (
         <BlockTypePicker
           title="Add element"
-          defs={NESTABLE_DEFS.filter((def) => directory || def.category !== "Directory")}
+          defs={NESTABLE_DEFS}
           onPick={(type) => {
             onAdd(type);
             setOpen(false);

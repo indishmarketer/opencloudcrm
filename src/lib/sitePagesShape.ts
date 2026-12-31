@@ -4,7 +4,7 @@
 
 import { safeImageUrl, type PageBlock } from "@/lib/pageBlocks";
 
-export type PageKind = "page" | "course" | "tool";
+export type PageKind = "page" | "course";
 export type PageStatus = "draft" | "published";
 
 /** What visitors see: frozen on Publish. */

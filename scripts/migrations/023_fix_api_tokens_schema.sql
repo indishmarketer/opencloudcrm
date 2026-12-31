@@ -1,7 +1,7 @@
 -- api_tokens already existed in production from an earlier, unrelated
 -- newsletter-token feature (id, name, token, scope default 'newsletter:send',
 -- created_at, last_used_at). Migration 021's CREATE TABLE IF NOT EXISTS
--- silently no-opped against it, so the directory API-key code (label,
+-- silently no-opped against it, so the API-key code (label,
 -- token_hash, key_prefix, revoked_at) was inserting into columns that
 -- never existed. No code reads the old name/token/scope='newsletter:send'
 -- columns (grep-verified), so this just adds what's missing and relaxes

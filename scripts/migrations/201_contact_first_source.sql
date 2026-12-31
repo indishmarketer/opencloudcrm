@@ -27,7 +27,6 @@ WITH first_activity AS (
       WHEN source LIKE 'meeting%' THEN 'meeting'
       WHEN source LIKE 'webinar%' THEN 'webinar'
       WHEN source IN ('course_enrollments', 'courses') THEN 'course'
-      WHEN source = 'directory_tools' THEN 'tool_submission'
       WHEN source = 'author_applications' THEN 'author'
       WHEN source IN ('payment_claims', 'razorpay_failed_payments') THEN 'payment'
       WHEN source = 'review_submissions' THEN 'review'

@@ -5,7 +5,6 @@ import { verifyPaypalPurchaseToken } from "@/lib/paypalPurchaseToken";
 import { grantCoursePurchase } from "@/lib/coursePurchaseGrant";
 import { resolvePurchase } from "@/lib/paymentOrders";
 import { raiseAlert } from "@/lib/systemAlerts";
-import { getDirectoryListingOrder, settleDirectoryListingPayment } from "@/lib/directoryListingPayments";
 
 export async function POST(req: NextRequest) {
   const declaredLength = Number(req.headers.get("content-length") || 0);
@@ -91,25 +90,6 @@ export async function POST(req: NextRequest) {
   const orderId = typeof resource.supplementary_data?.related_ids?.order_id === "string"
     ? resource.supplementary_data.related_ids.order_id
     : null;
-  if (captureId && orderId) {
-    const listingOrder = await getDirectoryListingOrder("paypal", orderId);
-    if (listingOrder) {
-      const amountValue = resource.amount?.value;
-      const amountMinor = typeof amountValue === "string" && /^\d+(?:\.\d{1,2})?$/.test(amountValue)
-        ? Math.round(Number(amountValue) * 100)
-        : 0;
-      const outcome = await settleDirectoryListingPayment({
-        provider: "paypal",
-        providerOrderId: orderId,
-        paymentReference: captureId,
-        amountMinor,
-        currency: typeof resource.amount?.currency_code === "string" ? resource.amount.currency_code : null,
-      });
-      if (outcome === "mismatch") return NextResponse.json({ error: "Directory listing amount or order mismatch." }, { status: 400 });
-      if (outcome === "unmatched") return NextResponse.json({ error: "Directory listing order not found." }, { status: 404 });
-      return NextResponse.json({ ok: true, result: outcome });
-    }
-  }
   // payment_orders first (never expires, so a webhook PayPal retries days
   // later still matches), then the 2h signed token for older orders.
   const token = verifyPaypalPurchaseToken(resource.custom_id);

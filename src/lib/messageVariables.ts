@@ -34,12 +34,6 @@ export const EMAIL_ATTRIBUTES: MessageVariable[] = [
     ["total_lessons", "Total lessons"], ["current_module", "Current module"], ["current_lesson", "Next lesson"],
   ].map(([token, label]) => ({ token: `data.${token}`, label, group: "Courses" })),
   ...[
-    ["tool_id", "Tool ID"], ["tool_name", "Tool name"], ["website_url", "Tool website"],
-    ["tool_url", "Published tool link"], ["edit_url", "Edit submission link"],
-    ["manage_url", "Manage tools link"], ["payment_url", "Listing payment link"],
-    ["pricing_type", "Tool pricing"], ["status", "Review status"], ["note", "Review note"],
-  ].map(([token, label]) => ({ token: `data.${token}`, label, group: "Tools" })),
-  ...[
     ["amount", "Payment amount"], ["currency", "Payment currency"], ["method", "Payment method"],
     ["payment_id", "Payment ID"], ["order_id", "Order ID"], ["failure_code", "Payment failure code"],
   ].map(([token, label]) => ({ token: `data.${token}`, label, group: "Payments" })),

@@ -3,7 +3,6 @@ import { notFound, redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import { getPageById } from "@/lib/sitePages";
 import SitePageView from "@/components/pageBlocks/SitePageView";
-import ToolsDirectoryContent from "@/components/ToolsDirectoryContent";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Preview", robots: { index: false, follow: false } };
@@ -18,7 +17,7 @@ export default async function PagePreview({ params }: { params: Promise<{ id: st
       <div className="sticky top-[65px] z-40 bg-amber-100 px-6 py-2 text-center text-sm text-amber-900">
         Preview of unpublished changes. Visitors still see the last published version.
       </div>
-      {page.path === "/tools" ? <ToolsDirectoryContent blocks={page.blocks} /> : <SitePageView
+      <SitePageView
         page={page}
         builtIn={(
           <div className="mx-auto max-w-6xl px-6 py-10">
@@ -27,7 +26,7 @@ export default async function PagePreview({ params }: { params: Promise<{ id: st
             </div>
           </div>
         )}
-      />}
+      />
     </>
   );
 }

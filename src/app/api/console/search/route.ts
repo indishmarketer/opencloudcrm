@@ -23,10 +23,6 @@ export async function GET(request: Request) {
        ORDER BY updated_at DESC LIMIT 8`, [pattern]),
     pool.query<{ id: number; title: string }>(
       "SELECT id, title FROM courses WHERE title ILIKE $1 ORDER BY created_at DESC LIMIT 6", [pattern]),
-    pool.query<{ slug: string; name: string; tagline: string | null }>(
-      "SELECT slug, name, tagline FROM directory_tools WHERE concat_ws(' ', name, tagline, slug) ILIKE $1 ORDER BY name LIMIT 6", [pattern]),
-    pool.query<{ id: number; name: string; slug: string }>(
-      "SELECT id, name, slug FROM directory_categories WHERE concat_ws(' ', name, slug) ILIKE $1 ORDER BY sort_order, name LIMIT 5", [pattern]),
     pool.query<{ id: number; label: string; scopes: string[] }>(
       "SELECT id, label, scopes FROM api_tokens WHERE concat_ws(' ', label, array_to_string(scopes, ' ')) ILIKE $1 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 4", [pattern]),
     pool.query<{ key: string; label: string; category: string }>(
@@ -52,14 +48,12 @@ export async function GET(request: Request) {
     results.push({ title: contact.name || contact.email, href: `/console/contacts/c-${contact.id}`, section: "Contact", detail: [contact.email, contact.phone].filter(Boolean).join(" · ") });
   }
   for (const course of rows(1) as { id: number; title: string }[]) results.push({ title: course.title, href: `/console/courses/${course.id}`, section: "Course" });
-  for (const tool of rows(2) as { slug: string; name: string; tagline: string | null }[]) results.push({ title: tool.name, href: `/console/directory?tab=tools`, section: "Directory tool", detail: tool.tagline || tool.slug });
-  for (const category of rows(3) as { id: number; name: string; slug: string }[]) results.push({ title: category.name, href: "/console/directory?tab=categories", section: "Directory category", detail: category.slug });
-  for (const token of rows(4) as { id: number; label: string; scopes: string[] }[]) results.push({ title: token.label, href: "/console/api-tokens", section: "API token", detail: token.scopes.join(", ") });
-  for (const template of rows(5) as { key: string; label: string; category: string }[]) results.push({ title: template.label, href: "/console/email/library", section: "Email template", detail: template.category });
-  for (const campaign of rows(6) as { id: number; subject: string; status: string }[]) results.push({ title: campaign.subject, href: `/console/email/campaigns/${campaign.id}`, section: "Email campaign", detail: campaign.status });
-  for (const workflow of rows(7) as { id: number; name: string }[]) results.push({ title: workflow.name, href: `/console/workflows/${workflow.id}`, section: "Workflow" });
-  for (const application of rows(8) as { id: number; name: string; email: string; status: string }[]) results.push({ title: application.name || application.email, href: "/console/blog/applications", section: "Author application", detail: application.status });
-  for (const meetingType of rows(9) as { id: number; name: string; slug: string }[]) results.push({ title: meetingType.name, href: "/console/meetings/types", section: "Meeting type", detail: meetingType.slug });
+  for (const token of rows(2) as { id: number; label: string; scopes: string[] }[]) results.push({ title: token.label, href: "/console/api-tokens", section: "API token", detail: token.scopes.join(", ") });
+  for (const template of rows(3) as { key: string; label: string; category: string }[]) results.push({ title: template.label, href: "/console/email/library", section: "Email template", detail: template.category });
+  for (const campaign of rows(4) as { id: number; subject: string; status: string }[]) results.push({ title: campaign.subject, href: `/console/email/campaigns/${campaign.id}`, section: "Email campaign", detail: campaign.status });
+  for (const workflow of rows(5) as { id: number; name: string }[]) results.push({ title: workflow.name, href: `/console/workflows/${workflow.id}`, section: "Workflow" });
+  for (const application of rows(6) as { id: number; name: string; email: string; status: string }[]) results.push({ title: application.name || application.email, href: "/console/blog/applications", section: "Author application", detail: application.status });
+  for (const meetingType of rows(7) as { id: number; name: string; slug: string }[]) results.push({ title: meetingType.name, href: "/console/meetings/types", section: "Meeting type", detail: meetingType.slug });
 
   for (const post of await getUnpublishedDrafts()) {
     if (`${post.title} ${post.slug} ${post.category}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())) {

@@ -192,22 +192,6 @@ CREATE TRIGGER trg_contact_forum_post AFTER INSERT ON forum_posts FOR EACH ROW E
 DROP TRIGGER IF EXISTS trg_contact_forum_comment ON forum_comments;
 CREATE TRIGGER trg_contact_forum_comment AFTER INSERT ON forum_comments FOR EACH ROW EXECUTE FUNCTION sync_user_activity('community_comment');
 
-CREATE OR REPLACE FUNCTION sync_tool_submission_activity() RETURNS trigger AS $$
-DECLARE synced_contact_id BIGINT;
-BEGIN
-  IF NEW.submitted_by_user_id IS NULL THEN RETURN NEW; END IF;
-  SELECT id INTO synced_contact_id FROM contacts WHERE user_id = NEW.submitted_by_user_id LIMIT 1;
-  IF synced_contact_id IS NOT NULL THEN
-    INSERT INTO contact_activities (contact_id, activity_type, source, source_record_id, occurred_at)
-    VALUES (synced_contact_id, 'tool_submitted', 'directory_tools', NEW.id::text, NEW.created_at)
-    ON CONFLICT DO NOTHING;
-  END IF;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-DROP TRIGGER IF EXISTS trg_contact_tool_submission ON directory_tools;
-CREATE TRIGGER trg_contact_tool_submission AFTER INSERT ON directory_tools FOR EACH ROW EXECUTE FUNCTION sync_tool_submission_activity();
-
 -- Backfill the generic timeline for existing user-linked records.
 INSERT INTO contact_activities (contact_id, activity_type, source, source_record_id, occurred_at)
 SELECT c.id, 'account_created', 'users', u.id::text, u.created_at FROM users u JOIN contacts c ON c.user_id = u.id ON CONFLICT DO NOTHING;
@@ -229,8 +213,6 @@ INSERT INTO contact_activities (contact_id, activity_type, source, source_record
 SELECT c.id, 'community_membership', 'community_memberships', cm.id::text, cm.created_at FROM community_memberships cm JOIN contacts c ON c.user_id = cm.user_id ON CONFLICT DO NOTHING;
 INSERT INTO contact_activities (contact_id, activity_type, source, source_record_id, occurred_at)
 SELECT c.id, 'author_application', 'author_applications', aa.id::text, aa.created_at FROM author_applications aa JOIN contacts c ON c.user_id = aa.user_id ON CONFLICT DO NOTHING;
-INSERT INTO contact_activities (contact_id, activity_type, source, source_record_id, occurred_at)
-SELECT c.id, 'tool_submitted', 'directory_tools', dt.id::text, dt.created_at FROM directory_tools dt JOIN contacts c ON c.user_id = dt.submitted_by_user_id ON CONFLICT DO NOTHING;
 INSERT INTO contact_activities (contact_id, activity_type, source, source_record_id, occurred_at)
 SELECT c.id, 'review_submitted', 'review_submissions', rs.id::text, rs.created_at FROM review_submissions rs JOIN contacts c ON c.user_id = rs.user_id ON CONFLICT DO NOTHING;
 INSERT INTO contact_activities (contact_id, activity_type, source, source_record_id, occurred_at)

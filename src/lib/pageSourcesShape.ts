@@ -45,7 +45,6 @@ export function hardcodedPageSource(input: string | null | undefined): string {
   if (/^\/newsletter(?:\/|$)/.test(path)) return "Newsletter";
   if (/^\/contact(?:\/|$)/.test(path)) return "Contact page";
   if (/^\/(?:guide|guides)(?:\/|$)/.test(path)) return "Free guide";
-  if (/^\/(?:directory|tools)(?:\/|$)/.test(path)) return "Tools directory";
   if (/^\/community(?:\/|$)/.test(path)) return "Community";
   if (/^\/reviews?(?:\/|$)/.test(path)) return "Reviews";
   if (/^\/(?:signup|auth)(?:\/|$)/.test(path)) return ACCOUNT_SOURCE_LABEL;
@@ -60,7 +59,6 @@ export const HARDCODED_PAGE_SOURCES = [
   { path: MEETING_SOURCE_PATH, label: "Meeting booking" },
   { path: "/newsletter", label: "Newsletter" },
   { path: "/contact", label: "Contact page" },
-  { path: "/directory", label: "Tools directory" },
   { path: "/community", label: "Community" },
   { path: "/reviews", label: "Reviews" },
 ] as const;

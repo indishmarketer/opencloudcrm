@@ -75,20 +75,6 @@ export default async function AccountPage({
           )
         ).rows
       : [];
-  const listingPayments = activeTab === "settings"
-    ? (
-        await pool.query(
-          `SELECT id, name, paid_amount_cents, paid_currency, paid_at, payment_reference
-           FROM directory_tools
-           WHERE submitted_by_user_id = $1 AND paid_at IS NOT NULL
-           ORDER BY paid_at DESC`,
-          [session.userId],
-        )
-      ).rows
-    : [];
-  const toolCount = (
-    await pool.query("SELECT count(*)::int AS n FROM directory_tools WHERE submitted_by_user_id = $1", [session.userId])
-  ).rows[0].n as number;
   // Counts for the My stuff hub. Each is cheap and they run together, so
   // the hub can show a real number or a real empty state rather than
   // hiding a section that happens to be empty, which is what made it
@@ -227,25 +213,6 @@ export default async function AccountPage({
             <div className="rounded-2xl border border-line bg-paper-soft p-6">
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-medium">Directory Tools</h3>
-                  <p className="mt-1 text-sm text-ink-soft">
-                    {toolCount === 0
-                      ? `Submit and feature your tool in the ${SITE_NAME} directory.`
-                      : `${toolCount} submitted listing${toolCount === 1 ? "" : "s"}`}
-                  </p>
-                </div>
-                <Link
-                  href={toolCount > 0 ? "/account/tools" : "/tools/submit"}
-                  className="shrink-0 whitespace-nowrap rounded-full border border-line px-4 py-2 text-xs font-medium transition-colors hover:border-ink hover:bg-paper"
-                >
-                  {toolCount > 0 ? "Manage tools" : "Submit a tool"}
-                </Link>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-paper-soft p-6">
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0 flex-1">
                   <h3 className="font-medium">Guest Writing</h3>
                   <p className="mt-1 text-sm text-ink-soft">
                     {authorSlug
@@ -357,29 +324,6 @@ export default async function AccountPage({
                     </li>
                   ))}
                 </ul>
-              )}
-              {listingPayments.length > 0 && (
-                <div className="mt-4 border-t border-line pt-4">
-                  <p className="text-sm font-medium">Directory listings</p>
-                  <ul className="mt-2 divide-y divide-line">
-                    {listingPayments.map((listing) => (
-                      <li key={listing.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
-                        <div className="min-w-0">
-                          <p className="font-medium">{listing.name} directory listing</p>
-                          <p className="mt-0.5 break-all text-xs text-ink-soft">
-                            {new Date(listing.paid_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                            {listing.payment_reference ? ` · Ref ${listing.payment_reference}` : ""}
-                          </p>
-                        </div>
-                        <p className="font-medium">
-                          {listing.paid_currency === "INR"
-                            ? `₹${(Number(listing.paid_amount_cents) / 100).toLocaleString("en-IN")}`
-                            : `$${(Number(listing.paid_amount_cents) / 100).toFixed(2)}`}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               )}
             </div>
 

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { SITE_NAME } from "@/config/brand";
-import { renderDirectoryOgCard } from "@/lib/toolsOgImage";
+import { renderOgCard } from "@/lib/ogCard";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const badge = (searchParams.get("badge") || "").trim().slice(0, 48);
   const dark = searchParams.get("theme") !== "light";
 
-  const response = renderDirectoryOgCard({
+  const response = renderOgCard({
     eyebrow,
     title,
     subtitle: subtitle || undefined,

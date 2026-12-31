@@ -16,7 +16,7 @@ import { isRetiredPublicPath } from "@/lib/retiredFeatures";
 /** Built-in routes with their own page-builder row -- excluded from the
  * sitemap (the hub and everything under it) whenever the owner has taken
  * that page offline. */
-const MANAGED_PAGE_PREFIXES = ["/courses", "/reviews", "/tools", "/newsletter"];
+const MANAGED_PAGE_PREFIXES = ["/courses", "/reviews", "/newsletter"];
 
 async function safePart<T>(name: string, read: () => Promise<T>, fallback: T): Promise<T> {
   try {
@@ -99,51 +99,6 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.4,
   }));
 
-  const directoryCategories = await safeRows<{ slug: string }>("tool categories",
-    "SELECT c.slug FROM directory_categories c WHERE EXISTS (SELECT 1 FROM directory_tools t WHERE t.category_id = c.id AND t.status = 'published')"
-  );
-  const toolCategoryRoutes: MetadataRoute.Sitemap = directoryCategories.map((c) => ({
-    url: `${BASE_URL}/tools/${c.slug}`,
-    changeFrequency: "weekly",
-    priority: 0.6,
-  }));
-
-  const tools = await safeRows<{ slug: string; category_slug: string; updated_at: string; featured?: boolean }>("tools",
-    "SELECT t.slug, c.slug AS category_slug, t.updated_at, t.featured FROM directory_tools t JOIN directory_categories c ON c.id = t.category_id WHERE t.status = 'published' ORDER BY t.featured DESC, t.name ASC"
-  );
-  const toolRoutes: MetadataRoute.Sitemap = tools.map((t) => ({
-    url: `${BASE_URL}/tools/${t.category_slug}/${t.slug}`,
-    lastModified: new Date(t.updated_at),
-    changeFrequency: "monthly",
-    priority: 0.7,
-  }));
-
-  // Head-to-head tool comparison pages for every pair within each category
-  // (capped at top 15 per category so sitemap stays compact if a category grows).
-  const toolsByCategory = new Map<string, typeof tools>();
-  for (const t of tools) {
-    const list = toolsByCategory.get(t.category_slug) || [];
-    if (list.length < 15) {
-      list.push(t);
-      toolsByCategory.set(t.category_slug, list);
-    }
-  }
-  const toolCompareRoutes: MetadataRoute.Sitemap = [...toolsByCategory.entries()].flatMap(([catSlug, list]) => {
-    if (list.length < 2) return [];
-    const pairs: MetadataRoute.Sitemap = [];
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        const pair = [list[i].slug, list[j].slug].sort();
-        pairs.push({
-          url: `${BASE_URL}/tools/${catSlug}/compare?tools=${pair.map(encodeURIComponent).join(",")}`,
-          changeFrequency: "weekly",
-          priority: 0.5,
-        });
-      }
-    }
-    return pairs;
-  });
-
   // /book/[slug] is the one meetings page meant to be found by search --
   // /book/manage/* (self-service reschedule/cancel) is intentionally
   // excluded here and disallowed in robots.ts, since it's only ever reached
@@ -180,9 +135,6 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     ...categoryRoutes,
     ...reviewerRoutes,
     ...authorRoutes,
-    ...toolCategoryRoutes,
-    ...toolRoutes,
-    ...toolCompareRoutes,
     ...meetingTypeRoutes,
     ...extraRoutes,
   ];

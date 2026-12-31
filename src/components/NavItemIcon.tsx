@@ -10,12 +10,10 @@ import {
   Mail,
   MessageCircle,
   PenTool,
-  PlusCircle,
   Server,
   Star,
   Terminal,
   UserPlus,
-  Wrench,
 } from "lucide-react";
 
 /** Maps a navigation link href/label to a clean Lucide icon for the desktop mega-menu. */
@@ -26,8 +24,6 @@ export default function NavItemIcon({ href, label }: { href: string; label: stri
 
   if (path.startsWith("/login")) return <LogIn className={cls} aria-hidden="true" />;
   if (path.startsWith("/signup")) return <UserPlus className={cls} aria-hidden="true" />;
-  if (path.startsWith("/tools/submit")) return <PlusCircle className={cls} aria-hidden="true" />;
-  if (path.startsWith("/tools")) return <Wrench className={cls} aria-hidden="true" />;
   if (path.startsWith("/guides")) return <Terminal className={cls} aria-hidden="true" />;
   if (path.startsWith("/courses")) return <GraduationCap className={cls} aria-hidden="true" />;
   if (path.startsWith("/blog")) return <BookOpen className={cls} aria-hidden="true" />;

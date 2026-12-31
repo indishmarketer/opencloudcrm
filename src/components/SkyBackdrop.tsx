@@ -1,5 +1,5 @@
 /** Moving-cloud sky for page covers (section rows set to the "Sky with
- * clouds" pattern, the /servers covers, the tool submission hero). Put it as
+ * clouds" pattern and page header covers). Put it as
  * the first child of an element with the `sky-panel` class; styles live in
  * globals.css (.sky-panel / .sky-*).
  *

@@ -46,13 +46,12 @@ const DYNAMIC_SOURCES: WhatsAppVariableSource[] = [
 
 /** The editor's dynamic CRM fields plus live internal content. Search/filter is
  * done in the editor, while the list itself always reflects current published
- * records so future courses, posts, tools, guides, and prompts appear
+ * records so future courses, posts, guides, and prompts appear
  * without a code change. Realistic example values are pre-calculated for each
  * source so template submission to Meta is immediate and requires zero manual typing. */
 export async function listWhatsAppVariableSources(): Promise<WhatsAppVariableSource[]> {
-  const [courses, tools, guides, posts, sampleContactRes, sampleMeetingRes] = await Promise.all([
+  const [courses, guides, posts, sampleContactRes, sampleMeetingRes] = await Promise.all([
     pool.query<{ id: number; title: string; slug: string }>("SELECT id, title, slug FROM courses WHERE published = true ORDER BY title"),
-    pool.query<{ id: number; name: string; slug: string; category_slug: string }>("SELECT t.id, t.name, t.slug, c.slug AS category_slug FROM directory_tools t JOIN directory_categories c ON c.id = t.category_id WHERE t.status = 'published' ORDER BY t.name"),
     pool.query<{ id: number; title: string; file_url: string }>("SELECT id, title, file_url FROM guide_documents ORDER BY title"),
     getPublicPosts(),
     pool.query<{ name: string | null; email: string | null; phone: string | null; country: string | null }>(
@@ -117,10 +116,6 @@ export async function listWhatsAppVariableSources(): Promise<WhatsAppVariableSou
   for (const row of posts) {
     options.push({ key: `resource.blog.${row.slug}.title`, label: row.title, group: "Blog posts · title", value: row.title, exampleValue: row.title, kind: "resource" });
     options.push({ key: `resource.blog.${row.slug}.link`, label: row.title, group: "Blog posts · links", value: `${SITE_URL}/blog/${row.slug}`, exampleValue: `${SITE_URL}/blog/${row.slug}`, kind: "resource" });
-  }
-  for (const row of tools.rows) {
-    options.push({ key: `resource.tool.${row.id}.title`, label: row.name, group: "Tools · title", value: row.name, exampleValue: row.name, kind: "resource" });
-    options.push({ key: `resource.tool.${row.id}.link`, label: row.name, group: "Tools · links", value: `${SITE_URL}/tools/${row.category_slug}/${row.slug}`, exampleValue: `${SITE_URL}/tools/${row.category_slug}/${row.slug}`, kind: "resource" });
   }
   for (const row of guides.rows) {
     options.push({ key: `resource.guide.${row.id}.title`, label: row.title, group: "Guides · title", value: row.title, exampleValue: row.title, kind: "resource" });

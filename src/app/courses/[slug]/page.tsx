@@ -21,7 +21,7 @@ import { SITE_NAME, OG_LOCALE } from "@/config/brand";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import { isKnownImageHost } from "@/lib/liveImageHost";
 import { getPublishedPage } from "@/lib/sitePages";
-import { metaFromDescription } from "@/lib/directoryFields";
+import { metaFromDescription } from "@/lib/metaDescription";
 
 export async function generateMetadata({
   params,

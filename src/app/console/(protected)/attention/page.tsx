@@ -38,8 +38,7 @@ export default async function ConsoleAttentionPage() {
         )}
       </h1>
       <p className="mt-2 text-sm text-ink-soft">
-        Everything waiting on you: tools submitted to the directory, new reviews, people applying to
-        write, WhatsApp messages, and anything that failed. Opening one marks it seen, which only
+        Everything waiting on you: new reviews, people applying to write, WhatsApp messages, and anything that failed. Opening one marks it seen, which only
         clears the count. It stays on this list until you mark it done.
       </p>
 

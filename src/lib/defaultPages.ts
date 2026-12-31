@@ -7,14 +7,13 @@
  * from Console -> Pages (or imports its own pages file).
  *
  * BUILT_IN_PAGES are app routes that have their own functionality (the
- * course list, the tools directory, the legal pages...). They render these
- * default sections until someone edits them; most use a "builtIn" marker
- * for route content, while the tools directory uses editable sections.
+ * course list, the blog, the legal pages...). They render these
+ * default sections until someone edits them, using a "builtIn" marker
+ * for route content.
  * Editing creates a row; "Reset to
  * default" deletes it again. They can't be deleted, only reset. */
 
 import type { PageBlock } from "@/lib/pageBlocks";
-import { directoryPageBlocks } from "@/lib/directoryPageBlocks";
 import type { PageSnapshot } from "@/lib/sitePagesShape";
 
 const SECTION = { background: "default", spacing: "normal", anchor: "" };
@@ -73,7 +72,6 @@ export const STARTER_PAGES: DefaultPage[] = [
         style: "outline",
         items: [
           card("Courses", "Training your customers can take at their own pace.", "/courses", "Explore courses"),
-          card("Tools directory", "A curated directory of useful tools.", "/tools", "Browse tools"),
         ],
       }),
       block("home-how", "workflowDemo", { heading: "How it works", text: "A short line on how you work with customers." }),
@@ -138,7 +136,7 @@ export const BUILT_IN_PAGES: DefaultPage[] = [
   }),
   page("/blog", "Blog", {
     metaTitle: "Blog",
-    metaDescription: "Practical guides on AI, marketing and automation from {{site_name}}, plus honest reviews of the tools and servers we test ourselves.",
+    metaDescription: "Practical guides on AI, marketing and automation from {{site_name}}, plus honest reviews of the AI tools we test ourselves.",
     blocks: [
       block("blog-header", "pageHeader", { eyebrow: "", heading: "Blog", text: "Guides, tips and updates.", align: "left", spacing: "compact" }),
       block("blog-list", "builtIn"),
@@ -162,13 +160,6 @@ export const BUILT_IN_PAGES: DefaultPage[] = [
         ],
       }),
       block("reviews-cta", "cta", { heading: "Ready to become our next success story?", text: "", buttonLabel: "Get in touch", buttonHref: "/contact", secondaryLabel: "", secondaryHref: "", style: "card" }),
-    ],
-  }),
-  page("/tools", "Tools directory", {
-    metaTitle: "Tools & Software Directory",
-    blocks: [
-      block("tools-header", "pageHeader", { eyebrow: "", heading: "Tools directory", text: "A curated directory of useful tools.", align: "left", spacing: "compact" }),
-      ...directoryPageBlocks(),
     ],
   }),
   page("/newsletter", "Newsletter", {

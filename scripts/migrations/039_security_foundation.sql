@@ -1,5 +1,4 @@
--- Security hardening: least-privilege directory tokens and shared rate limits.
-UPDATE api_tokens SET scope = 'directory:submit' WHERE scope = 'directory:write';
+-- Security hardening: shared rate limits.
 
 CREATE TABLE IF NOT EXISTS rate_limits (
   key TEXT PRIMARY KEY,

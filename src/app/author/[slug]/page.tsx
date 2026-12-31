@@ -9,7 +9,7 @@ import { getPublicPosts } from "@/lib/blogPosts";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_URL } from "@/lib/liveSiteUrl";
 import AuthorSocialLinks from "@/components/SocialIcon";
-import { metaFromDescription } from "@/lib/directoryFields";
+import { metaFromDescription } from "@/lib/metaDescription";
 
 const PER_PAGE = 12;
 

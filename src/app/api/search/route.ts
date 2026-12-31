@@ -15,7 +15,7 @@ const QUERY_LIMIT = 12;
 /** Built-in routes with their own page-builder row -- a search result
  * under one of these is hidden whenever the owner has taken that page
  * offline, same as any other unpublished page's results would be. */
-const MANAGED_PAGE_PREFIXES = ["/courses", "/reviews", "/tools", "/newsletter"];
+const MANAGED_PAGE_PREFIXES = ["/courses", "/reviews", "/newsletter"];
 
 async function offlineManagedPrefixes(): Promise<string[]> {
   const checks = await Promise.all(MANAGED_PAGE_PREFIXES.map(async (p) => ((await getPublishedPage(p)) ? null : p)));
@@ -37,20 +37,11 @@ export async function GET(request: Request) {
 
   // Only records that have a public page are queried. Console, account,
   // checkout, and token-only URLs are deliberately absent.
-  const [courses, tools, meetingTypes] = await Promise.all([
+  const [courses, meetingTypes] = await Promise.all([
     pool.query(
       `SELECT slug, title, COALESCE(subtitle, description) AS description
        FROM courses
        WHERE published = true AND concat_ws(' ', title, subtitle, description, slug) ILIKE $1
-       LIMIT ${QUERY_LIMIT}`,
-      [pattern],
-    ),
-    pool.query(
-      `SELECT t.slug, t.name, COALESCE(t.tagline, t.description) AS description, c.slug AS category_slug
-       FROM directory_tools t
-       JOIN directory_categories c ON c.id = t.category_id
-       WHERE t.status = 'published'
-         AND concat_ws(' ', t.name, t.tagline, t.description, t.slug, c.slug) ILIKE $1
        LIMIT ${QUERY_LIMIT}`,
       [pattern],
     ),
@@ -65,7 +56,6 @@ export async function GET(request: Request) {
 
   const databaseResults: SearchResult[] = [
     ...courses.rows.map((row) => ({ type: "course", title: row.title, desc: row.description, url: `/courses/${row.slug}` })),
-    ...tools.rows.map((row) => ({ type: "tool", title: row.name, desc: row.description, url: `/tools/${row.category_slug}/${row.slug}` })),
     ...meetingTypes.rows.map((row) => ({ type: "booking", title: row.name, desc: row.description, url: `/book/${row.slug}` })),
   ];
 

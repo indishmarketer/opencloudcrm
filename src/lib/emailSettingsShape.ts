@@ -20,7 +20,6 @@ export const SENDER_PURPOSES = [
   { key: "transactional", label: "Transactional (account, security, receipts)" },
   { key: "marketing", label: "Marketing (campaigns, newsletters)" },
   { key: "courses", label: "Courses" },
-  { key: "directory", label: "Tools directory" },
   { key: "reviews", label: "Reviews" },
 ] as const;
 export type SenderPurpose = (typeof SENDER_PURPOSES)[number]["key"];
@@ -33,7 +32,7 @@ export type EmailSettings = {
   senders: Record<SenderPurpose, string>;
 };
 
-const EMPTY_SENDERS: Record<SenderPurpose, string> = { transactional: "", marketing: "", courses: "", directory: "", reviews: "" };
+const EMPTY_SENDERS: Record<SenderPurpose, string> = { transactional: "", marketing: "", courses: "", reviews: "" };
 export const EMPTY_EMAIL_SETTINGS: EmailSettings = { sendingDomain: "", usernames: ["support"], senders: { ...EMPTY_SENDERS } };
 
 const USERNAME_RE = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$/;

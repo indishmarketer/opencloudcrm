@@ -13,7 +13,6 @@ export default async function ConsoleHome() {
     leadsQuery,
     usersQuery,
     recentSignupsQuery,
-    toolsQuery,
     emailQuery,
     coursesQuery,
     guidesQuery,
@@ -57,14 +56,6 @@ export default async function ConsoleHome() {
       FROM users 
       ORDER BY created_at DESC 
       LIMIT 6
-    `),
-    // 6. Tools Directory Stats
-    pool.query(`
-      SELECT
-        COUNT(*)::int AS total,
-        COUNT(*) FILTER (WHERE status = 'published')::int AS published,
-        COUNT(*) FILTER (WHERE status = 'pending')::int AS pending
-      FROM directory_tools
     `),
     // 7. Email Stats
     pool.query(`
@@ -157,7 +148,6 @@ export default async function ConsoleHome() {
   const sales = salesQuery.rows[0] || { sales_count: 0, revenue_inr: 0, revenue_usd: 0, paying_customers: 0 };
   const leads = leadsQuery.rows[0] || { total_leads: 0, newsletter_subscribers: 0 };
   const users = usersQuery.rows[0] || { total_users: 0, new_7d: 0 };
-  const tools = toolsQuery.rows[0] || { total: 0, published: 0, pending: 0 };
   const emails = emailQuery.rows[0] || { active_flows: 0, sent_30d: 0, queued: 0 };
   const courses = coursesQuery.rows[0] || { total_courses: 0, published_courses: 0, total_enrollments: 0 };
   const guides = guidesQuery.rows[0] || { total_guides: 0, active_guides: 0 };
@@ -314,24 +304,6 @@ export default async function ConsoleHome() {
             </div>
             <div className="mt-4 border-t border-line pt-3 text-xs text-ink-soft">
               {courses.total_enrollments} student enrollments
-            </div>
-          </Link>
-
-          {/* 3. Tools Directory */}
-          <Link
-            href="/console/directory"
-            className="group flex flex-col justify-between rounded-2xl border border-line bg-paper p-4 transition-all hover:border-ink hover:shadow-sm sm:p-5"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">Directory</span>
-                <span className="text-xs text-ink-soft group-hover:text-ink">Open →</span>
-              </div>
-              <p className="mt-2 font-display text-2xl font-semibold">{tools.total}</p>
-              <p className="mt-1 text-xs text-ink-soft">Listed tools</p>
-            </div>
-            <div className="mt-4 border-t border-line pt-3 text-xs text-ink-soft">
-              {tools.published} published {tools.pending > 0 ? `· ${tools.pending} pending` : ""}
             </div>
           </Link>
 

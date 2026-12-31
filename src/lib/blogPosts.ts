@@ -137,19 +137,6 @@ export const getPostBySlug = cache(async (slug: string): Promise<BlogPostRow | n
   return rows[0] ? toRow(rows[0]) : null;
 });
 
-/** Every public post's listing fields plus its body HTML, in one query --
- * for callers that need to scan post bodies (e.g. matching a directory tool
- * name/domain against every post). Avoids one query per post. */
-export const getPublicPostsWithHtml = cache(async (): Promise<(BlogIndexEntry & { html: string })[]> => {
-  const { rows } = await pool.query<DbRow>(
-    `SELECT ${SELECT_COLUMNS} FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC`
-  );
-  return rows.map((r) => {
-    const row = toRow(r);
-    return { ...toIndexEntry(row), html: row.html };
-  });
-});
-
 /** Key for a draft's private preview link, so it can be shown to someone
  * without a console login. Tied to the slug, so it can't open other drafts. */
 export function draftPreviewKey(slug: string): string {

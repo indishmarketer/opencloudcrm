@@ -6,10 +6,6 @@
  * here on purpose: this file is safe to import from a client component,
  * unlike src/lib/apiTokens.ts (which pulls in next/headers via auth.ts). */
 export const API_SCOPES = [
-  "directory:read",
-  "directory:write",
-  "directory_admin:read",
-  "directory_admin:write",
   "blog:read",
   "blog:write",
   "pages:read",
@@ -28,8 +24,6 @@ export const API_SCOPES = [
   "site:write",
   "links:read",
   "links:write",
-  "servers:read",
-  "servers:write",
 ] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 /** A scope as actually stored on a token/grant -- any single scope, or
@@ -40,8 +34,6 @@ export type GrantedScope = ApiScope | "*";
  * one-row-per-resource picker instead of a flat list of checkboxes. Add a
  * label here when a new resource's scopes are added above. */
 export const SCOPE_RESOURCE_LABELS: Record<string, string> = {
-  directory: "Directory",
-  directory_admin: "Directory management and review",
   blog: "Blog",
   pages: "Pages",
   forms: "Forms",
@@ -51,7 +43,6 @@ export const SCOPE_RESOURCE_LABELS: Record<string, string> = {
   email: "Email templates",
   site: "Site settings",
   links: "Link shortener",
-  servers: "Server catalog, pricing, and finder content",
 };
 
 export const SCOPE_RESOURCES: { resource: string; label: string; read: ApiScope; write: ApiScope }[] = (() => {

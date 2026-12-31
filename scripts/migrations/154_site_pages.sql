@@ -6,7 +6,6 @@
 --                    someone edits them; until then they render their code
 --                    defaults (src/lib/sitePages.ts).
 -- kind = 'course' -> extra sections on a course's sales page, ref_id = courses.id
--- kind = 'tool'   -> extra sections on a directory tool's page, ref_id = tool id
 --
 -- `blocks` (+ title/meta columns) is the working copy the editor saves into;
 -- `published` is the snapshot visitors see, copied from the working copy on
@@ -18,7 +17,7 @@
 
 CREATE TABLE IF NOT EXISTS site_pages (
   id BIGSERIAL PRIMARY KEY,
-  kind TEXT NOT NULL DEFAULT 'page' CHECK (kind IN ('page', 'course', 'tool')),
+  kind TEXT NOT NULL DEFAULT 'page' CHECK (kind IN ('page', 'course')),
   path TEXT,
   ref_id TEXT,
   title TEXT NOT NULL DEFAULT '',

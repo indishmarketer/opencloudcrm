@@ -9,7 +9,7 @@ import { serializeJsonLd } from "@/lib/jsonLd";
 import { SITE_NAME } from "@/config/brand";
 import { getPublishedPage } from "@/lib/sitePages";
 import { sharePageMetadata } from "@/lib/ogImage";
-import { metaFromDescription } from "@/lib/directoryFields";
+import { metaFromDescription } from "@/lib/metaDescription";
 
 type ReviewDetail = {
   name: string;

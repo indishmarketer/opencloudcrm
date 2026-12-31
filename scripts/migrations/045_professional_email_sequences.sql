@@ -15,11 +15,6 @@ VALUES
    'Your author application is under review',
    '<p>Hi {{first_name}},</p><p>We received your author application. We will review the topics and sample you submitted and email you when a decision is made.</p>',
    'support@example.com', false, true, ARRAY['first_name']),
-  ('tool-submission-received', 'community-support', 'Tool submission received',
-   'Confirms that a directory tool submission entered moderation.',
-   'We received {{tool_name}}',
-   '<p>Hi {{first_name}},</p><p>Your submission for <strong>{{tool_name}}</strong> is now waiting for review. We will publish it after it passes moderation.</p>',
-   'support@example.com', false, true, ARRAY['first_name','tool_name']),
   ('review-submission-received', 'community-support', 'Review submission received',
    'Confirms that a submitted review entered moderation.',
    'Your review is under review',
@@ -39,7 +34,7 @@ WHERE NOT EXISTS (SELECT 1 FROM email_flows WHERE trigger_key = 'user_signup_ver
 INSERT INTO email_flow_steps (flow_id, position, delay_days, from_email, subject, body_html)
 SELECT f.id, 0, 0, 'support@example.com',
   'Welcome',
-  '<p>Hi {{first_name}},</p><p>Your account is ready. You can now join courses, participate in the community, submit tools, and try our products from one profile.</p><p><a href="/account">Open your account</a></p>'
+  '<p>Hi {{first_name}},</p><p>Your account is ready. You can now join courses and track your progress from one profile.</p><p><a href="/account">Open your account</a></p>'
 FROM email_flows f WHERE f.trigger_key = 'user_signup_verified'
   AND NOT EXISTS (SELECT 1 FROM email_flow_steps st WHERE st.flow_id = f.id AND st.position = 0);
 

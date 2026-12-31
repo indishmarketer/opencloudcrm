@@ -152,7 +152,7 @@ function EventDataPanel({ eventKey, prefix, title, onPick }: { eventKey: string;
     <div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-ink">{title}</p><button type="button" disabled={!eventKey || state.loading} onClick={() => void load()} className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium hover:border-ink disabled:opacity-50">{state.loading ? "Loading…" : loaded ? "Refresh" : "Load latest"}</button></div>
     {!loaded ? <p className="mt-2 text-[11px] leading-4 text-ink-soft">Shows the fields from the most recent real event, so you can see exactly what this step receives.</p>
       : state.error ? <p className="mt-2 text-[11px] text-red-700">{state.error}</p>
-      : !fields.length ? <p className="mt-2 text-[11px] leading-4 text-ink-soft">This event hasn&apos;t happened on the site yet. Trigger it once (e.g. submit a test tool), then load again.</p>
+      : !fields.length ? <p className="mt-2 text-[11px] leading-4 text-ink-soft">This event hasn&apos;t happened on the site yet. Trigger it once (e.g. a test signup), then load again.</p>
       : <><p className="mt-2 text-[11px] leading-4 text-ink-soft">{onPick ? "Click a field to check it in this condition." : "Click a field to copy it with curly brackets, then paste it into a subject, body or value."}</p>
         <div className="mt-2 max-h-72 space-y-1 overflow-y-auto">{fields.map((field) => <button key={field.path} type="button" onClick={() => void copy(field.path)} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-paper-soft"><span className="block font-mono text-[11px] text-ink">{copied === field.path ? (onPick ? "Selected" : "Copied!") : onPick ? field.path : `{{${field.path}}}`}</span><span className="block truncate text-[11px] text-ink-soft">{field.value || "(empty)"}</span></button>)}</div></>}
   </div>;
@@ -357,9 +357,7 @@ export default function WorkflowCanvas({
     pushHistory();
     const id = `${kind}-${crypto.randomUUID().slice(0, 8)}`;
     const config: Record<string, unknown> = kind === "condition"
-      ? triggerKey === "directory_tool.reviewed"
-        ? { field: "data.status", operator: "equals", value: "published" }
-        : { field: "data.phone", operator: "exists", value: "" }
+      ? { field: "data.phone", operator: "exists", value: "" }
       : kind === "email_condition"
         ? { condition: "opened", emailNodeId: "", testEngagement: "opened" }
       : kind === "google_review_request"
@@ -628,25 +626,21 @@ function NodeSettings({ node, eventWaitKey, emailNodes, onChange, onOpenComposer
       {webhookUrl && triggerType === "webhook" && <div><p className="text-xs text-ink-soft">Copy this URL now. It is shown only once.</p><input readOnly value={webhookUrl} className="mt-2 w-full rounded-lg border border-line bg-paper-soft px-3 py-2 text-xs" /></div>}
     </>}
     {node.data.kind === "condition" && <>
-      {triggerKey === "directory_tool.reviewed"
-        ? <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Tool review field</p><BrandSelect value={String(config.field || "")} onChange={(value) => set("field", value)} options={[{ value: "data.status", label: "Review status" }, { value: "data.pricing_type", label: "Pricing type" }, { value: "data.website_url", label: "Tool website" }, { value: "data.note", label: "Review note" }]} placeholder="Choose a field" /></div>
-        : <div><label className="block text-xs font-medium text-ink-soft">Field to check<input value={String(config.field ?? "")} onChange={(event) => set("field", event.target.value.replace(/[{}s]/g, ""))} placeholder="data.listing_tier" className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 font-mono text-sm text-ink outline-none focus:border-ink" /></label><p className="mt-1.5 text-[11px] leading-4 text-ink-soft">The field's name only, no curly brackets. Easiest: click a field under &quot;Data you can use&quot; below to fill this in.</p></div>}
+      <div><label className="block text-xs font-medium text-ink-soft">Field to check<input value={String(config.field ?? "")} onChange={(event) => set("field", event.target.value.replace(/[{}s]/g, ""))} placeholder="data.phone" className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 font-mono text-sm text-ink outline-none focus:border-ink" /></label><p className="mt-1.5 text-[11px] leading-4 text-ink-soft">The field's name only, no curly brackets. Easiest: click a field under &quot;Data you can use&quot; below to fill this in.</p></div>
       <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Rule</p><BrandSelect value={String(config.operator || "exists")} onChange={(value) => set("operator", value)} options={[{ value: "exists", label: "Has a value" }, { value: "missing", label: "Is empty" }, { value: "equals", label: "Equals" }, { value: "not_equals", label: "Does not equal" }, { value: "contains", label: "Contains" }, { value: "greater_than", label: "Greater than" }, { value: "less_than", label: "Less than" }]} /></div>
-      {triggerKey === "directory_tool.reviewed" && config.field === "data.status" && ["equals", "not_equals"].includes(String(config.operator))
-        ? <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Review status</p><BrandSelect value={String(config.value || "")} onChange={(value) => set("value", value)} options={[{ value: "published", label: "Published" }, { value: "approved_unpaid", label: "Approved, awaiting payment" }, { value: "changes_requested", label: "Changes requested" }, { value: "rejected", label: "Declined" }]} placeholder="Choose a status" /></div>
-        : field("Value", "value", "Optional comparison value")}
-      <p className="text-xs leading-5 text-ink-soft">Connect the green Yes and red No handles to separate paths. For a publish email, choose Review status, Equals, Published; connect Yes to Email and No to End.</p>
+      {field("Value", "value", "Optional comparison value")}
+      <p className="text-xs leading-5 text-ink-soft">Connect the green Yes and red No handles to separate paths. For example, check data.phone has a value; connect Yes to a WhatsApp step and No to Email.</p>
     </>}
     {node.data.kind === "email_condition" && <>
       <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Check this email</p><BrandSelect value={String(config.emailNodeId || "")} onChange={(value) => set("emailNodeId", value)} options={emailNodes.map((emailNode) => ({ value: emailNode.id, label: emailNode.data.label }))} placeholder="Select an earlier email" /></div>
       <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Engagement</p><BrandSelect value={String(config.condition || "opened")} onChange={(value) => set("condition", value)} options={[{ value: "opened", label: "Was opened" }, { value: "not_opened", label: "Was not opened" }, { value: "clicked", label: "Was clicked" }, { value: "not_clicked", label: "Was not clicked" }]} /></div>
       <p className="text-xs leading-5 text-ink-soft">The Yes path continues when the selected email matches. The No path runs otherwise.</p>
     </>}
-    {node.data.kind === "wait" && <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Wait</p><BrandSelect value={config.mode === "event" ? "event" : "duration"} onChange={(value) => onChange({ config: value === "event" ? { ...config, mode: "event", eventKey: config.eventKey || (triggerKey.startsWith("directory_tool.") ? "directory_tool.published" : triggers[0]?.value || ""), matchField: config.matchField || (triggerKey.startsWith("directory_tool.") ? "data.tool_id" : "contact_id"), timeoutDays: config.timeoutDays || 30, filterField: config.filterField ?? "", filterValue: config.filterValue ?? "" } : { ...config, mode: "duration" } })} options={[{ value: "duration", label: "For a set time" }, { value: "event", label: "Until an event happens" }]} /></div>}
+    {node.data.kind === "wait" && <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Wait</p><BrandSelect value={config.mode === "event" ? "event" : "duration"} onChange={(value) => onChange({ config: value === "event" ? { ...config, mode: "event", eventKey: config.eventKey || triggers[0]?.value || "", matchField: config.matchField || "contact_id", timeoutDays: config.timeoutDays || 30, filterField: config.filterField ?? "", filterValue: config.filterValue ?? "" } : { ...config, mode: "duration" } })} options={[{ value: "duration", label: "For a set time" }, { value: "event", label: "Until an event happens" }]} /></div>}
     {node.data.kind === "wait" && config.mode === "event" && <>
       <div><p className="mb-1.5 text-xs font-medium text-ink-soft">Continue when this happens</p><BrandSelect value={String(config.eventKey || "")} onChange={(value) => set("eventKey", value)} options={triggers.map((trigger) => ({ value: trigger.value, label: trigger.label }))} searchable searchPlaceholder="Find an event" placeholder="Choose an event" /></div>
-      {field("…for the same", "matchField", "data.tool_id")}
-      <p className="-mt-2 text-[11px] leading-4 text-ink-soft">The field both events share, so this run only continues for its own record. For tools use <code>data.tool_id</code>; for a person use <code>contact_id</code>.</p>
+      {field("…for the same", "matchField", "contact_id")}
+      <p className="-mt-2 text-[11px] leading-4 text-ink-soft">The field both events share, so this run only continues for its own record. For a person use <code>contact_id</code>; for a course use <code>data.course_id</code>.</p>
       {field("Only if this field (optional)", "filterField", "data.status")}
       {String(config.filterField || "") && field("…equals", "filterValue", "published")}
       <label className="block text-xs font-medium text-ink-soft">Give up after (days)<input type="number" min={1} max={365} value={String(config.timeoutDays ?? 30)} onChange={(event) => set("timeoutDays", Number(event.target.value))} className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-sm text-ink outline-none focus:border-ink" /></label>

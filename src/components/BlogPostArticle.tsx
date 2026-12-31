@@ -7,8 +7,6 @@ import AuthorByline from "@/components/AuthorByline";
 import ShareButtons from "@/components/ShareButtons";
 import BlogCommentSection from "@/components/BlogCommentSection";
 import RelatedPosts from "@/components/RelatedPosts";
-import RelatedTools from "@/components/RelatedTools";
-import { getRelatedToolsForPost } from "@/lib/relatedBlogPosts";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { sanitizeBlogHtml } from "@/lib/sanitizeBlogHtml";
 import { expandCtaBlockPlaceholders } from "@/lib/blogCtaBlocks";
@@ -67,7 +65,6 @@ export default async function BlogPostArticle({ post, indexEntry, preview = fals
     : null;
 
   const category = (await getBlogCategories()).find((c) => c.slug === indexEntry?.category);
-  const relatedTools = indexEntry ? await getRelatedToolsForPost(indexEntry) : [];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -165,7 +162,6 @@ export default async function BlogPostArticle({ post, indexEntry, preview = fals
           </div>
         )}
       </div>
-      <RelatedTools tools={relatedTools} />
       <RelatedPosts currentSlug={post.slug} category={indexEntry?.category} />
       {!preview && <BlogCommentSection postSlug={post.slug} />}
       {!preview && <BlogNewsletterPopup postTitle={post.title} postSlug={post.slug} />}

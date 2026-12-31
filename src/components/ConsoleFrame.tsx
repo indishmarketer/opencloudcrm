@@ -29,10 +29,9 @@ export default function ConsoleFrame({
   const isBlogEditor = pathname === "/console/blog/new" || pathname.startsWith("/console/blog/edit/");
   // Same full-viewport technique as the blog editor (only the mechanism is
   // shared -- the page editor builds its own chrome inside this shell, not
-  // the blog editor's layout). Three routes render the same full-screen
-  // ConsolePageEditor: a standalone page, a course's extra sections, and a
-  // directory tool's extra sections. /console/pages itself (the list)
-  // stays in the normal sidebar layout.
+  // the blog editor's layout). Both a standalone page and a course's extra
+  // sections render the same full-screen ConsolePageEditor.
+  // /console/pages itself (the list) stays in the normal sidebar layout.
   const isPageEditor =
     /^\/console\/pages\/[^/]+$/.test(pathname) ||
     /^\/console\/forms\/[^/]+$/.test(pathname) ||
@@ -40,8 +39,7 @@ export default function ConsoleFrame({
     /^\/console\/email-builder\/[^/]+$/.test(pathname) ||
     /^\/console\/email-builder\/fixed\/[^/]+$/.test(pathname) ||
     /^\/console\/email-builder\/campaign\/[^/]+$/.test(pathname) ||
-    /^\/console\/workflows\/[^/]+$/.test(pathname) ||
-    /^\/console\/directory\/tools\/[^/]+\/page-sections$/.test(pathname);
+    /^\/console\/workflows\/[^/]+$/.test(pathname);
 
   if (isBlogEditor || isPageEditor) {
     return <div className="fixed inset-0 h-[100dvh] overflow-hidden bg-white">{children}</div>;

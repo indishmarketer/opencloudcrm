@@ -6,7 +6,7 @@ import { SENDER_PURPOSES, type EmailSettings, type SenderPurpose } from "@/lib/e
 
 /** Deployment-level sending identity: the domain mail is sent from, the
  * usernames (the part before the @) available on it, and which username
- * each kind of email uses. Built-in emails (tools directory, account
+ * each kind of email uses. Built-in emails (account emails, course
  * emails, …) pick their address from here, so nothing is hardcoded to one
  * install's identity. */
 export default function ConsoleEmailSending({ defaultDomain, settings: initial }: { defaultDomain: string; settings: EmailSettings }) {

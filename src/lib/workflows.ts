@@ -638,7 +638,7 @@ async function executeRun(run: { id: number; workflow_id: number; trigger_payloa
     }
     if (node.data.kind === "wait" && node.data.config.mode === "event") {
       const config = node.data.config;
-      const matchField = String(config.matchField || "data.tool_id");
+      const matchField = String(config.matchField || "contact_id");
       const matchValue = valueAtPath(payload, matchField);
       if (test) {
         results[node.id] = { skippedWait: true, test: true };

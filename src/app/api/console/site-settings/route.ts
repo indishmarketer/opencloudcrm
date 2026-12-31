@@ -1,19 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import {
-  DEFAULT_LISTING_PRICE_USD,
-  LISTING_PRICE_KEY,
-  MAX_LISTING_PRICE_USD,
-  MIN_LISTING_PRICE_USD,
-  getDirectoryListingPrice,
-} from "@/lib/directoryListingPrice";
 
 const ALLOWED_KEYS = new Set([
   "promo_banner_enabled",
   "promo_banner_text",
   "promo_banner_link",
-  LISTING_PRICE_KEY,
 ]);
 
 const DEFAULTS: Record<string, string> = {
@@ -21,7 +13,6 @@ const DEFAULTS: Record<string, string> = {
   promo_banner_text: "",
   promo_banner_link: "/",
   promo_banner_version: "1",
-  [LISTING_PRICE_KEY]: String(DEFAULT_LISTING_PRICE_USD),
 };
 
 export async function GET() {
@@ -32,11 +23,7 @@ export async function GET() {
     const result = await pool.query("SELECT key, value FROM site_settings");
     const settings: Record<string, string> = { ...DEFAULTS };
     for (const row of result.rows) settings[row.key] = row.value;
-    // The rupee figure is derived, never stored, so it cannot be a setting.
-    // It rides along here so a client-rendered price editor can show what
-    // an Indian buyer is actually charged without a second endpoint.
-    const { prices } = await getDirectoryListingPrice();
-    return NextResponse.json({ settings, meta: { listing_price_inr: prices.inr } });
+    return NextResponse.json({ settings });
   } catch (err: unknown) {
     console.error("[site-settings GET]", err);
     return NextResponse.json({ error: "Failed to load site settings" }, { status: 500 });
@@ -70,26 +57,6 @@ export async function PATCH(req: NextRequest) {
       if (k === "promo_banner_link" && (strVal.length > 300 || !strVal.startsWith("/"))) {
         return NextResponse.json({ error: "Banner link must be a relative path starting with /" }, { status: 400 });
       }
-      // Whole dollars only, inside the guard rails. A 0 here would hand out
-      // free paid listings and a 5000 would look like fraud at checkout, so
-      // both are refused rather than clamped: silently charging something
-      // other than the number he typed is worse than an error message.
-      if (k === LISTING_PRICE_KEY) {
-        const amount = Number(strVal);
-        if (
-          !Number.isInteger(amount) ||
-          amount < MIN_LISTING_PRICE_USD ||
-          amount > MAX_LISTING_PRICE_USD
-        ) {
-          return NextResponse.json(
-            {
-              error: `The listing price must be a whole number of dollars between ${MIN_LISTING_PRICE_USD} and ${MAX_LISTING_PRICE_USD}.`,
-            },
-            { status: 400 },
-          );
-        }
-      }
-
       if (k === "promo_banner_text" || k === "promo_banner_link") contentChanged = true;
       updates.push({ key: k, value: strVal });
     }

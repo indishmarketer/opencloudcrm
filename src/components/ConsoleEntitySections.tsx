@@ -5,7 +5,7 @@ import { getPageLinkOptions } from "@/lib/pageLinkOptions";
 import { getPageEditorLiveData } from "@/lib/pageEditorLiveData";
 import ConsolePageEditor from "@/components/ConsolePageEditor";
 
-/** The page-builder editor for a course's or tool's extra page sections,
+/** The page-builder editor for a course's extra page sections,
  * creating its (empty, draft) record the first time it's opened. */
 export default async function ConsoleEntitySections({
   kind,
@@ -15,7 +15,7 @@ export default async function ConsoleEntitySections({
   backLabel,
   publicUrl,
 }: {
-  kind: "course" | "tool";
+  kind: "course";
   refId: string;
   title: string;
   backHref: string;

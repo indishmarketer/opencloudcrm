@@ -6,18 +6,17 @@ import { normalizePagePath } from "@/lib/sitePagesShape";
 import { actorOf, pageErrorResponse, unauthorized } from "@/lib/pagesApi";
 
 /** Returns the editable page record for a built-in page ({ path }), a
- * course ({ kind: "course", refId }) or a tool ({ kind: "tool", refId }),
+ * or a course ({ kind: "course", refId }),
  * creating it from defaults the first time. */
 export async function POST(req: NextRequest) {
   const auth = await authorizeRequest(req, "pages:write");
   if (!auth.ok) return unauthorized();
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   try {
-    if (body.kind === "course" || body.kind === "tool") {
+    if (body.kind === "course") {
       const refId = String(body.refId ?? "");
-      const table = body.kind === "course" ? "courses" : "directory_tools";
       const found = await pool.query<{ title: string }>(
-        `SELECT ${body.kind === "course" ? "title" : "name"} AS title FROM ${table} WHERE id::text = $1`,
+        "SELECT title FROM courses WHERE id::text = $1",
         [refId]
       );
       if (!found.rows[0]) throw new PageError(`No ${body.kind} with that id.`, 404);

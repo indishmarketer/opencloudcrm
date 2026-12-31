@@ -17,9 +17,9 @@ export function isRetiredPublicPath(href: string): boolean {
   // of saying the section is gone. 410 is the honest answer.
   return (
     /^\/(?:community|webinars|new-newsletter|services|products|resources|guide)(?:\/|$)/.test(href)
-    || /^\/console\/(?:community|webinars|servers)(?:\/|$)/.test(href)
-    // The server directory (finder, providers, plans, comparisons), removed
-    // 2026-12-31: no search traffic, and ~950 template pages hurt the site.
-    || /^\/servers(?:\/|$)/.test(href)
+    || /^\/console\/(?:community|webinars|servers|directory)(?:\/|$)/.test(href)
+    // Removed 2026-12-31 together with their pages, so old links and search
+    // results get a clean 410 instead of a redirect to the home page.
+    || /^\/(?:servers|tools|account\/tools)(?:\/|$)/.test(href)
   );
 }

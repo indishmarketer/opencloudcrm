@@ -24,18 +24,6 @@ function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
         const filteredLinks = column.links.filter(
           (link) => !isRetiredPublicPath(link.href),
         );
-        // Add "Submit your tool" beside "Tools directory" if not already present.
-        if (
-          filteredLinks.some((l) => l.href === "/tools") &&
-          !filteredLinks.some((l) => l.href === "/tools/submit")
-        ) {
-          const toolsIdx = filteredLinks.findIndex((l) => l.href === "/tools");
-          filteredLinks.splice(toolsIdx + 1, 0, {
-            label: "Submit your tool",
-            href: "/tools/submit",
-            description: "Get listed free or via express review, no account needed",
-          });
-        }
         return { ...column, links: filteredLinks };
       })
       .filter((column) => column.links.length > 0);

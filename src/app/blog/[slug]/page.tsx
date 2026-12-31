@@ -39,8 +39,8 @@ export async function generateStaticParams() {
   return buildSafe(async () => (await getPublicPosts()).map((p) => ({ slug: p.slug })), []);
 }
 
-// Content now lives in Postgres (not just RelatedTools' directory_tools
-// query), so this also picks up a post edited after the last build.
+// Content lives in Postgres, so this also picks up a post edited after
+// the last build.
 export const revalidate = 300;
 
 export async function generateMetadata({

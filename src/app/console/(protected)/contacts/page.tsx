@@ -30,7 +30,6 @@ export default async function ConsoleContactsPage() {
                 WHEN 'meeting' THEN 'Meeting booking'
                 WHEN 'webinar' THEN 'Webinar'
                 WHEN 'course' THEN 'Course'
-                WHEN 'tool_submission' THEN 'Tool submission'
                 WHEN 'author' THEN 'Author application'
                 WHEN 'payment' THEN 'Payment'
                 WHEN 'review' THEN 'Review'
@@ -60,7 +59,6 @@ export default async function ConsoleContactsPage() {
                        WHEN ae.landing_page ~ '^/book(?:/|$)' THEN 'Meeting booking'
                        WHEN ae.landing_page ~ '^/newsletter(?:/|$)' THEN 'Newsletter'
                        WHEN ae.landing_page ~ '^/contact(?:/|$)' THEN 'Contact page'
-                       WHEN ae.landing_page ~ '^/(directory|tools)(?:/|$)' THEN 'Tools directory'
                        WHEN ae.landing_page ~ '^/community(?:/|$)' THEN 'Community'
                        WHEN ae.landing_page ~ '^/reviews?(?:/|$)' THEN 'Reviews'
                        WHEN ae.landing_page ~ '^/(guide|guides)(?:/|$)' THEN 'Free guide'
@@ -103,7 +101,6 @@ export default async function ConsoleContactsPage() {
           UNION SELECT (ed.last_clicked_at AT TIME ZONE 'Asia/Kolkata')::date::text FROM email_deliveries ed WHERE ed.contact_id = c.id AND NOT ed.is_test AND ed.last_clicked_at IS NOT NULL
         ) k), '{}') AS click_days,
         COALESCE((SELECT array_agg(ua.day::text ORDER BY ua.day DESC) FROM user_activity_days ua WHERE ua.user_id = c.user_id), '{}') AS site_days,
-        EXISTS (SELECT 1 FROM directory_tools dt WHERE dt.submitted_by_user_id = c.user_id) AS has_tool_submission,
         EXISTS (SELECT 1 FROM contact_activities ca WHERE ca.contact_id = c.id AND ca.activity_type = 'webhook_lead') AS has_webhook_lead,
         COALESCE((SELECT array_agg(DISTINCT ca.source) FROM contact_activities ca WHERE ca.contact_id = c.id AND ca.activity_type = 'webhook_lead'), '{}') AS webhook_lead_sources
         ,COALESCE((SELECT array_agg(DISTINCT ca.metadata->>'label') FROM contact_activities ca WHERE ca.contact_id = c.id AND ca.activity_type = 'form_submitted' AND ca.metadata->>'label' IS NOT NULL), '{}') AS form_sources

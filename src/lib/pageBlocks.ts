@@ -35,7 +35,7 @@ export type FieldDef =
   | (BaseField & { kind: "code"; max?: number })
   | (BaseField & { kind: "datetime" });
 
-export type BlockCategory = "Headers" | "Content" | "Media" | "Calls to action" | "Live content" | "Forms" | "Business" | "Layout" | "Directory" | "Custom design";
+export type BlockCategory = "Headers" | "Content" | "Media" | "Calls to action" | "Live content" | "Forms" | "Business" | "Layout" | "Custom design";
 
 /** The real axis the Add-section palette groups by -- not `category`
  * (which is a content-topic label like "Media" or "Forms" that a primitive
@@ -403,35 +403,6 @@ export const BLOCK_DEFS: BlockDef[] = [
       select("gap", "Gap between columns", [["sm", "Small"], ["md", "Medium"], ["lg", "Large"]]),
     ],
     defaults: { columns: "2", gap: "md", sectionWidth: "full", backgroundImage: "", backgroundPattern: "none", patternColor: "#303030", items: [[], []], paddingY: 48, paddingX: 24 },
-  },
-  {
-    type: "directorySearch",
-    label: "Tool search",
-    description: "Search input for the tools directory.",
-    category: "Directory", group: "element", styleModel: "rich", nestable: true,
-    fields: [text("placeholder", "Search placeholder", { max: 160 }), text("searchLabel", "Search button", { max: 40 }), text("submitLabel", "Submit button", { max: 80 })],
-    defaults: { placeholder: "Search tools, categories, or use cases...", searchLabel: "Search", submitLabel: "Submit a Tool", searchWidth: 1040, inputHeight: 62, inputPaddingX: 20, buttonRadius: 12, searchBackgroundColor: "#ffffff", searchBorderColor: "#e2e2e0", searchButtonColor: "", searchButtonTextColor: "", submitButtonColor: "", submitButtonTextColor: "", paddingY: 0, paddingX: 0 },
-  },
-  {
-    type: "directoryLogos",
-    label: "Tool logos",
-    description: "Live rolling logos from published tools.",
-    category: "Directory", group: "element", styleModel: "rich", nestable: true,
-    fields: [], defaults: { paddingY: 0, paddingX: 0 },
-  },
-  {
-    type: "directoryCategories",
-    label: "Tool categories",
-    description: "Live category links from published tools.",
-    category: "Directory", group: "element", styleModel: "rich", nestable: true,
-    fields: [], defaults: { paddingY: 0, paddingX: 0 },
-  },
-  {
-    type: "directoryResults",
-    label: "Tool listings",
-    description: "Live filters, tool cards and pagination.",
-    category: "Directory", group: "element", styleModel: "rich",
-    fields: [], defaults: { paddingY: 48, paddingX: 24, maxWidth: 1152 },
   },
   {
     type: "cards",
@@ -1088,19 +1059,6 @@ export function blockFields(def: BlockDef): FieldDef[] {
  * (spacer, the built-in content marker). */
 export function styleFields(def: BlockDef): FieldDef[] {
   if (!hasSectionFields(def)) return [];
-  if (def.type === "directorySearch") return [
-    ...ownStyleFields(def),
-    dimension("searchWidth", "Search area width (px)", 1600),
-    dimension("inputHeight", "Search field height (px)", 160),
-    dimension("inputPaddingX", "Search field side padding (px)", 80),
-    dimension("buttonRadius", "Button corner roundness (px)", 80),
-    color("searchBackgroundColor", "Search field background"),
-    color("searchBorderColor", "Search field border"),
-    color("searchButtonColor", "Search button color"),
-    color("searchButtonTextColor", "Search button text color"),
-    color("submitButtonColor", "Submit button color"),
-    color("submitButtonTextColor", "Submit button text color"),
-  ];
   if (def.type !== "row") return ownStyleFields(def);
   return [
     ...ownStyleFields(def),

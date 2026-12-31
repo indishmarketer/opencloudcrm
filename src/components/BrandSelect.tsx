@@ -21,9 +21,9 @@ const SEARCH_THRESHOLD = 10;
  * control sat near the bottom of a page or a dialog, and `min-w-max` let a
  * long option run off the side of a phone screen.
  *
- * **It filters itself once the list is long.** The tools directory now has
- * dozens of categories, and a plain scrolling list of those is unusable on
- * a phone -- the owner hit this picking a category while submitting a tool.
+ * **It filters itself once the list is long.** Some lists (categories,
+ * countries) run to dozens of options, and a plain scrolling list of those
+ * is unusable on a phone.
  * Past `SEARCH_THRESHOLD` options a filter box appears at the top of the
  * panel and takes focus, so the common case is type-two-letters-and-Enter.
  */
