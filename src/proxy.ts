@@ -4,7 +4,6 @@ import { jwtVerify } from "jose";
 import { getSessionSecret } from "@/lib/sessionSecret";
 import { buildCspDirectives, withRazorpayUnsafeEval, withOauthAuthorizeFormAction } from "@/config/csp";
 import { isRetiredPublicPath } from "@/lib/retiredFeatures";
-import { isServerDirectoryPreview } from "@/lib/serverDirectoryVisibility";
 
 const SESSION_COOKIE = "im_session";
 const ADMIN_COOKIE = "im_admin_session";
@@ -86,7 +85,6 @@ async function activeSlugs(): Promise<Set<string>> {
 }
 
 function withCsp(res: NextResponse, request: NextRequest): NextResponse {
-  if (isServerDirectoryPreview(request.nextUrl.pathname)) res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   const host = request.headers.get("host") || request.nextUrl.hostname;
   const siteWww = `https://www.${host}`;
   let directives = buildCspDirectives(assetOrigin(), siteWww);
@@ -124,7 +122,7 @@ export async function proxy(request: NextRequest) {
   // confirmed active short link (so real routes/pages are never touched).
   if (
     (request.method === "GET" || request.method === "HEAD") &&
-    SLUG_CANDIDATE.test(request.nextUrl.pathname) && request.nextUrl.pathname.toLowerCase() !== "/servers"
+    SLUG_CANDIDATE.test(request.nextUrl.pathname)
   ) {
     try {
       const slug = request.nextUrl.pathname.slice(1).toLowerCase();

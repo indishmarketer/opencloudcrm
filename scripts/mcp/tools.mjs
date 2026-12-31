@@ -12,7 +12,6 @@ import { z } from "zod";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createDirectoryMcpTools } from "./directory.mjs";
-import { createServerMcpTools } from "./servers.mjs";
 
 const MIME_BY_EXTENSION = {
   ".png": "image/png",
@@ -204,22 +203,6 @@ export function createTools(apiBase, token) {
   };
 
   return [
-    ...createServerMcpTools((operation, args) => {
-      const root = "/api/v1/servers";
-      switch (operation) {
-        case "search_settings": return call(`${root}/search-settings`);
-        case "save_search_settings": return call(`${root}/search-settings`, {method:"PUT",body:JSON.stringify(args)});
-        case "search_preview": return call(`${root}/search-preview`, {method:"POST",body:JSON.stringify(args)});
-        case "fetch_logo": return call(`${root}/logo`, { method: "POST", body: JSON.stringify(args) });
-        case "schema": return call(`${root}/schema`);
-        case "catalog": return call(root);
-        case "content": return call(`${root}/content`);
-        case "save_content": return call(`${root}/content`, { method: "PUT", body: JSON.stringify(args) });
-        case "history": return call(`${root}/${args.entity}/${args.id}`);
-        case "save": return args.id ? call(`${root}/${args.entity}/${args.id}`, { method: "PUT", body: JSON.stringify({ ...args.data, version: args.version }) }) : call(`${root}/${args.entity}`, { method: "POST", body: JSON.stringify(args.data) });
-        default: throw new Error("Unknown server operation.");
-      }
-    }),
     {
       name: "list_courses",
       description: "List courses stored in this deployment's database, including draft/published status and curriculum counts. Course records and curriculum are runtime data; they are not source-code or GitHub seed content.",

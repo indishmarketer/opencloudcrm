@@ -26,11 +26,3 @@ export function seoTitle(title: string, siteName: string = SITE_NAME): Metadata[
 export function fitTitle(...candidates: string[]): string {
   return candidates.find((c) => c.length <= MAX_TITLE) ?? candidates[candidates.length - 1];
 }
-
-/** A plan's full name without the provider said twice, for plans whose own
- * name already starts with it ("DigiRDP Managed SSD VPS #1"). */
-export function planFullName(providerName: string, planName: string): string {
-  return planName.toLowerCase().startsWith(providerName.toLowerCase())
-    ? planName
-    : `${providerName} ${planName}`;
-}

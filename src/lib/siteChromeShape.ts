@@ -43,20 +43,6 @@ export const DEFAULT_SITE_CHROME: SiteChrome = {
       { type: "link", label: "Directory", href: "/tools" },
       {
         type: "dropdown",
-        label: "Servers",
-        columns: [
-          {
-            title: "",
-            links: [
-              link("VPS & GPU Server Finder", "/servers", "Compare cloud servers by workload, specs, and cost"),
-              link("Compare VPS Plans", "/servers/vps", "Filter plans by CPU, RAM, storage, and pricing"),
-              link("Compare GPU Rentals", "/servers/gpu", "Compare GPU models, VRAM, and hourly rates"),
-            ],
-          },
-        ],
-      },
-      {
-        type: "dropdown",
         label: "Connect",
         columns: [{ title: "", links: [
           link("Newsletter", "/newsletter", "Updates in your inbox"),

@@ -5,16 +5,12 @@ import {
   BookOpen,
   Calendar,
   Compass,
-  Cpu,
-  Globe,
   GraduationCap,
-  HardDrive,
   LogIn,
   Mail,
   MessageCircle,
   PenTool,
   PlusCircle,
-  Scale,
   Server,
   Star,
   Terminal,
@@ -32,11 +28,6 @@ export default function NavItemIcon({ href, label }: { href: string; label: stri
   if (path.startsWith("/signup")) return <UserPlus className={cls} aria-hidden="true" />;
   if (path.startsWith("/tools/submit")) return <PlusCircle className={cls} aria-hidden="true" />;
   if (path.startsWith("/tools")) return <Wrench className={cls} aria-hidden="true" />;
-  if (path.startsWith("/servers/vps")) return <Server className={cls} aria-hidden="true" />;
-  if (path.startsWith("/servers/gpu")) return <Cpu className={cls} aria-hidden="true" />;
-  if (path.startsWith("/servers/providers")) return <Globe className={cls} aria-hidden="true" />;
-  if (path.startsWith("/servers/methodology")) return <Scale className={cls} aria-hidden="true" />;
-  if (path.startsWith("/servers")) return <HardDrive className={cls} aria-hidden="true" />;
   if (path.startsWith("/guides")) return <Terminal className={cls} aria-hidden="true" />;
   if (path.startsWith("/courses")) return <GraduationCap className={cls} aria-hidden="true" />;
   if (path.startsWith("/blog")) return <BookOpen className={cls} aria-hidden="true" />;

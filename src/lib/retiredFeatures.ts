@@ -17,8 +17,9 @@ export function isRetiredPublicPath(href: string): boolean {
   // of saying the section is gone. 410 is the honest answer.
   return (
     /^\/(?:community|webinars|new-newsletter|services|products|resources|guide)(?:\/|$)/.test(href)
-    || /^\/console\/(?:community|webinars)(?:\/|$)/.test(href)
-    // Server comparison methodology page, removed 2026-12-22 at the owner's request.
-    || /^\/servers\/methodology(?:\/|$)/.test(href)
+    || /^\/console\/(?:community|webinars|servers)(?:\/|$)/.test(href)
+    // The server directory (finder, providers, plans, comparisons), removed
+    // 2026-12-31: no search traffic, and ~950 template pages hurt the site.
+    || /^\/servers(?:\/|$)/.test(href)
   );
 }

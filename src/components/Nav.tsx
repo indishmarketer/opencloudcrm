@@ -6,51 +6,7 @@ import { getPublicSiteChrome } from "@/lib/siteChrome";
 import { getSiteIdentity, resolveSiteName } from "@/lib/siteIdentity";
 import { getPublishedPage } from "@/lib/sitePages";
 import { isRetiredPublicPath } from "@/lib/retiredFeatures";
-import { SERVER_DIRECTORY_PUBLIC_DISCOVERY } from "@/lib/serverDirectoryVisibility";
 import type { HeaderItem } from "@/lib/siteChromeShape";
-
-const SERVERS_DROPDOWN: HeaderItem = {
-  type: "dropdown",
-  label: "Servers",
-  columns: [
-    {
-      title: "",
-      links: [
-        {
-          label: "VPS & GPU Server Finder",
-          href: "/servers",
-          description: "Compare cloud servers by workload, specs, and cost",
-        },
-        {
-          label: "Compare VPS Plans",
-          href: "/servers/vps",
-          description: "Filter plans by CPU, RAM, storage, and pricing",
-        },
-        {
-          label: "Compare GPU Rentals",
-          href: "/servers/gpu",
-          description: "Compare GPU models, VRAM, and hourly rates",
-        },
-      ],
-    },
-  ],
-};
-
-function hasHrefPrefix(items: HeaderItem[], prefix: string): boolean {
-  for (const item of items) {
-    if (item.type === "link" && (item.href === prefix || item.href.startsWith(`${prefix}/`))) {
-      return true;
-    }
-    if (item.type === "dropdown") {
-      for (const col of item.columns) {
-        if (col.links.some((l) => l.href === prefix || l.href.startsWith(`${prefix}/`))) {
-          return true;
-        }
-      }
-    }
-  }
-  return false;
-}
 
 function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
   const active: HeaderItem[] = [];
@@ -66,7 +22,7 @@ function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
     const columns = item.columns
       .map((column) => {
         const filteredLinks = column.links.filter(
-          (link) => !isRetiredPublicPath(link.href) && link.href !== "/servers/methodology",
+          (link) => !isRetiredPublicPath(link.href),
         );
         // Add "Submit your tool" beside "Tools directory" if not already present.
         if (
@@ -84,12 +40,6 @@ function activeHeaderItems(items: HeaderItem[]): HeaderItem[] {
       })
       .filter((column) => column.links.length > 0);
     if (columns.length) active.push({ ...item, columns });
-  }
-
-  // Ensure the live Hosting & Servers directory appears in navigation cleanly.
-  if (SERVER_DIRECTORY_PUBLIC_DISCOVERY && !hasHrefPrefix(active, "/servers")) {
-    const insertAt = active.length > 0 ? 1 : 0;
-    active.splice(insertAt, 0, SERVERS_DROPDOWN);
   }
 
   return active;

@@ -17,15 +17,6 @@ import { POST as directoryFetchLogoPOST } from "@/app/api/v1/directory/manage/fe
 import { GET as directoryQuestionsGET } from "@/app/api/v1/directory/manage/questions/route";
 import { PATCH as directoryQuestionUpdatePATCH, DELETE as directoryQuestionDELETE } from "@/app/api/v1/directory/manage/questions/[id]/route";
 import { createDirectoryMcpTools } from "../../scripts/mcp/directory.mjs";
-import { createServerMcpTools } from "../../scripts/mcp/servers.mjs";
-import { GET as serverCatalogGET } from "@/app/api/v1/servers/route";
-import { POST as serverRecordPOST } from "@/app/api/v1/servers/[entity]/route";
-import { GET as serverHistoryGET, PUT as serverRecordPUT } from "@/app/api/v1/servers/[entity]/[id]/route";
-import { GET as serverContentGET, PUT as serverContentPUT } from "@/app/api/v1/servers/content/route";
-import { GET as serverSchemaGET } from "@/app/api/v1/servers/schema/route";
-import { POST as serverLogoPOST } from "@/app/api/v1/servers/logo/route";
-import { GET as serverSearchSettingsGET, PUT as serverSearchSettingsPUT } from "@/app/api/v1/servers/search-settings/route";
-import { POST as serverSearchPreviewPOST } from "@/app/api/v1/servers/search-preview/route";
 import { GET as pagesListGET, POST as pageCreatePOST } from "@/app/api/v1/pages/route";
 import { GET as pageGetGET, PATCH as pageUpdatePATCH, DELETE as pageDELETE } from "@/app/api/v1/pages/[id]/route";
 import { POST as pagePublishPOST } from "@/app/api/v1/pages/[id]/publish/route";
@@ -268,25 +259,6 @@ const idParams = (id: unknown) => ({ params: Promise.resolve({ id: String(id) })
 
 export function createMcpTools(authHeader: string): ToolDef[] {
   return [
-    ...createServerMcpTools((operation, args) => {
-      const request = (body?: unknown) => fakeRequest(authHeader, body);
-      switch (operation) {
-        case "search_settings": return unwrap(serverSearchSettingsGET(request()));
-        case "save_search_settings": return unwrap(serverSearchSettingsPUT(request(args)));
-        case "search_preview": return unwrap(serverSearchPreviewPOST(request(args)));
-        case "fetch_logo": return unwrap(serverLogoPOST(request(args)));
-        case "schema": return unwrap(serverSchemaGET(request()));
-        case "catalog": return unwrap(serverCatalogGET(request()));
-        case "content": return unwrap(serverContentGET(request()));
-        case "save_content": return unwrap(serverContentPUT(request(args)));
-        case "history": return unwrap(serverHistoryGET(request(), { params: Promise.resolve({ entity: String(args.entity), id: String(args.id) }) }));
-        case "save": {
-          const record = args.data as Record<string, unknown>;
-          return args.id ? unwrap(serverRecordPUT(request({ ...record, version: args.version }), { params: Promise.resolve({ entity: String(args.entity), id: String(args.id) }) })) : unwrap(serverRecordPOST(request(record), { params: Promise.resolve({ entity: String(args.entity) }) }));
-        }
-        default: throw new Error("Unknown server operation.");
-      }
-    }),
     ...createDirectoryMcpTools((operation, { id, ...args }) => {
       const ctx = { params: Promise.resolve({ id: String(id) }) };
       switch (operation) {

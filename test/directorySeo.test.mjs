@@ -3,28 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const { DEFAULT_SITE_CHROME, normalizeSiteChrome } = await import("../src/lib/siteChromeShape.ts");
 const { dynamicOgCardUrl } = await import("../src/lib/ogImage.ts");
-
-test("Servers dropdown in DEFAULT_SITE_CHROME is a single column without Providers & Guides or methodology", () => {
-  const servers = DEFAULT_SITE_CHROME.header.items.find(
-    (item) => item.type === "dropdown" && item.label === "Servers",
-  );
-  assert.ok(servers && servers.type === "dropdown");
-  assert.equal(servers.columns.length, 1);
-  assert.equal(servers.columns[0].title, "");
-  const hrefs = servers.columns[0].links.map((l) => l.href);
-  assert.deepEqual(hrefs, ["/servers", "/servers/vps", "/servers/gpu"]);
-  assert.ok(!hrefs.includes("/servers/methodology"));
-  assert.ok(!hrefs.includes("/servers/providers"));
-
-  const normalized = normalizeSiteChrome(DEFAULT_SITE_CHROME);
-  const normServers = normalized.header.items.find(
-    (item) => item.type === "dropdown" && item.label === "Servers",
-  );
-  assert.ok(normServers && normServers.type === "dropdown");
-  assert.equal(normServers.columns.length, 1);
-});
 
 test("dynamicOgCardUrl encodes title, subtitle, and eyebrow safely", () => {
   const url = dynamicOgCardUrl({
