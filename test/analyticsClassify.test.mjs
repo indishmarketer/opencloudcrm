@@ -97,3 +97,43 @@ test("isBotUserAgent rejects identities with no real browser engine", () => {
 test("iPhone in-app browsers are labelled, not Other", () => {
   assert.equal(parseUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS]").browser, "In-app browser");
 });
+
+test("detectApp: in-app browsers and Android package names", async () => {
+  const { detectApp } = await import("../src/lib/analyticsClassify.ts");
+  assert.equal(detectApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0"), "Instagram");
+  assert.equal(detectApp("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/450.0;]"), "Facebook");
+  assert.equal(detectApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) GSA/300.0 Mobile/15E148 Safari/604.1"), "Google app");
+  assert.equal(detectApp("Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"), "Android app (unnamed)");
+  assert.equal(detectApp("Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", "org.telegram.messenger"), "Telegram");
+  assert.equal(detectApp("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", "com.android.chrome"), null);
+  assert.equal(detectApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"), null);
+});
+
+test("classifyChannel: app clues for visits with no referrer", () => {
+  assert.deepEqual(
+    [classifyChannel({ referrer: "android-app://org.telegram.messenger/" }).channel, classifyChannel({ referrer: "android-app://org.telegram.messenger/" }).source],
+    ["organic_social", "telegram"],
+  );
+  assert.equal(classifyChannel({ referrer: "android-app://com.google.android.gm/" }).channel, "email");
+  assert.equal(classifyChannel({ referrer: "android-app://com.openai.chatgpt/" }).channel, "ai_assistant");
+  assert.equal(classifyChannel({ referrer: "android-app://com.unknown.thing/" }).channel, "referral");
+  assert.equal(classifyChannel({ app: "Instagram" }).source, "instagram");
+  assert.equal(classifyChannel({ app: "Google app" }).channel, "organic_search");
+  assert.equal(classifyChannel({ app: "Android app (unnamed)" }).channel, "direct");
+  assert.equal(classifyChannel({ params: new URLSearchParams("igsh=abc") }).source, "instagram");
+  assert.equal(classifyChannel({ params: new URLSearchParams("ref=reddit") }).source, "reddit");
+  assert.equal(classifyChannel({ utmSource: "copy-link", utmMedium: "share" }).channel, "organic_social");
+  // A real referrer still wins over the app.
+  assert.equal(classifyChannel({ referrer: "https://www.google.com/", app: "Instagram" }).channel, "organic_search");
+});
+
+test("safeQuery and parseFoundVia", async () => {
+  const { safeQuery, parseFoundVia } = await import("../src/lib/analyticsClassify.ts");
+  assert.equal(safeQuery("?si=abc&token=secret&email=a%40b.com&x=1"), "si=abc&x=1");
+  assert.equal(safeQuery(""), null);
+  assert.equal(safeQuery("?reset_code=1"), null);
+  assert.equal(parseFoundVia("youtube"), "youtube");
+  assert.equal(parseFoundVia("nope"), null);
+  assert.equal(parseFoundVia("other", "  a   Discord server "), "other:a Discord server");
+  assert.equal(parseFoundVia("other", ""), "other");
+});

@@ -46,6 +46,7 @@ type Report = {
   hourly: { hour: number; sessions: number }[];
   contactFunnel: Step[]; siteFunnel: Step[];
   sections: Section[]; signupSources: SignupSource[];
+  apps: Group[]; foundVia: (Group & { label: string })[]; foundViaOther: { text: string; count: number }[]; unknownPages: Group[];
   insights: Insight[];
 };
 type Ext = Record<string, unknown> & { error?: string; fetchedAt?: string; stale?: boolean; note?: string };
@@ -63,6 +64,7 @@ type SessionRow = {
   id: string; startedAt: string; channelLabel: string; source: string | null; campaign: string | null; landingPath: string | null; exitPath: string | null;
   country: string | null; city: string | null; device: string | null; browser: string | null; pageviews: number; engagedSeconds: number; maxScroll: number;
   leadType: string | null; isNewVisitor: boolean; isTest: boolean; contactId: number | null; contactEmail: string | null; contactName: string | null;
+  app: string | null; foundVia: string | null; landingQuery: string | null;
 };
 type SessionDetail = {
   pageviews: { id: string; path: string; title: string | null; at: string; seconds: number; scroll: number }[];
@@ -727,6 +729,24 @@ function Traffic({ report }: { report: Report }) {
           <BarList items={groupItems(report.browsers)} valueLabel="Visits" limit={5} title="Browsers" />
         </Card>
       </div>
+      <div className="grid gap-5 md:grid-cols-3">
+        <Card title="What visitors told us" subtitle="New visitors with no known source are asked once how they found the page">
+          <BarList items={groupItems(report.foundVia)} valueLabel="Answers" limit={8} color={SERIES[2]} empty="No answers yet in this period." title="How visitors found you" />
+          {report.foundViaOther.length > 0 && (
+            <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-ink-soft">
+              {report.foundViaOther.map((o) => (
+                <li key={o.text}>&ldquo;{o.text}&rdquo;{o.count > 1 ? ` × ${o.count}` : ""}</li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title="Opened inside an app" subtitle="In-app browsers send no referrer, but the app names itself">
+          <BarList items={groupItems(report.apps)} valueLabel="Visits" limit={8} empty="No in-app visits recorded in this period." title="Apps" />
+        </Card>
+        <Card title="Pages with no known source" subtitle="Direct visits by landing page. A deep page here is usually shared in a group or an AI chat app.">
+          <BarList items={groupItems(report.unknownPages)} valueLabel="Visits" limit={8} title="Direct landing pages" />
+        </Card>
+      </div>
       <Card title="Campaigns" subtitle="Links tagged with utm_campaign">
         <BarList items={groupItems(report.campaigns)} valueLabel="Visits" empty="No tagged campaign visits in this period." title="Campaigns" />
       </Card>
@@ -870,11 +890,12 @@ function Visitors({ includeTest }: { includeTest: boolean }) {
                   <span className="truncate">{s.contactId ? (s.contactName || s.contactEmail) : s.isNewVisitor ? "New visitor" : "Returning visitor"}</span>
                   {s.leadType === "new" && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">became a contact</span>}
                   {s.isTest && <span className="rounded-full bg-paper-soft px-2 py-0.5 text-[11px] text-ink-soft">test visit (you)</span>}
+                  {s.foundVia && <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800">said: {s.foundVia}</span>}
                 </span>
                 <span className="block truncate text-xs text-ink-soft">
-                  {s.channelLabel}{s.source ? ` · ${s.source}` : ""} · {s.city ? `${s.city}, ` : ""}{s.country ? countryLabel(s.country) : "Unknown"} · {s.device}
+                  {s.channelLabel}{s.source ? ` · ${s.source}` : ""}{s.app ? ` · opened in ${s.app}` : ""} · {s.city ? `${s.city}, ` : ""}{s.country ? countryLabel(s.country) : "Unknown"} · {s.device}
                 </span>
-                <span className="block truncate text-xs text-ink-soft">{s.landingPath} → {s.exitPath}</span>
+                <span className="block truncate text-xs text-ink-soft">{s.landingPath}{s.landingQuery ? `?${s.landingQuery}` : ""} → {s.exitPath}</span>
               </span>
               <span className="shrink-0 text-right text-xs text-ink-soft">
                 {istTime(s.startedAt)}<br />{s.pageviews} page{s.pageviews === 1 ? "" : "s"} · {dur(s.engagedSeconds)}

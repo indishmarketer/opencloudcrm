@@ -71,6 +71,106 @@ const VIDEO_HOSTS: [RegExp, string][] = [
 
 const EMAIL_HOSTS = /(^|\.)mail\.google\.com$|(^|\.)outlook\.(live|office)\.com$|(^|\.)mail\.yahoo\.com$|(^|\.)mail\.proton\.me$/;
 
+// Chrome on Android reports a link opened from an app as
+// "android-app://<package>/" instead of a web referrer. Packages by app.
+const APP_PACKAGES: [RegExp, Channel, string][] = [
+  [/^com\.google\.android\.googlequicksearchbox$/, "organic_search", "google-app"],
+  [/^com\.google\.android\.gm$/, "email", "gmail"],
+  [/^com\.google\.android\.youtube$/, "video", "youtube"],
+  [/^com\.openai\.chatgpt$/, "ai_assistant", "chatgpt"],
+  [/^com\.google\.android\.apps\.bard$/, "ai_assistant", "gemini"],
+  [/^ai\.perplexity\./, "ai_assistant", "perplexity"],
+  [/^com\.anthropic\.claude$/, "ai_assistant", "claude"],
+  [/^com\.microsoft\.copilot$/, "ai_assistant", "copilot"],
+  [/^com\.deepseek\./, "ai_assistant", "deepseek"],
+  [/^com\.whatsapp(\.w4b)?$/, "organic_social", "whatsapp"],
+  [/^org\.telegram\.|^org\.thunderdog\.challegram$/, "organic_social", "telegram"],
+  [/^com\.instagram\./, "organic_social", "instagram"],
+  [/^com\.facebook\.(katana|lite)$/, "organic_social", "facebook"],
+  [/^com\.facebook\.orca$/, "organic_social", "messenger"],
+  [/^com\.linkedin\./, "organic_social", "linkedin"],
+  [/^com\.discord$/, "organic_social", "discord"],
+  [/^com\.reddit\./, "organic_social", "reddit"],
+  [/^com\.twitter\.android$/, "organic_social", "x"],
+  [/^com\.pinterest$/, "organic_social", "pinterest"],
+  [/^com\.zhiliaoapp\.musically$|^com\.ss\.android\.ugc\./, "organic_social", "tiktok"],
+  [/^com\.snapchat\.android$/, "organic_social", "snapchat"],
+  [/^jp\.naver\.line\./, "organic_social", "line"],
+];
+
+function matchPackage(pkg: string): { channel: Channel; source: string } {
+  for (const [re, channel, source] of APP_PACKAGES) if (re.test(pkg)) return { channel, source };
+  return { channel: "referral", source: pkg };
+}
+
+// In-app browsers name their app in the user agent. A link opened inside
+// one usually arrives with no referrer, so this is the only clue left.
+const UA_APPS: [RegExp, string][] = [
+  [/Instagram/, "Instagram"],
+  [/MessengerForiOS|FB_IAB\/MESSENGER|Orca-Android/, "Messenger"],
+  [/FBAN|FBAV|FB_IAB|FBIOS/, "Facebook"],
+  [/LinkedInApp/, "LinkedIn"],
+  [/Snapchat/, "Snapchat"],
+  [/musical_ly|BytedanceWebview|TikTok/i, "TikTok"],
+  [/Pinterest/, "Pinterest"],
+  [/\bLine\//, "LINE"],
+  [/Telegram/i, "Telegram"],
+  [/Discord/, "Discord"],
+  [/Reddit/, "Reddit"],
+  [/Twitter/, "X"],
+  [/GSA\//, "Google app"],
+  [/com\.google\.ios\.youtube|YouTube/, "YouTube"],
+];
+
+// Where a session with no referrer and no UTM goes when its app is known.
+const APP_CHANNELS: Record<string, [Channel, string]> = {
+  Instagram: ["organic_social", "instagram"], Messenger: ["organic_social", "messenger"], Facebook: ["organic_social", "facebook"],
+  LinkedIn: ["organic_social", "linkedin"], Snapchat: ["organic_social", "snapchat"], TikTok: ["organic_social", "tiktok"],
+  Pinterest: ["organic_social", "pinterest"], LINE: ["organic_social", "line"], Telegram: ["organic_social", "telegram"],
+  Discord: ["organic_social", "discord"], Reddit: ["organic_social", "reddit"], X: ["organic_social", "x"],
+  "Google app": ["organic_search", "google-app"], YouTube: ["video", "youtube"],
+};
+
+/** The app a page was opened in, from the user agent, or from the package
+ * name an Android WebView sends in X-Requested-With. Null for a normal
+ * browser. Generic labels when only "inside some app" is knowable. */
+export function detectApp(ua: string | null | undefined, requestedWith?: string | null): string | null {
+  const s = ua || "";
+  for (const [re, name] of UA_APPS) if (re.test(s)) return name;
+  const pkg = requestedWith?.trim().toLowerCase();
+  if (pkg && /^[a-z][\w]*(\.[\w]+)+$/.test(pkg) && pkg !== "com.android.chrome" && pkg !== "com.android.browser") {
+    const m = matchPackage(pkg);
+    const named = Object.entries(APP_CHANNELS).find(([, [, src]]) => src === m.source)?.[0];
+    return named || pkg.slice(0, 80);
+  }
+  if (/; wv\)/.test(s)) return "Android app (unnamed)";
+  if (/iphone|ipad|ipod/i.test(s) && /applewebkit/i.test(s) && !/safari/i.test(s)) return "iOS app (unnamed)";
+  return null;
+}
+
+const SENSITIVE_PARAM = /token|key|secret|pass|auth|code|otp|sig|session|email|mail|phone|jwt/i;
+
+/** The landing link's query string without anything that could carry a
+ * credential or personal data: at most 10 params, values capped. Kept so a
+ * "direct" visit still shows clues like ?si= (shared from the YouTube app)
+ * or ?igsh= (shared from Instagram). */
+export function safeQuery(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(raw.startsWith("?") ? raw.slice(1) : raw);
+  } catch {
+    return null;
+  }
+  const kept: string[] = [];
+  for (const [k, v] of params) {
+    if (kept.length >= 10) break;
+    if (!k || k.length > 40 || SENSITIVE_PARAM.test(k) || /@/.test(v)) continue;
+    kept.push(`${encodeURIComponent(k)}=${encodeURIComponent(v.slice(0, 100))}`);
+  }
+  return kept.length ? kept.join("&").slice(0, 1000) : null;
+}
+
 function matchHost(host: string, table: [RegExp, string][]): string | null {
   for (const [re, name] of table) if (re.test(host)) return name;
   return null;
@@ -91,6 +191,8 @@ export type ChannelInput = {
   utmSource?: string | null;
   utmMedium?: string | null;
   clickId?: string | null; // "gclid" | "msclkid" | "fbclid" | ...
+  app?: string | null; // from detectApp, used only when nothing better exists
+  params?: URLSearchParams | null; // the landing query, for share markers
 };
 
 export type ChannelResult = { channel: Channel; source: string | null; referrerHost: string | null };
@@ -122,11 +224,25 @@ export function classifyChannel(input: ChannelInput): ChannelResult {
     if (/^(youtube|yt|vimeo)$/.test(src) || matchHost(src, VIDEO_HOSTS)) return { channel: "video", source: src, referrerHost };
     if (socialFromSrc) return { channel: "organic_social", source: socialFromSrc, referrerHost };
     if (searchFromSrc) return { channel: "organic_search", source: searchFromSrc, referrerHost };
-    if (med === "social") return { channel: "organic_social", source: src, referrerHost };
+    if (med === "social" || med === "share") return { channel: "organic_social", source: src, referrerHost };
     return { channel: "referral", source: src, referrerHost };
   }
 
-  if (!referrerHost) return { channel: click === "fbclid" ? "organic_social" : "direct", source: click === "fbclid" ? "facebook" : null, referrerHost };
+  if (input.referrer?.startsWith("android-app://") && referrerHost) {
+    const m = matchPackage(referrerHost);
+    return { channel: m.channel, source: m.source, referrerHost };
+  }
+
+  if (!referrerHost) {
+    if (click === "fbclid") return { channel: "organic_social", source: "facebook", referrerHost };
+    const p = input.params;
+    if (p?.get("igsh") || p?.get("igshid")) return { channel: "organic_social", source: "instagram", referrerHost };
+    const ref = p?.get("ref") || p?.get("via");
+    if (ref && /^[\w.-]{2,60}$/.test(ref)) return classifyChannel({ ...input, params: null, utmSource: ref });
+    const app = input.app ? APP_CHANNELS[input.app] : undefined;
+    if (app) return { channel: app[0], source: app[1], referrerHost };
+    return { channel: "direct", source: null, referrerHost };
+  }
   if (siteHost && (referrerHost === siteHost || referrerHost.endsWith(`.${siteHost}`))) return { channel: "internal", source: null, referrerHost };
 
   const ai = matchHost(referrerHost, AI_HOSTS);
@@ -152,6 +268,30 @@ export function isBotUserAgent(ua: string | null | undefined): boolean {
   if (!ua || ua.length < 20) return true;
   if (!REAL_ENGINE.test(ua)) return true;
   return BOT_UA.test(ua);
+}
+
+/** Answers to the one-tap "How did you find this page?" question shown to
+ * new visitors whose source is unknown. The key is stored; "other" may
+ * carry up to 80 characters of the visitor's own words. */
+export const FOUND_VIA_OPTIONS = [
+  ["google", "Google search"],
+  ["youtube", "YouTube"],
+  ["ai_chat", "ChatGPT, Gemini or another AI"],
+  ["whatsapp_telegram", "WhatsApp or Telegram group"],
+  ["discord", "Discord community"],
+  ["instagram_facebook", "Instagram or Facebook"],
+  ["friend", "Someone sent me the link"],
+  ["other", "Somewhere else"],
+] as const;
+export type FoundVia = (typeof FOUND_VIA_OPTIONS)[number][0];
+export const FOUND_VIA_LABELS = Object.fromEntries(FOUND_VIA_OPTIONS) as Record<FoundVia, string>;
+
+/** Normalises a submitted answer to "key" or "other:<text>", or null. */
+export function parseFoundVia(key: unknown, text: unknown): string | null {
+  if (typeof key !== "string" || !(key in FOUND_VIA_LABELS)) return null;
+  if (key !== "other") return key;
+  const t = typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  return t ? `other:${t}` : "other";
 }
 
 export type ParsedUA = { device: "mobile" | "tablet" | "desktop"; browser: string; os: string };

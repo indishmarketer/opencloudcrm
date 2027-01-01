@@ -1,5 +1,5 @@
 import { pool } from "@/lib/db";
-import { CHANNEL_LABELS, rangeBounds, type Channel, type RangeKey } from "@/lib/analyticsClassify";
+import { CHANNEL_LABELS, FOUND_VIA_LABELS, rangeBounds, type Channel, type FoundVia, type RangeKey } from "@/lib/analyticsClassify";
 import { CONTACT_SOURCE_LABELS } from "@/lib/contacts";
 
 /** Groups every URL (including pages added later) into a site section by
@@ -285,7 +285,7 @@ export async function recentSessions(limit = 50, filter: { contactId?: number } 
   const { rows } = await pool.query(
     `SELECT s.id, s.started_at, s.last_activity_at, s.channel, s.source, s.campaign, s.referrer_host, s.landing_path, s.exit_path,
             s.country, s.city, s.device, s.browser, s.os, s.pageviews, s.engaged_ms, s.max_scroll, s.lead_type, s.is_new_visitor, s.is_internal,
-            s.contact_id, c.email AS contact_email, COALESCE(c.name, NULLIF(trim(concat(c.first_name, ' ', c.last_name)), '')) AS contact_name
+            s.app, s.found_via, s.landing_query, s.contact_id, c.email AS contact_email, COALESCE(c.name, NULLIF(trim(concat(c.first_name, ' ', c.last_name)), '')) AS contact_name
      FROM analytics_sessions s LEFT JOIN contacts c ON c.id = s.contact_id
      WHERE ${where}
      ORDER BY s.started_at DESC LIMIT $1`,
@@ -313,6 +313,11 @@ export async function recentSessions(limit = 50, filter: { contactId?: number } 
     leadType: r.lead_type as string | null,
     isNewVisitor: !!r.is_new_visitor,
     isTest: !!r.is_internal,
+    app: r.app as string | null,
+    foundVia: r.found_via
+      ? (FOUND_VIA_LABELS[String(r.found_via).split(":")[0] as FoundVia] || r.found_via) + (String(r.found_via).startsWith("other:") ? `: ${String(r.found_via).slice(6)}` : "")
+      : null,
+    landingQuery: r.landing_query as string | null,
     contactId: r.contact_id ? Number(r.contact_id) : null,
     contactEmail: r.contact_email as string | null,
     contactName: r.contact_name as string | null,
@@ -394,7 +399,7 @@ export async function contactJourney(contactId: number) {
   for (const s of sessions) {
     items.push({
       at: s.startedAt, kind: "visit", sessionId: s.id,
-      title: `Visited from ${s.channelLabel}${s.source ? ` (${s.source})` : ""}${s.leadType === "new" ? ", became a contact" : ""}`,
+      title: `Visited from ${s.channelLabel}${s.source ? ` (${s.source})` : ""}${s.foundVia ? `, said: ${s.foundVia}` : ""}${s.leadType === "new" ? ", became a contact" : ""}`,
       detail: `${s.pageviews} page${s.pageviews === 1 ? "" : "s"}, ${s.engagedSeconds}s engaged, landed on ${s.landingPath}, left from ${s.exitPath}${s.country ? `, ${s.city ? `${s.city}, ` : ""}${s.country}` : ""}, ${s.device}`,
     });
   }
@@ -471,7 +476,7 @@ type BaseReport = Awaited<ReturnType<typeof buildBaseReport>>;
 async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
   const b = rangeBounds(range);
   const v = visibility(includeInternal);
-  const [current, previous, out, outPrev, channels, sources, campaigns, countries, cities, landingPages, pageRows, clickRows, devices, browsers, dailyRows, hourlyRows, cFunnel, sFunnel, sectionRows, signupRows, trackingSince] =
+  const [current, previous, out, outPrev, channels, sources, campaigns, countries, cities, landingPages, pageRows, clickRows, devices, browsers, dailyRows, hourlyRows, cFunnel, sFunnel, sectionRows, signupRows, trackingSince, apps, foundVia, foundViaOther, unknownPages] =
     await Promise.all([
       kpis(v, b.start, b.end), kpis(v, b.prevStart, b.prevEnd),
       outcomes(b.start, b.end), outcomes(b.prevStart, b.prevEnd),
@@ -498,6 +503,16 @@ async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
          FROM analytics_sessions`,
         [b.start, b.end],
       ),
+      // Clues for visits with no referrer (migration 261).
+      grouped(v, "s.app", b.start, b.end, 12, "s.app IS NOT NULL"),
+      grouped(v, "split_part(s.found_via, ':', 1)", b.start, b.end, 10, "s.found_via IS NOT NULL"),
+      pool.query(
+        `SELECT substr(s.found_via, 7) AS text, count(*) AS n FROM analytics_sessions s
+         WHERE s.started_at >= $1 AND s.started_at < $2 AND ${v} AND s.found_via LIKE 'other:%'
+         GROUP BY 1 ORDER BY n DESC LIMIT 20`,
+        [b.start, b.end],
+      ),
+      grouped(v, "s.landing_path", b.start, b.end, 15, "s.channel = 'direct'"),
     ]);
   return {
     range,
@@ -514,6 +529,10 @@ async function buildBaseReport(range: RangeKey, includeInternal: boolean) {
     daily: dailyRows, hourly: hourlyRows,
     contactFunnel: cFunnel, siteFunnel: sFunnel,
     sections: sectionRows, signupSources: signupRows,
+    apps,
+    foundVia: foundVia.map((g) => ({ ...g, label: FOUND_VIA_LABELS[g.key as FoundVia] || g.key })),
+    foundViaOther: foundViaOther.rows.map((r) => ({ text: r.text as string, count: num(r.n) })),
+    unknownPages,
   };
 }
 

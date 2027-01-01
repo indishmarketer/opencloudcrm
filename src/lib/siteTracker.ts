@@ -8,6 +8,7 @@
 // the server can tell a person from a browser that loads a page and idles.
 
 const ENDPOINT = "/api/a/e";
+export const ASK_SOURCE_EVENT = "im:ask-source";
 const MAX_ACTIONS_PER_PAGE = 40;
 const HEARTBEAT_MS = 15_000;
 const MAX_HEARTBEATS = 120; // 30 minutes per page load
@@ -19,6 +20,13 @@ let chain: Promise<void> = Promise.resolve();
 let current: { pv: string; path: string; visibleSince: number | null; engagedMs: number; maxScroll: number; actions: number } | null = null;
 let lastPath: string | null = null;
 let humanSent = false;
+let askSource = false;
+
+/** True once the server has said this visit's source is unknown (in case
+ * the prompt mounts after the event fired). */
+export function sourceUnknown(): boolean {
+  return askSource;
+}
 let heartbeats = 0;
 
 declare global {
@@ -51,8 +59,13 @@ function send(events: TrackerEvent[]) {
       credentials: "same-origin",
     })
       .then((r) => (r.status === 200 ? r.json() : null))
-      .then((data: { i?: number } | null) => {
+      .then((data: { i?: number; a?: number } | null) => {
         if (data?.i) markInternal();
+        // A new visitor with no known source: FoundViaPrompt may ask them.
+        if (data?.a) {
+          askSource = true;
+          window.dispatchEvent(new Event(ASK_SOURCE_EVENT));
+        }
       })
       .catch(() => {}),
   );
@@ -166,6 +179,16 @@ function install() {
     const end = endEvent();
     if (end) beacon([end]);
   });
+}
+
+/** Records the visitor's answer to "How did you find this page?". */
+export function sendFoundVia(key: string, text?: string) {
+  send([{ t: "fv", v: key, x: text?.slice(0, 80) }]);
+}
+
+/** Visible reading time on the current page, in milliseconds. */
+export function currentEngagedMs(): number {
+  return engaged();
 }
 
 /** Call on every client-side route change (pathname). */

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { SITE_HOSTNAME } from "@/lib/liveSiteUrl";
-import { classifyChannel, cleanPath, isBotUserAgent, parseUserAgent } from "@/lib/analyticsClassify";
+import { classifyChannel, cleanPath, detectApp, isBotUserAgent, parseFoundVia, parseUserAgent, safeQuery } from "@/lib/analyticsClassify";
 import {
   EMAIL_CLICK_COOKIE, INTERNAL_COOKIE, SESSION_COOKIE, SESSION_IDLE_MS, VISITOR_COOKIE,
   clientIp, isExcludedIp, isUuid, linkVisitorToContact, verifyEmailClick,
@@ -17,7 +17,9 @@ type PageviewEvent = { t: "pv"; pv: string; p: string; q?: string; r?: string; t
 type EndEvent = { t: "end"; pv: string; ms?: number; sc?: number };
 type ActionEvent = { t: "ev"; pv?: string; k: string; p?: string; tg?: string; lb?: string };
 type HumanEvent = { t: "hi"; pv?: string };
-type IncomingEvent = PageviewEvent | EndEvent | ActionEvent | HumanEvent;
+// Answer to "How did you find this page?" (see FOUND_VIA_OPTIONS).
+type FoundViaEvent = { t: "fv"; v?: string; x?: string };
+type IncomingEvent = PageviewEvent | EndEvent | ActionEvent | HumanEvent | FoundViaEvent;
 
 // Reading time that marks a visit as a real person even without any input.
 const HUMAN_ENGAGED_MS = 10_000;
@@ -70,6 +72,9 @@ export async function POST(req: NextRequest) {
   let sessionId = req.cookies.get(SESSION_COOKIE)?.value;
   const firstPv = events.find((e): e is PageviewEvent => e.t === "pv" && isUuid(e.pv));
   const emailContact = verifyEmailClick(req.cookies.get(EMAIL_CLICK_COOKIE)?.value);
+  // Set when a new visitor lands with no known source: the page may then
+  // ask them once how they found it.
+  let askSource = false;
 
   try {
     // ── Visitor ────────────────────────────────────────────────────────
@@ -101,9 +106,10 @@ export async function POST(req: NextRequest) {
       sessionId = randomUUID();
       const params = new URLSearchParams(firstPv.q || "");
       const clickId = ["gclid", "msclkid", "fbclid", "ttclid", "li_fat_id"].find((k) => params.get(k)) || null;
+      const app = detectApp(ua, req.headers.get("x-requested-with"));
       const ch = classifyChannel({
         referrer: firstPv.r, siteHost: SITE_HOSTNAME,
-        utmSource: params.get("utm_source"), utmMedium: params.get("utm_medium"), clickId,
+        utmSource: params.get("utm_source"), utmMedium: params.get("utm_medium"), clickId, app, params,
       });
       // An internal referrer on a fresh session means the old one timed out
       // mid-visit: treat as direct rather than a self-referral.
@@ -124,8 +130,9 @@ export async function POST(req: NextRequest) {
       }
       await pool.query(
         `INSERT INTO analytics_sessions (id, visitor_id, contact_id, is_new_visitor, landing_path, exit_path, referrer, referrer_host,
-           channel, source, medium, campaign, term, content, click_id, country, region, city, device, browser, os, language, is_internal)
-         VALUES ($1,$2,$3,$4,$5,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+           channel, source, medium, campaign, term, content, click_id, country, region, city, device, browser, os, language, is_internal,
+           app, user_agent, landing_query)
+         VALUES ($1,$2,$3,$4,$5,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
         [
           sessionId, visitorId, visitorContact, !visitorKnown, landing,
           ch.channel === "internal" ? null : str(firstPv.r, 500), ch.channel === "internal" ? null : ch.referrerHost,
@@ -133,8 +140,10 @@ export async function POST(req: NextRequest) {
           str(params.get("utm_term"), 200), str(params.get("utm_content"), 200), clickId,
           country, str(req.headers.get("cf-region"), 100), str(req.headers.get("cf-ipcity"), 100),
           parsed.device, parsed.browser, parsed.os, str(firstPv.l, 20), internal,
+          app, str(ua, 400), safeQuery(firstPv.q),
         ],
       );
+      askSource = channel === "direct" && !visitorKnown && !internal;
       await pool.query(
         "UPDATE analytics_visitors SET sessions_count = sessions_count + 1, last_seen_at = now(), country = COALESCE($2, country) WHERE id = $1",
         [visitorId, country],
@@ -179,6 +188,12 @@ export async function POST(req: NextRequest) {
            SELECT $1, $2, $3, $4, $5, $6, $7 FROM s`,
           [sessionId, visitorId, isUuid(e.pv) ? e.pv : null, e.k, e.p ? cleanPath(e.p) : null, str(e.tg, 500), str(e.lb, 120)],
         );
+      } else if (e.t === "fv") {
+        const answer = parseFoundVia(e.v, e.x);
+        if (answer) {
+          await pool.query("UPDATE analytics_sessions SET found_via = $2, human_at = COALESCE(human_at, now()) WHERE id = $1", [sessionId, answer]);
+          await pool.query("UPDATE analytics_visitors SET found_via = COALESCE(found_via, $2) WHERE id = $1", [visitorId, answer]);
+        }
       } else if (e.t === "hi") {
         await pool.query(
           "UPDATE analytics_sessions SET human_at = COALESCE(human_at, now()), last_activity_at = now() WHERE id = $1",
@@ -207,7 +222,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
 
-  const res = NextResponse.json(internal ? { ok: 1, i: 1 } : { ok: 1 });
+  const res = NextResponse.json(internal ? { ok: 1, i: 1 } : askSource ? { ok: 1, a: 1 } : { ok: 1 });
   if (internal) res.cookies.set(INTERNAL_COOKIE, "1", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: true });
   if (emailContact) res.cookies.delete(EMAIL_CLICK_COOKIE);
   res.cookies.set(VISITOR_COOKIE, visitorId!, { path: "/", maxAge: 60 * 60 * 24 * 400, sameSite: "lax", secure: true, httpOnly: true });

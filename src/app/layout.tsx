@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import SourcePathTracker from "@/components/SourcePathTracker";
 import PublicSiteOnly from "@/components/PublicSiteOnly";
 import Analytics from "@/components/Analytics";
+import FoundViaPrompt from "@/components/FoundViaPrompt";
 import EarlyBirdBanner from "@/components/EarlyBirdBanner";
 import { serializeJsonLd } from "@/lib/jsonLd";
 import { OG_LOCALE, OG_ASSET_VERSION, assetUrl } from "@/config/brand";
@@ -203,6 +204,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>
+        <PublicSiteOnly suppressOnHome={!siteIsLive}><FoundViaPrompt /></PublicSiteOnly>
         {/* Tried moving Meta Pixel to Cloudflare Zaraz (2026-08-20) but Zaraz's
             managed Facebook Pixel tool runs server-to-server only and never
             sets the _fbp/_fbc cookies metaCapi.ts needs for good Conversions
